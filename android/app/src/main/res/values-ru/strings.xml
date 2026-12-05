@@ -5,6 +5,7 @@
     <string name="status_connected">Подключено к %1$s</string>
     <string name="status_disconnected">Нет связи. Пробую снова…</string>
     <string name="status_rejected">Компьютер отклонил подключение: %1$s</string>
+    <string name="hint_hold_settings">Удерживайте для настроек</string>
     <string name="transport_usb">USB</string>
     <string name="transport_wifi">Wi-Fi</string>
     <string name="settings_title">Настройки</string>

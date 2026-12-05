@@ -7,6 +7,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Added
 - PC app starts with Windows (on by default; tray → **Start with Windows** turns it off and on). A second copy quits quietly
   instead of showing a message; started by hand, the running copy shows a tray balloon
+- Phone: a small "Hold for Settings" hint next to the gear until Settings is opened once on that phone; a quick tap
+  on the gear shakes it
 
 ## [0.1.0] - 2026-12-05 — first public release
 

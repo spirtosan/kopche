@@ -27,6 +27,7 @@ run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every mi
 
 After M13: the settings button on the phone is a gear whose hole is the connection dot (long-press opens Settings).
 After M14: the PC app starts with Windows (on by default, tray tick "Start with Windows"; a second copy quits quietly).
+Also after M14: "Hold for Settings" hint by the gear on the phone until Settings opens once (e2e part `hint`).
 
 ## Next
 

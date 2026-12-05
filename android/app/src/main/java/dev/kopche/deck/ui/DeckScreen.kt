@@ -1,5 +1,7 @@
 package dev.kopche.deck.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,16 +27,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
@@ -43,6 +53,7 @@ import dev.kopche.deck.protocol.Grid
 import dev.kopche.deck.protocol.LayoutKey
 import dev.kopche.deck.state.Conn
 import dev.kopche.deck.state.DeckState
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -52,11 +63,13 @@ fun DeckScreen(
     onSelectProfile: (String) -> Unit,
     onSelectPage: (Int) -> Unit,
     onOpenSettings: () -> Unit,
+    /** Show "Hold for Settings" next to the gear (until Settings opens once on this phone). */
+    settingsHint: Boolean = false,
     edit: EditCallbacks? = null,
 ) {
     val view = LocalView.current
     Column(Modifier.fillMaxSize().background(KColors.Background).systemBarsPadding()) {
-        TopBar(state, onSelectProfile, onOpenSettings)
+        TopBar(state, onSelectProfile, onOpenSettings, settingsHint)
         if (edit != null) EditBanner(edit.moving != null, edit.onAdd, edit.onCancelMove, edit.onDone, edit.copied, edit.onPaste, edit.onCancelCopy, edit.onTabs)
 
         val layout = state.layout
@@ -135,7 +148,32 @@ private fun KeyGrid(
 }
 
 @Composable
-private fun TopBar(state: DeckState, onSelectProfile: (String) -> Unit, onOpenSettings: () -> Unit) {
+private fun SettingsHintPill(flashes: Int) {
+    val shake = remember { Animatable(0f) }
+    val glow = remember { Animatable(0f) }
+    LaunchedEffect(flashes) {
+        if (flashes == 0) return@LaunchedEffect
+        launch { glow.snapTo(1f); glow.animateTo(0f, tween(700)) }
+        for (x in listOf(-6f, 6f, -4f, 4f, -2f, 0f)) shake.animateTo(x, tween(45))
+    }
+    Row(
+        Modifier
+            .padding(end = 4.dp)
+            .offset { IntOffset(shake.value.dp.roundToPx(), 0) }
+            .clip(RoundedCornerShape(10.dp))
+            .background(lerp(KColors.Surface, KColors.Amber.copy(alpha = 0.45f).compositeOver(KColors.Surface), glow.value))
+            .semantics { contentDescription = "hint:settings flashes:$flashes" }
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("touch_app", fontFamily = Symbols, fontSize = 15.sp, color = KColors.Amber)
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(R.string.hint_hold_settings), color = KColors.Content, fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun TopBar(state: DeckState, onSelectProfile: (String) -> Unit, onOpenSettings: () -> Unit, settingsHint: Boolean) {
     val c = state.connection
     val (dot, text) = when (c.state) {
         Conn.CONNECTED -> KColors.Green to stringResource(R.string.status_connected, c.agentName ?: c.host)
@@ -177,14 +215,19 @@ private fun TopBar(state: DeckState, onSelectProfile: (String) -> Unit, onOpenSe
             Spacer(Modifier.weight(1f)) // the banner below shows the status text
         }
         val transport = if (c.transport == "usb") stringResource(R.string.transport_usb) else stringResource(R.string.transport_wifi)
-        if (c.state == Conn.CONNECTED) Text(transport, color = KColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp))
+        // "Hold for Settings" (until Settings opens once on this phone): in the bar, so it never covers a key. It
+        // takes the USB / Wi-Fi label's place while it shows. A quick tap on the gear shakes it.
+        var flashes by remember { mutableIntStateOf(0) }
+        if (settingsHint) SettingsHintPill(flashes)
+        else if (c.state == Conn.CONNECTED) Text(transport, color = KColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp))
         // Settings gear with the connection dot as its hole (green / amber / red). Long-press opens settings (a stray
         // tap never leaves the deck). One button only: a second dot nearby was easy to mistake for it.
+        val hintNow by rememberUpdatedState(settingsHint)
         Box(
             Modifier
                 .size(40.dp)
                 .semantics { contentDescription = "status:${c.state.name.lowercase()}" }
-                .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenSettings() }) },
+                .pointerInput(Unit) { detectTapGestures(onTap = { if (hintNow) flashes++ }, onLongPress = { onOpenSettings() }) },
             contentAlignment = Alignment.Center,
         ) {
             Text("settings", fontFamily = Symbols, fontSize = 30.sp, color = KColors.Muted)

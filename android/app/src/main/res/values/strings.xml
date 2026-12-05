@@ -5,6 +5,7 @@
     <string name="status_connected">Connected to %1$s</string>
     <string name="status_disconnected">Not connected. Retrying…</string>
     <string name="status_rejected">The PC refused the connection: %1$s</string>
+    <string name="hint_hold_settings">Hold for Settings</string>
     <string name="transport_usb">USB</string>
     <string name="transport_wifi">Wi-Fi</string>
     <string name="settings_title">Settings</string>

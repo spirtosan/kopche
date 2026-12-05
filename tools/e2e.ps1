@@ -4,6 +4,7 @@
 
   Starts its own agent (--test), installs the debug APK, clears the app (unpaired), then checks:
     pairing   : pairing link from the agent's QR -> paired + connected over USB (agent ran adb reverse itself)
+    hint      : fresh app shows "Hold for Settings"; quick tap keeps it; Settings once -> gone, also after a restart
     keys      : tap -> agent got it -> pending -> done; vibration + click sound (dry-run)
     mic (M3)  : tap really mutes the PC mic -> key red + confirm buzz; tap again unmutes
     headset   : mic muted outside Kopche (tools\mic.ps1) -> key red < 1 s, no buzz
@@ -28,12 +29,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): keys, m6, m7, m8, m9, m11, m12, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -109,7 +110,7 @@ function Stop-Agent {
     [void](Wait-Until { -not (Get-Process Kopche.Agent -ErrorAction SilentlyContinue) } 5000)
 }
 function Start-Agent([string[]]$extra = @()) {
-    Start-Process -FilePath $agentExe -ArgumentList (@('--test') + $extra) -WorkingDirectory $agentDir | Out-Null
+    Start-Process -FilePath $agentExe -ArgumentList (@('--test', '--no-autostart') + $extra) -WorkingDirectory $agentDir | Out-Null
     return [bool](Wait-Until { (Invoke-RestMethod "$test/health").ok } 15000)
 }
 function Wait-Connected([string]$transport, [int]$timeoutMs = 15000) {
@@ -213,6 +214,38 @@ $mic = Wait-Until { Get-KeyNode 'mic' } 8000
 Add-Result 'deck shows the keys' ([bool]$mic)
 if (-not $mic) { $results | Format-Table -AutoSize; exit 1 }
 Save-Screenshot '1-connected.png'
+
+if (Want 'hint') {
+# ---------- "Hold for Settings" hint: fresh app -> shown; quick tap keeps it; Settings once -> gone for good ----------
+# Runs first: it needs the fresh (just cleared) app, before any other part opens Settings.
+function Get-Boxes([string]$descPrefix) {
+    Get-UiNodes | Where-Object { $_.'content-desc' -like "$descPrefix*" -and $_.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]' } |
+        ForEach-Object { [pscustomobject]@{ L = [int]$Matches[1]; T = [int]$Matches[2]; R = [int]$Matches[3]; B = [int]$Matches[4] } }
+}
+$hint = Wait-Until { Get-Node 'hint:settings' } 5000
+Add-Result 'fresh app shows "Hold for Settings" by the gear' ([bool]$hint) $(if ($hint) { $hint.Desc })
+$hb = @(Get-Boxes 'hint:settings') | Select-Object -First 1
+$keyTop = (@(Get-Boxes 'key:') | Measure-Object -Property T -Minimum).Minimum
+Add-Result 'hint covers no key' ($hb -and $keyTop -and $hb.B -le $keyTop) $(if ($hb) { "hint bottom $($hb.B), first key top $keyTop" })
+Save-Screenshot 'hint-1-shown.png'
+$gear = Get-Node 'status:'
+Invoke-Adb shell input tap $gear.X $gear.Y | Out-Null   # the gear does nothing on a quick tap: safe
+$flashed = Wait-Until { Get-Node 'hint:settings flashes:1' } 3000
+Add-Result 'quick tap on the gear keeps the hint (and shakes it)' ([bool]$flashed)
+Add-Result 'quick tap does not open Settings' (-not (Get-Node 'cols:plus'))
+$opened = Open-Settings
+Add-Result 'long press on the gear opens Settings' ([bool]$opened)
+Close-Settings
+$gone = Wait-Until { if (-not (Get-Node 'hint:settings') -and (Get-KeyNode 'mic')) { $true } } 3000
+Add-Result 'hint is gone after Settings was opened' ([bool]$gone)
+Invoke-Adb logcat -c
+Invoke-Adb shell am force-stop dev.kopche.deck | Out-Null
+Invoke-Adb shell am start -n dev.kopche.deck/.MainActivity | Out-Null
+[void](Wait-Connected 'usb')
+$back = Wait-Until { Get-KeyNode 'mic' } 8000
+Add-Result 'hint stays gone after an app restart' ([bool]$back -and -not (Get-Node 'hint:settings'))
+$mic = Get-KeyNode 'mic'
+}
 
 if (Want 'keys') {
 # ---------- tap -> agent -> ack (dry-run: resolved, not executed) ----------

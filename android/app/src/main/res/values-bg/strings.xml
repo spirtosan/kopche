@@ -5,6 +5,7 @@
     <string name="status_connected">Свързан с %1$s</string>
     <string name="status_disconnected">Няма връзка. Опитвам отново…</string>
     <string name="status_rejected">Компютърът отказа връзката: %1$s</string>
+    <string name="hint_hold_settings">Задръж за Настройки</string>
     <string name="transport_usb">USB</string>
     <string name="transport_wifi">Wi-Fi</string>
     <string name="settings_title">Настройки</string>

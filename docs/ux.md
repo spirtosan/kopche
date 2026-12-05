@@ -17,7 +17,7 @@ The deck should feel like a calm, physical button box: big keys, instant feedbac
 | **Edit mode** | add/move/edit keys, action picker, forms from the manifests, icon search + pictures (§4a) | M7 |
 | **PC editor** | the same editor in the PC's browser: drag and drop, right-click, keyboard, undo (§4b) | M8 |
 
-Settings/Diagnostics are reached by a **long-press on the gear** (top corner), so a stray tap never leaves the deck. The gear's hole is the connection dot (green connected, amber connecting, red offline); one button, not two dots (user, 2026-12-05).
+Settings/Diagnostics are reached by a **long-press on the gear** (top corner), so a stray tap never leaves the deck. The gear's hole is the connection dot (green connected, amber connecting, red offline); one button, not two dots (user, 2026-12-05). Until Settings is opened once on a phone, a small "Hold for Settings" hint sits left of the gear (in the top bar, in place of the USB / Wi-Fi label, never over keys); a quick tap on the gear shakes it (first tester, 2026-12-05).
 
 ## 2. Colour tokens
 

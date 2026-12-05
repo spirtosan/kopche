@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
                 val screen by vm.screenSettings.collectAsStateWithLifecycle()
                 val dimRequests by vm.dimRequests.collectAsStateWithLifecycle()
                 val dedicated by vm.dedicated.collectAsStateWithLifecycle()
+                val settingsHint by vm.settingsHint.visible.collectAsStateWithLifecycle()
                 var showReliable by remember { mutableStateOf(false) }
                 var showSettings by remember { mutableStateOf(false) }
                 var showObs by remember { mutableStateOf(false) }
@@ -105,7 +106,8 @@ class MainActivity : ComponentActivity() {
                             onPress = vm::press,
                             onSelectProfile = vm::selectProfile,
                             onSelectPage = vm::selectPage,
-                            onOpenSettings = { showSettings = true },
+                            onOpenSettings = { vm.settingsHint.settingsOpened(); showSettings = true },
+                            settingsHint = settingsHint && !editMode,
                             edit = if (!editMode) null else EditCallbacks(
                                 moving = moving,
                                 onEdit = { k -> editing = k.id to Unit },

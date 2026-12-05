@@ -35,9 +35,15 @@ Kopche can also switch tabs by itself when an app is in front on the PC, see [Ph
 ![The gear](img/phone-settings.png)
 
 - **Hold** the gear to open Settings. A quick tap does nothing, so you can't open it by mistake.
+- At first a small **Hold for Settings** sign sits next to the gear, so new people know what to do. A quick tap
+  on the gear makes the sign shake: hold instead. Once you open Settings, the sign goes away for good on that phone.
+
+  ![Hold for Settings next to the gear](img/phone-hint.png)
+
 - The dot in the middle of the gear shows the connection:
   **green** = connected, **amber** = connecting, **red** = not connected.
-- Next to the gear you see **USB** or **Wi-Fi**: how the phone talks to the PC now.
+- Next to the gear you see **USB** or **Wi-Fi**: how the phone talks to the PC now (while the *Hold for Settings*
+  sign is there, it takes this place).
 
 ## The screen
 

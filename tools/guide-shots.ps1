@@ -6,7 +6,7 @@
   - Starts the debug agent with its own fresh settings folder and --demo (fake song, no OBS, PC name "My PC",
     dry run: pressing keys changes nothing on this PC). Adds a few live tiles through the PC editor API.
   - Phone (adb serial from -Serial or tools\e2e.local.json): app cleared, language set per guide language, paired with
-    the demo agent, full screen; screenshots of the deck, settings, edit mode, key form, tabs.
+    the demo agent, full screen; screenshots of the "Hold for Settings" hint, the deck, settings, edit mode, key form, tabs.
   - PC editor in a hidden browser: overview + a key form with steps.
   - At the end the phone is paired again with the normal agent (same as tools\e2e.ps1), which keeps running.
 .EXAMPLE
@@ -66,10 +66,14 @@ function Hold([string]$prefix) {
 }
 
 # Phone screenshot → cropped (system bars, when given) and scaled to at most 1400 px wide.
-function Save-Phone([string]$file, [switch]$Pair) {
+function Save-Phone([string]$file, [switch]$Pair, [switch]$TopBar) {
     $raw = "$file.raw.png"
     cmd /c "`"$adb`" -s $Serial exec-out screencap -p > `"$raw`""
     $top = 0; $right = 0; $bottom = 0
+    if ($TopBar) {  # just the deck's top bar and the first keys under it (status bar cut off)
+        $i = [Drawing.Image]::FromFile($raw); $h = $i.Height; $i.Dispose()
+        $top = 130; $bottom = [math]::Max(0, $h - 130 - 560)
+    }
     if ($Pair) {  # status bar, nav bar and everything from the list of found PCs (it shows the network address) down
         $i = [Drawing.Image]::FromFile($raw); $land = $i.Width -gt $i.Height; $i.Dispose()
         if ($land) { $top = 130; $right = 380; $bottom = 430 } else { $top = 130; $bottom = 1500 }
@@ -92,7 +96,7 @@ function Save-Scaled([string]$src, [string]$dest, [int]$top = 0, [int]$right = 0
 
 function Stop-Agent { Get-Process Kopche.Agent -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Milliseconds 800 }
 function Start-Agent([string[]]$extra) {
-    Start-Process -FilePath $agentExe -ArgumentList (@('--test') + $extra) -WorkingDirectory $agentDir | Out-Null
+    Start-Process -FilePath $agentExe -ArgumentList (@('--test', '--no-autostart') + $extra) -WorkingDirectory $agentDir | Out-Null
     if (-not (Wait-Until { (Invoke-RestMethod "$test/health").ok } 20000)) { throw 'agent did not start' }
 }
 function Pair-Phone {
@@ -160,6 +164,14 @@ if (-not (Wait-Until { Get-Node 'key:mic' } 20000)) { throw 'phone did not conne
 $deviceId = @(Invoke-RestMethod "$test/devices" | ForEach-Object { $_ })[-1].deviceId
 $r = Invoke-Editor $editorUrl @{ op = 'add'; profileId = 'work'; pageId = 'p1'; key = @{ label = 'Battery'; icon = 'battery_full'; action = @{ do = 'tile.battery'; phone = $deviceId } } }
 if ($r.ok) { $tileIds['Battery'] = $r.data.keyId } else { Write-Warning "battery tile: $($r.error.message)" }
+# "Hold for Settings" shows until Settings opens once: picture it in each language first. The Hold below opens
+# Settings, so every other deck picture is without it (as people see it from then on).
+foreach ($l in $Lang) {
+    Set-PhoneLanguage $l
+    if (-not (Wait-Until { Get-Node 'hint:settings' } 20000)) { throw "no settings hint ($l)" }
+    Start-Sleep 2
+    Save-Phone (Join-Path (Image-Dir $l) 'phone-hint.png') -TopBar
+}
 Hold 'status:'
 Tap-Scroll 'dedicated-full:false' 'settings'
 Invoke-Adb shell input keyevent 4 | Out-Null

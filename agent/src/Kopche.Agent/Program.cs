@@ -14,7 +14,7 @@ internal static class Program
     /// <summary>
     /// Kopche agent (tray app).
     /// Args: --config &lt;dir&gt;  --port &lt;n&gt;  --test (enable 127.0.0.1 test endpoint)  --demo (guide screenshots: fake media, no OBS, dry run)  --dry-run  --no-tray (console-less headless run)  --no-adb (no automatic adb reverse)  --pair (open the pairing QR window at start)
-    ///   --autostart (started by Windows at sign-in: quiet, no balloon)
+    ///   --autostart (started by Windows at sign-in: quiet, no balloon)  --no-autostart (tests: leave the Run key alone)
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -61,9 +61,9 @@ internal static class Program
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
 
-        // Start with Windows (tray copies only; demo and headless test runs never touch the Run key).
+        // Start with Windows (tray copies only; demo, headless and e2e runs never touch the Run key).
         StartAtLogin? autoStart = null;
-        if (!opts.noTray && !opts.demo && Environment.ProcessPath is { } exe)
+        if (!opts.noTray && !opts.demo && !opts.noAutostart && Environment.ProcessPath is { } exe)
         {
             var customConfig = opts.configDir != null && !SamePath(opts.configDir, AgentOptions.DefaultConfigDir) ? Path.GetFullPath(opts.configDir) : null;
             autoStart = new StartAtLogin(options.ConfigDir, new RunKeyStartupEntry(), StartAtLogin.CommandFor(exe, customConfig));
@@ -116,9 +116,9 @@ internal static class Program
         return 0;
     }
 
-    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair, bool demo, bool autostart) ParseArgs(string[] args)
+    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair, bool demo, bool autostart, bool noAutostart) ParseArgs(string[] args)
     {
-        string? config = null; int? port = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false, demo = false, autostart = false;
+        string? config = null; int? port = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false, demo = false, autostart = false, noAutostart = false;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -132,9 +132,10 @@ internal static class Program
                 case "--pair": pair = true; break;
                 case "--demo": demo = true; break;
                 case StartAtLogin.Flag: autostart = true; break;
+                case "--no-autostart": noAutostart = true; break;
             }
         }
-        return (config, port, test, dry, noTray, noAdb, pair, demo, autostart);
+        return (config, port, test, dry, noTray, noAdb, pair, demo, autostart, noAutostart);
     }
 
     private static bool SamePath(string a, string b) =>
