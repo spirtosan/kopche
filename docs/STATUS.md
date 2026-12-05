@@ -26,10 +26,11 @@ run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every mi
 | M14 | User guide en/bg/ru with automatic pictures from a demo setup, shown by the PC app (tray → User guide); public repo, releases |
 
 After M13: the settings button on the phone is a gear whose hole is the connection dot (long-press opens Settings).
+After M14: the PC app starts with Windows (on by default, tray tick "Start with Windows"; a second copy quits quietly).
 
 ## Next
 
-1. M15 span mode (optional). Small ideas found while writing the guide (start with Windows, USB without adb, …): IDEAS.md.
+1. M15 span mode (optional). Small ideas found while writing the guide (USB without adb, …): IDEAS.md.
 2. A new release: push a tag `vX.Y.Z` → GitHub builds the PC zip and the signed phone app (`.github/workflows/release.yml`).
    The phone signing key is only in the private notes folder and in GitHub secrets.
 

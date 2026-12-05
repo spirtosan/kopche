@@ -17,9 +17,13 @@ You need:
 Kopche now runs in the **tray** (bottom right, next to the clock). If you don't see the icon, click the small
 arrow **^** there: Windows hides new icons. You can drag the icon out so it is always visible.
 
-> **Tip: start Kopche with Windows.** Press <kbd>Win</kbd>+<kbd>R</kbd>, type `shell:startup`, press Enter.
-> A folder opens. Right-click `Kopche.Agent.exe` → *Show more options* → *Create shortcut*, and move the
-> shortcut into that folder. Next time Windows starts, Kopche starts too.
+> **Kopche starts with Windows by itself.** You don't need to do anything: after the first start it opens
+> quietly in the tray every time you sign in. To turn this off or on: right-click the tray icon → **Start with
+> Windows** (a tick means on). If you move the Kopche folder, start Kopche once from the new place.
+>
+> **Example:** before, the guide said to put a shortcut into the `shell:startup` folder. If you did that, delete
+> that shortcut now (<kbd>Win</kbd>+<kbd>R</kbd>, type `shell:startup`, press Enter). It does no harm if it
+> stays: a second Kopche quietly closes itself.
 
 ## 2. The phone app
 

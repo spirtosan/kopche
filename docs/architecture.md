@@ -76,7 +76,7 @@ small helper `Kopche.Sensors` (LibreHardwareMonitorLib + the signed PawnIO drive
     Kopche.Plugins.Builtin/   # audio.*, media.*, app.*, url.*, run, http.request, keys.*, text.*, flow.*
     Kopche.Plugins.Obs/       # obs.* (obs-websocket v5 client)
     Kopche.Platform.Windows/  # IAudioService (Core Audio), IInputService (SendInput), IForegroundWatcher
-                              #   (SetWinEventHook), ITrayHost (NotifyIcon), IAutostart (HKCU Run key),
+                              #   (SetWinEventHook), ITrayHost (NotifyIcon), IStartupEntry (HKCU Run key),
                               #   IProcessLauncher, IMediaService (GlobalSystemMediaTransportControls)
     Kopche.Agent/             # entry point (WinExe), composition root, tray menu, QR window
   tests/
@@ -96,7 +96,7 @@ small helper `Kopche.Sensors` (LibreHardwareMonitorLib + the signed PawnIO drive
 | `IInputService` | Send key combos, type text, set clipboard | `SendInput`, clipboard API |
 | `IForegroundWatcher` | Event when foreground process changes | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` |
 | `ITrayHost` | Tray icon, menu, balloon, QR window | WinForms `NotifyIcon` |
-| `IAutostart` | Start at login on/off | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` |
+| `IStartupEntry` | Start at login on/off; logic in `Core/Config/StartAtLogin` (settings.json `startAtLogin`: on by default, the person's off is kept, Task Manager's off counts as off) | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `Kopche` = `"<exe>" --autostart` |
 | `IProcessLauncher` | Launch (minimized / no focus steal / only-if-not-running), close, kill, is-running, process start/exit events | `CreateProcess` + `STARTUPINFO.wShowWindow`, WMI or ETW-free polling of process list on demand |
 | `IAppCatalog` | "Seen before" audio apps, installed apps (Start menu, Steam, Epic) with names + icons | Shell links + library manifests |
 | `IAdbBridge` | Detect adb, list devices, run `adb reverse` | `adb.exe` from PATH or `%LOCALAPPDATA%\Android\Sdk\platform-tools` |

@@ -14,6 +14,7 @@ internal static class Program
     /// <summary>
     /// Kopche agent (tray app).
     /// Args: --config &lt;dir&gt;  --port &lt;n&gt;  --test (enable 127.0.0.1 test endpoint)  --demo (guide screenshots: fake media, no OBS, dry run)  --dry-run  --no-tray (console-less headless run)  --no-adb (no automatic adb reverse)  --pair (open the pairing QR window at start)
+    ///   --autostart (started by Windows at sign-in: quiet, no balloon)
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -22,7 +23,9 @@ internal static class Program
         var opts = ParseArgs(args);
         if (!first && !opts.noTray)
         {
-            MessageBox.Show(Strings.Get("AlreadyRunning"), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            // A second copy quits quietly (e.g. an old Startup-folder shortcut next to the Run key). Started by hand,
+            // it asks the running copy to show where it is (a tray balloon, not a window).
+            if (!opts.autostart && EventWaitHandle.TryOpenExisting(TrayApp.ShowEventName, out var show)) { show.Set(); show.Dispose(); }
             return 1;
         }
 
@@ -58,6 +61,16 @@ internal static class Program
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
 
+        // Start with Windows (tray copies only; demo and headless test runs never touch the Run key).
+        StartAtLogin? autoStart = null;
+        if (!opts.noTray && !opts.demo && Environment.ProcessPath is { } exe)
+        {
+            var customConfig = opts.configDir != null && !SamePath(opts.configDir, AgentOptions.DefaultConfigDir) ? Path.GetFullPath(opts.configDir) : null;
+            autoStart = new StartAtLogin(options.ConfigDir, new RunKeyStartupEntry(), StartAtLogin.CommandFor(exe, customConfig));
+            try { Log.Information("Start with Windows: {On}", autoStart.Apply() ? "on" : "off"); }
+            catch (Exception e) { Log.Warning(e, "Start with Windows: could not update the Run key"); }
+        }
+
         AgentHost host;
         try
         {
@@ -69,6 +82,7 @@ internal static class Program
                     {
                         s.AddWindowsPlatform().AddBuiltinPlugins().AddObsPlugins();
                         if (opts.demo) s.AddSingleton<Kopche.Core.Platform.IMediaService, DemoMedia>(); // last one wins
+                        if (autoStart != null) s.AddSingleton(autoStart);
                     });
                 await h.StartAsync();
                 return h;
@@ -93,7 +107,7 @@ internal static class Program
         else
         {
             ApplicationConfiguration.Initialize();
-            Application.Run(new TrayApp(host, opts.pair));
+            Application.Run(new TrayApp(host, opts.pair, quiet: opts.autostart));
         }
 
         host.StopAsync().GetAwaiter().GetResult();
@@ -102,9 +116,9 @@ internal static class Program
         return 0;
     }
 
-    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair, bool demo) ParseArgs(string[] args)
+    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair, bool demo, bool autostart) ParseArgs(string[] args)
     {
-        string? config = null; int? port = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false, demo = false;
+        string? config = null; int? port = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false, demo = false, autostart = false;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -117,8 +131,12 @@ internal static class Program
                 case "--no-adb": noAdb = true; break;
                 case "--pair": pair = true; break;
                 case "--demo": demo = true; break;
+                case StartAtLogin.Flag: autostart = true; break;
             }
         }
-        return (config, port, test, dry, noTray, noAdb, pair, demo);
+        return (config, port, test, dry, noTray, noAdb, pair, demo, autostart);
     }
+
+    private static bool SamePath(string a, string b) =>
+        string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
 }

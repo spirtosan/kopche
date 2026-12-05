@@ -38,8 +38,6 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 
 ## From writing the user guide (M14, 2026-12-05)
 
-- **"Start with Windows"** tick in the tray menu (settings.json has `startAtLogin`, but nothing uses it yet; the guide
-  explains the Startup-folder shortcut for now).
 - **USB without installing adb**: ship Google's `adb.exe` (Apache-2.0) with the PC app, so USB works out of the box.
 - **Which app opens which tab** (`autoSwitch`) editable in the PC editor's tab menu, not only in the layout file.
 - **OBS password and risky actions** set in the PC editor instead of editing settings.json by hand.

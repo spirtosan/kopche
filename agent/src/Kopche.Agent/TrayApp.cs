@@ -3,6 +3,7 @@ using System.Drawing.Drawing2D;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using Kopche.Core.Config;
 using Kopche.Core.Hosting;
 
 namespace Kopche.Agent;
@@ -17,8 +18,15 @@ internal sealed class TrayApp : ApplicationContext
     private readonly SynchronizationContext _ui;
     private readonly ToolStripMenuItem _devices;
     private PairWindow? _pairWindow;
+    private readonly EventWaitHandle _showEvent;
+    private readonly RegisteredWaitHandle _showWait;
+    private readonly DateTime _started = DateTime.UtcNow;
 
-    public TrayApp(AgentHost host, bool showPairing = false)
+    /// <summary>Set by a second copy started by hand: show the "already running" balloon.</summary>
+    public const string ShowEventName = @"Local\Kopche.Agent.Show";
+
+    /// <param name="quiet">Started by Windows at sign-in: no "Kopche is running" balloon.</param>
+    public TrayApp(AgentHost host, bool showPairing = false, bool quiet = false)
     {
         _host = host;
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
@@ -44,6 +52,19 @@ internal sealed class TrayApp : ApplicationContext
         _devices.DropDownItems.Add(new ToolStripMenuItem(Strings.Get("MenuNoDevices")) { Enabled = false });
         menu.Items.Add(_devices);
         menu.Items.Add(new ToolStripSeparator());
+        if (host.Services.GetService(typeof(StartAtLogin)) is StartAtLogin autoStart)
+        {
+            var startItem = new ToolStripMenuItem(Strings.Get("MenuStartWithWindows")) { Checked = autoStart.IsOn };
+            startItem.Click += (_, _) =>
+            {
+                try { autoStart.Set(!autoStart.IsOn); }
+                catch (Exception e) { Serilog.Log.Warning(e, "Start with Windows: could not change the Run key"); }
+                startItem.Checked = autoStart.IsOn;
+            };
+            // Read again on every open: it can also be switched off in Task Manager â†’ Startup apps.
+            menu.Opening += (_, _) => startItem.Checked = autoStart.IsOn;
+            menu.Items.Add(startItem);
+        }
         menu.Items.Add(_dryRun);
         menu.Items.Add(Strings.Get("MenuOpenConfig"), null, (_, _) => Open(host.Options.ConfigDir));
         menu.Items.Add(Strings.Get("MenuOpenLogs"), null, (_, _) => Open(host.Options.LogsDir));
@@ -58,7 +79,15 @@ internal sealed class TrayApp : ApplicationContext
         host.Server.SessionsChanged += () => _ui.Post(_ => UpdateStatus(), null);
         host.QuitRequested += () => _ui.Post(_ => ExitThread(), null); // /test/quit uses the same path as the menu
         UpdateStatus();
-        _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("BalloonStarted", Kopche.Core.Network.NetworkInfo.LanAddresses().FirstOrDefault() ?? "127.0.0.1", host.Port), ToolTipIcon.None);
+        if (!quiet)
+            _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("BalloonStarted", Kopche.Core.Network.NetworkInfo.LanAddresses().FirstOrDefault() ?? "127.0.0.1", host.Port), ToolTipIcon.None);
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (_, _) => _ui.Post(_ =>
+        {
+            // Two copies started together at sign-in (Run key + an old Startup shortcut): stay quiet.
+            if (DateTime.UtcNow - _started > TimeSpan.FromMinutes(2))
+                _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("AlreadyRunning"), ToolTipIcon.None);
+        }, null), null, Timeout.Infinite, executeOnlyOnce: false);
         if (showPairing) ShowPairWindow();
     }
 
@@ -78,7 +107,7 @@ internal sealed class TrayApp : ApplicationContext
         foreach (var d in all)
         {
             var status = online.Contains(d.DeviceId) ? Strings.Get("DeviceOnline")
-                : Strings.Get("DeviceOffline", d.LastSeen?.ToLocalTime().ToString("g") ?? "—");
+                : Strings.Get("DeviceOffline", d.LastSeen?.ToLocalTime().ToString("g") ?? "â€”");
             var item = new ToolStripMenuItem($"{d.Name}  ({status})");
             var id = d.DeviceId;
             var name = d.Name;
@@ -96,7 +125,7 @@ internal sealed class TrayApp : ApplicationContext
         var n = _host.Server.Sessions.Count(s => s.Authenticated);
         var text = n == 0 ? Strings.Get("StatusNoDecks") : Strings.Get("StatusDecks", n);
         _status.Text = text;
-        _icon.Text = $"Kopche — {text}";
+        _icon.Text = $"Kopche â€” {text}";
     }
 
     private static void Open(string dir)
@@ -132,6 +161,8 @@ internal sealed class TrayApp : ApplicationContext
 
     protected override void ExitThreadCore()
     {
+        _showWait.Unregister(null);
+        _showEvent.Dispose();
         _icon.Visible = false;
         _icon.Dispose();
         base.ExitThreadCore();

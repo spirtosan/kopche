@@ -8,6 +8,7 @@
   <data name="StatusNoDecks" xml:space="preserve"><value>No decks connected</value></data>
   <data name="StatusDecks" xml:space="preserve"><value>Decks connected: {0}</value></data>
   <data name="StatusListening" xml:space="preserve"><value>Listening on port {0}</value></data>
+  <data name="MenuStartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
   <data name="MenuDryRun" xml:space="preserve"><value>Dry-run (don't execute actions)</value></data>
   <data name="MenuOpenConfig" xml:space="preserve"><value>Open config folder</value></data>
   <data name="MenuOpenLogs" xml:space="preserve"><value>Open logs</value></data>

@@ -8,6 +8,7 @@
   <data name="StatusNoDecks" xml:space="preserve"><value>Няма свързани пултове</value></data>
   <data name="StatusDecks" xml:space="preserve"><value>Свързани пултове: {0}</value></data>
   <data name="StatusListening" xml:space="preserve"><value>Слуша на порт {0}</value></data>
+  <data name="MenuStartWithWindows" xml:space="preserve"><value>Стартиране с Windows</value></data>
   <data name="MenuDryRun" xml:space="preserve"><value>Пробен режим (без изпълнение)</value></data>
   <data name="MenuOpenConfig" xml:space="preserve"><value>Отвори папката с настройки</value></data>
   <data name="MenuOpenLogs" xml:space="preserve"><value>Отвори логовете</value></data>

@@ -231,7 +231,16 @@ public sealed class AgentHost : IAsyncDisposable
             ["deviceId"] = d.DeviceId, ["name"] = d.Name, ["model"] = d.Model, ["lastSeen"] = d.LastSeen?.ToString("O"),
         }).ToArray())));
         test.MapPost("/revoke", (string deviceId) => Json(new JsonObject { ["removed"] = server.Revoke(deviceId) }));
-        test.MapGet("/editor", () => Json(new JsonObject { ["url"] = host.EditorUrl }));
+        // Start with Windows: the same switch as the tray tick (only in a tray copy; 404 in headless runs).
+        test.MapGet("/autostart", () => host.Services.GetService(typeof(Config.StartAtLogin)) is Config.StartAtLogin a
+            ? Json(new JsonObject { ["on"] = a.IsOn }) : Results.NotFound());
+        test.MapPost("/autostart", (bool on) =>
+        {
+            if (host.Services.GetService(typeof(Config.StartAtLogin)) is not Config.StartAtLogin a) return Results.NotFound();
+            a.Set(on);
+            return Json(new JsonObject { ["on"] = a.IsOn });
+        });
+        test.MapGet("/editor",() => Json(new JsonObject { ["url"] = host.EditorUrl }));
         test.MapGet("/adb", () => Json(new JsonArray((host._adb?.ReversedSerials ?? []).Select(s => (JsonNode)s!).ToArray())));
         test.MapPost("/quit", () => { _ = Task.Run(async () => { await Task.Delay(100); host.QuitRequested?.Invoke(); }); return Json(new JsonObject { ["ok"] = true }); });
         test.MapPost("/reset", () => { server.Events.Clear(); return Json(new JsonObject { ["ok"] = true, ["lastEvent"] = server.Events.Last }); });

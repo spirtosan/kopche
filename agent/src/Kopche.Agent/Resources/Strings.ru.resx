@@ -8,6 +8,7 @@
   <data name="StatusNoDecks" xml:space="preserve"><value>Нет подключённых пультов</value></data>
   <data name="StatusDecks" xml:space="preserve"><value>Подключено пультов: {0}</value></data>
   <data name="StatusListening" xml:space="preserve"><value>Слушает порт {0}</value></data>
+  <data name="MenuStartWithWindows" xml:space="preserve"><value>Запускать вместе с Windows</value></data>
   <data name="MenuDryRun" xml:space="preserve"><value>Пробный режим (без выполнения)</value></data>
   <data name="MenuOpenConfig" xml:space="preserve"><value>Открыть папку с настройками</value></data>
   <data name="MenuOpenLogs" xml:space="preserve"><value>Открыть журналы</value></data>
