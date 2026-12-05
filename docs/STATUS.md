@@ -29,6 +29,35 @@ After M13: the settings button on the phone is a gear whose hole is the connecti
 After M14: the PC app starts with Windows (on by default, tray tick "Start with Windows"; a second copy quits quietly).
 Also after M14: "Hold for Settings" hint by the gear on the phone until Settings opens once (e2e part `hint`).
 
+## Overnight job (started 2026-12-06) — RESUME HERE
+
+The user's brief (kept in the private notes; summary): Part 0 (done before: start with Windows, settings hint) →
+**Part 1** restore points + export/import (PC side, phones update by themselves) → **Part 2** "Private from stream"
+(OBS source slots, Private chat / Work call / Hold-to-mute keys, reminder pulse, "What the stream hears" tile,
+guide page "Keep things off stream") → **Part 3** (bonus) weekly automatic export. Add milestone "Backups and stream
+privacy" to docs/milestones.md. Commit only: no push, tags, releases. Finish each part fully (code, tests, guide
+en/bg/ru + screenshots, docs, commit) before the next. End: full e2e, this file updated, try list (max 5).
+
+Start-up check (2026-12-06): phone visible by serial, awake on USB; .NET + Android builds OK; OBS 33.0.1 with
+websocket (password read from OBS's config); PC never sleeps (screen off after 5 h). Node.js was missing: the user
+installed it, a PC restart was needed — after the restart check `node --version` and run `tools/schema-check`.
+
+User's answers (no more questions tonight; unsure → simplest safe option, write it under "Decisions made overnight"):
+- OBS: free to start/close it and change anything (test sources, scene collections, screenshots). The camera is
+  covered; the headset works. Recording is fine. (Going live was allowed, but not needed: stay with recordings.)
+- Pictures/files on drive C may be used. **Don't use drive D or network drives** (personal data).
+- Web searches allowed (e.g. Fortnite voice chat output device).
+- Back up `%APPDATA%\Kopche` to `%APPDATA%\Kopche-backup-overnight` before the first test that writes there; put it
+  back at the end. Restore-points list = a page in the PC editor (tray opens it). Part 3 tested with a local folder only.
+
+Found in the code: the editor writes `default.json.bak` (one previous copy) and has page-only undo; `press` has only
+`tap`/`long` → "Hold to mute" needs press down/up = [PROTOCOL CHANGE]; OBS scene slots (obs-slots.json) are the model
+for source slots.
+
+### Decisions made overnight
+
+### Needs you in the morning
+
 ## Next
 
 1. M15 span mode (optional). Small ideas found while writing the guide (USB without adb, …): IDEAS.md.
