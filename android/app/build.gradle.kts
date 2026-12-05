@@ -5,6 +5,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Release version: -PkopcheVersion=1.2.3 (tools/release.ps1); versionCode = 1*10000 + 2*100 + 3.
+val kopcheVersion = (findProperty("kopcheVersion") as String?) ?: "0.1.0"
+val kopcheVersionCode = kopcheVersion.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }
+
+// Release signing from environment variables only (CI secrets or a local shell); never from files in git.
+val keystore: String? = System.getenv("KOPCHE_KEYSTORE")
+
 android {
     namespace = "dev.kopche.deck"
     compileSdk = 36
@@ -13,13 +20,23 @@ android {
         applicationId = "dev.kopche.deck"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = kopcheVersionCode
+        versionName = kopcheVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KOPCHE_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KOPCHE_KEY_ALIAS")
+            keyPassword = System.getenv("KOPCHE_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
         release {
+            if (keystore != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
