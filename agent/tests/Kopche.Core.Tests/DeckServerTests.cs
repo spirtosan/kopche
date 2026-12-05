@@ -40,7 +40,7 @@ public sealed class DeckServerTests : IAsyncLifetime
             TestPort = FreePort(),
             BindAddress = "127.0.0.1",
             HeartbeatIntervalMs = 500,
-            HeartbeatTimeoutMs = 500,
+            HeartbeatTimeoutMs = 1500, // slack for slow CI machines: a deck is dropped after 3*500+1500 ms of silence
             HandshakeTimeout = TimeSpan.FromSeconds(1),
             Mdns = false,
             AutoAdbReverse = false,
@@ -61,6 +61,8 @@ public sealed class DeckServerTests : IAsyncLifetime
             .AddObsPlugins());
         await _host.StartAsync();
         await WaitUntilAsync(() => Obs.IsConnected, "fake OBS connected");
+        // Scene keys are made a moment after connecting (scene list → layout); slow CI machines must not start earlier.
+        await WaitUntilAsync(() => !LayoutJson.Contains("\"generate\""), "OBS scene keys in the layout");
     }
 
     public async Task DisposeAsync()
@@ -1638,8 +1640,8 @@ public sealed class DeckServerTests : IAsyncLifetime
     {
         using var deck = await ConnectAsync("d-silent");
         Assert.Single(_host.Server.Sessions);
-        // interval 500 ms -> dropped after ~3*500+500 ms without pings
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        // interval 500 ms -> dropped after ~3*500+1500 ms without pings
+        var deadline = DateTime.UtcNow.AddSeconds(8);
         while (_host.Server.Sessions.Count > 0 && DateTime.UtcNow < deadline) await Task.Delay(100);
         Assert.Empty(_host.Server.Sessions);
     }

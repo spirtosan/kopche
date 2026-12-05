@@ -23,9 +23,23 @@ public sealed class ObsSceneKeys : IKeyGenerator
         _log = log;
         _file = Path.Combine(options.ConfigDir, "obs-scenes.json");
         _scenes = LoadCache();
-        obs.ScenesChanged += () =>
+        _obs = obs;
+        obs.ScenesChanged += () => Take(obs.Scenes);
+    }
+
+    private readonly ObsClient _obs;
+
+    /// <summary>Takes the scene list OBS already sent, if it came before anyone listened (Kopche started while OBS
+    /// was open). Call after subscribing to <see cref="Changed"/> and <see cref="Renamed"/>.</summary>
+    public void Sync() { if (_obs.Scenes != null) Take(_obs.Scenes); }
+
+    private readonly object _lock = new();
+
+    private void Take(IReadOnlyList<ObsScene>? scenes)
+    {
+        lock (_lock)
         {
-            var now = obs.Scenes ?? [];
+            var now = scenes ?? [];
             if (now.SequenceEqual(_scenes)) return;
             // Same uuid, new name: renamed in OBS (also while Kopche was closed: _scenes then comes from the cache).
             var renamed = now.Select(n => (Old: _scenes.FirstOrDefault(p => p.Uuid == n.Uuid)?.Name, New: n.Name))
@@ -35,7 +49,7 @@ public sealed class ObsSceneKeys : IKeyGenerator
             _log.LogInformation("OBS scenes: {Scenes}", string.Join(", ", now.Select(s => s.Name)));
             if (renamed.Count > 0) Renamed?.Invoke(renamed);
             Changed?.Invoke();
-        };
+        }
     }
 
     /// <summary>The last known OBS scenes (from OBS, or the cache while OBS is closed; empty = never seen).</summary>

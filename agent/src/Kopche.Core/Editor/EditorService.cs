@@ -330,8 +330,14 @@ public sealed class EditorService : ILayoutStore
     {
         var tmp = LayoutFile + ".tmp";
         File.WriteAllText(tmp, text);
-        File.Replace(tmp, LayoutFile, LayoutFile + ".bak");
-        return text;
+        // Another program reading the file for a moment (antivirus, cloud sync, an editor) makes the swap fail: retry
+        // briefly instead of losing the change.
+        for (var attempt = 1; ; attempt++)
+        {
+            try { File.Replace(tmp, LayoutFile, LayoutFile + ".bak"); return text; }
+            catch (IOException) when (attempt < 20) { Thread.Sleep(25 * attempt); }
+            catch (UnauthorizedAccessException) when (attempt < 20) { Thread.Sleep(25 * attempt); }
+        }
     }
 
     // ---------- undo (PC editor) ----------

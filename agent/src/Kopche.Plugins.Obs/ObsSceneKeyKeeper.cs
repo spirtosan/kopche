@@ -21,6 +21,7 @@ public sealed class ObsSceneKeyKeeper(ObsSceneKeys scenes, ILayoutStore layout, 
     {
         scenes.Renamed += renamed => _ = Run(() => FollowAsync(renamed));
         scenes.Changed += () => _ = Run(ConvertAsync);
+        scenes.Sync();         // OBS may have sent its scenes before we listened
         _ = Run(ConvertAsync); // the cached scene list may already be known
         return Task.CompletedTask;
     }
