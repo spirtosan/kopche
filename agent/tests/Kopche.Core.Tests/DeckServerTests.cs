@@ -65,7 +65,7 @@ public sealed class DeckServerTests : IAsyncLifetime
         await WaitUntilAsync(() => !LayoutJson.Contains("\"generate\""), "OBS scene keys in the layout");
         await WaitUntilAsync(() => _host.Server.Layout.Keys.ContainsKey("obs-scene-u-main"), "the agent to reload the layout");
         // ...and no more reloads on the way (a late one would reach the first test deck as an extra layout message).
-        for (var rev = -1; rev != _host.Server.LayoutRev; await Task.Delay(150)) rev = _host.Server.LayoutRev;
+        for (var rev = -1; rev != _host.Server.LayoutRev; await Task.Delay(500)) rev = _host.Server.LayoutRev; // > the 300 ms file-watch debounce
     }
 
     public async Task DisposeAsync()
