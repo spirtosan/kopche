@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/state-update.schema.json",
+  "title": "state-update",
+  "description": "A->D. Only changed keys/vars. A null value removes the entry. Apply only if seq == lastSeq + 1.",
+  "type": "object",
+  "required": ["type", "v", "seq"],
+  "properties": {
+    "type": { "const": "state-update" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "seq": { "type": "integer", "minimum": 1 },
+    "keys": { "type": "object", "additionalProperties": { "anyOf": [{ "$ref": "common.schema.json#/$defs/keyState" }, { "type": "null" }] } },
+    "vars": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/varValue" } },
+    "agent": { "type": "object" }
+  }
+}

@@ -1,0 +1,138 @@
+using System.Diagnostics;
+using System.Drawing.Drawing2D;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using Kopche.Core.Hosting;
+
+namespace Kopche.Agent;
+
+/// <summary>Tray icon + menu. No windows (game-friendly).</summary>
+internal sealed class TrayApp : ApplicationContext
+{
+    private readonly AgentHost _host;
+    private readonly NotifyIcon _icon;
+    private readonly ToolStripMenuItem _status;
+    private readonly ToolStripMenuItem _dryRun;
+    private readonly SynchronizationContext _ui;
+    private readonly ToolStripMenuItem _devices;
+    private PairWindow? _pairWindow;
+
+    public TrayApp(AgentHost host, bool showPairing = false)
+    {
+        _host = host;
+        _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+
+        _status = new ToolStripMenuItem { Enabled = false };
+        _dryRun = new ToolStripMenuItem(Strings.Get("MenuDryRun")) { CheckOnClick = true, Checked = host.Options.DryRun };
+        _dryRun.CheckedChanged += (_, _) => host.Options.DryRun = _dryRun.Checked;
+
+        var menu = new ContextMenuStrip();
+        menu.Items.Add(_status);
+        menu.Items.Add(new ToolStripMenuItem(Strings.Get("StatusListening", host.Port)) { Enabled = false });
+        menu.Items.Add(new ToolStripSeparator());
+        if (host.EditorUrl is { } editUrl)
+        {
+            var edit = new ToolStripMenuItem(Strings.Get("MenuEditKeys"), null, (_, _) => Open(editUrl));
+            edit.Font = new Font(edit.Font, FontStyle.Bold); // also what a double-click on the icon does
+            menu.Items.Add(edit);
+        }
+        menu.Items.Add(Strings.Get("MenuPair"), null, (_, _) => ShowPairWindow());
+        _devices = new ToolStripMenuItem(Strings.Get("MenuDevices"));
+        _devices.DropDownOpening += (_, _) => RebuildDevices();
+        _devices.DropDownItems.Add(new ToolStripMenuItem(Strings.Get("MenuNoDevices")) { Enabled = false });
+        menu.Items.Add(_devices);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(_dryRun);
+        menu.Items.Add(Strings.Get("MenuOpenConfig"), null, (_, _) => Open(host.Options.ConfigDir));
+        menu.Items.Add(Strings.Get("MenuOpenLogs"), null, (_, _) => Open(host.Options.LogsDir));
+        // CPU temperature needs the elevated helper: this asks (UAC) again, also after an earlier "no".
+        menu.Items.Add(Strings.Get("MenuCpuTemp"), null, (_, _) =>
+            ((Kopche.Core.Platform.ISensorSetup?)host.Services.GetService(typeof(Kopche.Core.Platform.ISensorSetup)))?.Offer(askAgain: true));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Strings.Get("MenuQuit"), null, (_, _) => ExitThread());
+
+        _icon = new NotifyIcon { Icon = MakeIcon(), ContextMenuStrip = menu, Visible = true };
+        if (host.EditorUrl is { } url) _icon.DoubleClick += (_, _) => Open(url);
+        host.Server.SessionsChanged += () => _ui.Post(_ => UpdateStatus(), null);
+        host.QuitRequested += () => _ui.Post(_ => ExitThread(), null); // /test/quit uses the same path as the menu
+        UpdateStatus();
+        _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("BalloonStarted", Kopche.Core.Network.NetworkInfo.LanAddresses().FirstOrDefault() ?? "127.0.0.1", host.Port), ToolTipIcon.None);
+        if (showPairing) ShowPairWindow();
+    }
+
+    private void ShowPairWindow()
+    {
+        if (_pairWindow is { IsDisposed: false }) { _pairWindow.Activate(); return; }
+        _pairWindow = new PairWindow(_host.Server);
+        _pairWindow.Show();
+    }
+
+    private void RebuildDevices()
+    {
+        _devices.DropDownItems.Clear();
+        var online = _host.Server.Sessions.Where(s => s.Authenticated).Select(s => s.DeviceId).ToHashSet();
+        var all = _host.Server.Registry.All;
+        if (all.Count == 0) _devices.DropDownItems.Add(new ToolStripMenuItem(Strings.Get("MenuNoDevices")) { Enabled = false });
+        foreach (var d in all)
+        {
+            var status = online.Contains(d.DeviceId) ? Strings.Get("DeviceOnline")
+                : Strings.Get("DeviceOffline", d.LastSeen?.ToLocalTime().ToString("g") ?? "—");
+            var item = new ToolStripMenuItem($"{d.Name}  ({status})");
+            var id = d.DeviceId;
+            var name = d.Name;
+            item.DropDownItems.Add(Strings.Get("MenuRemove"), null, (_, _) =>
+            {
+                if (MessageBox.Show(Strings.Get("ConfirmRemove", name), "Kopche", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                    _host.Server.Revoke(id);
+            });
+            _devices.DropDownItems.Add(item);
+        }
+    }
+
+    private void UpdateStatus()
+    {
+        var n = _host.Server.Sessions.Count(s => s.Authenticated);
+        var text = n == 0 ? Strings.Get("StatusNoDecks") : Strings.Get("StatusDecks", n);
+        _status.Text = text;
+        _icon.Text = $"Kopche — {text}";
+    }
+
+    private static void Open(string dir)
+    {
+        if (!dir.StartsWith("http")) Directory.CreateDirectory(dir);
+        Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
+    }
+
+    /// <summary>Draws the tray icon: a rounded dark key with a red dot (no binary assets needed).</summary>
+    private static Icon MakeIcon()
+    {
+        using var bmp = new Bitmap(32, 32);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
+            using var path = new GraphicsPath();
+            const int r = 9;
+            path.AddArc(1, 1, r * 2, r * 2, 180, 90);
+            path.AddArc(30 - r * 2, 1, r * 2, r * 2, 270, 90);
+            path.AddArc(30 - r * 2, 30 - r * 2, r * 2, r * 2, 0, 90);
+            path.AddArc(1, 30 - r * 2, r * 2, r * 2, 90, 90);
+            path.CloseFigure();
+            using var fill = new SolidBrush(Color.FromArgb(0x1C, 0x1E, 0x24));
+            g.FillPath(fill, path);
+            using var border = new Pen(Color.FromArgb(0xE6, 0xE8, 0xEE), 2);
+            g.DrawPath(border, path);
+            using var dot = new SolidBrush(Color.FromArgb(0xE5, 0x48, 0x4D));
+            g.FillEllipse(dot, 10, 10, 12, 12);
+        }
+        return Icon.FromHandle(bmp.GetHicon());
+    }
+
+    protected override void ExitThreadCore()
+    {
+        _icon.Visible = false;
+        _icon.Dispose();
+        base.ExitThreadCore();
+    }
+}

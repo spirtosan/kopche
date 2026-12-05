@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/config/config-common.schema.json",
+  "title": "Kopche config shared definitions",
+  "$defs": {
+    "localized": {
+      "description": "Plain string, or a map of language code to string (en required)",
+      "anyOf": [
+        { "type": "string", "maxLength": 80 },
+        {
+          "type": "object",
+          "required": ["en"],
+          "propertyNames": { "pattern": "^[a-z]{2}$" },
+          "additionalProperties": { "type": "string", "maxLength": 300 }
+        }
+      ]
+    },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" },
+    "actionId": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-zA-Z0-9]+)*$" },
+    "expression": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "icon": {
+      "anyOf": [
+        { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" },
+        { "type": "string", "pattern": "^img:[^/\\\\]{1,128}$" },
+        { "type": "null" }
+      ]
+    },
+    "look": {
+      "type": "object",
+      "properties": {
+        "color": { "$ref": "../common.schema.json#/$defs/color" },
+        "icon": { "$ref": "#/$defs/icon" },
+        "label": { "$ref": "#/$defs/localized" }
+      },
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "required": ["do"],
+      "properties": {
+        "do": { "$ref": "#/$defs/actionId" },
+        "name": { "$ref": "#/$defs/localized" },
+        "timeoutMs": { "type": "integer", "minimum": 1, "maximum": 3600000 },
+        "continueOnError": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "do": { "const": "if" } } },
+          "then": {
+            "required": ["cond", "then"],
+            "properties": {
+              "cond": { "$ref": "#/$defs/expression" },
+              "then": { "$ref": "#/$defs/steps" },
+              "else": { "$ref": "#/$defs/steps" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "do": { "const": "wait" } } },
+          "then": { "required": ["ms"], "properties": { "ms": { "type": "integer", "minimum": 0, "maximum": 3600000 } } }
+        },
+        {
+          "if": { "properties": { "do": { "const": "remember" } } },
+          "then": { "required": ["name", "value"], "properties": { "name": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/expression" } } }
+        },
+        {
+          "if": { "properties": { "do": { "const": "recipe" } } },
+          "then": { "required": ["name"], "properties": { "name": { "$ref": "#/$defs/id" }, "params": { "type": "object" } } }
+        }
+      ],
+      "description": "Other properties are the action's parameters, validated against its plugin manifest at load time"
+    },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/step" }, "maxItems": 100 },
+    "keyDef": {
+      "type": "object",
+      "properties": {
+        "template": { "$ref": "#/$defs/id" },
+        "params": { "type": "object" },
+        "label": { "$ref": "#/$defs/localized" },
+        "icon": { "$ref": "#/$defs/icon" },
+        "looks": {
+          "type": "object",
+          "propertyNames": { "enum": ["off", "on", "error", "unavailable"] },
+          "additionalProperties": { "$ref": "#/$defs/look" }
+        },
+        "state": { "$ref": "#/$defs/expression" },
+        "actions": { "$ref": "#/$defs/steps" },
+        "on": { "$ref": "#/$defs/steps" },
+        "off": { "$ref": "#/$defs/steps" },
+        "longPress": { "$ref": "#/$defs/steps" },
+        "folder": { "$ref": "#/$defs/id" },
+        "dynamic": {
+          "type": "object",
+          "properties": {
+            "label": { "$ref": "#/$defs/expression" },
+            "icon": { "$ref": "#/$defs/expression" },
+            "image": { "$ref": "#/$defs/expression" },
+            "badge": { "$ref": "#/$defs/expression" },
+            "value": { "$ref": "#/$defs/expression" }
+          },
+          "additionalProperties": false
+        },
+        "description": { "$ref": "#/$defs/localized" }
+      },
+      "additionalProperties": false,
+      "dependentRequired": { "on": ["off", "state"], "off": ["on", "state"] },
+      "not": { "anyOf": [ { "required": ["actions", "on"] }, { "required": ["folder", "actions"] }, { "required": ["folder", "on"] } ] }
+    }
+  }
+}

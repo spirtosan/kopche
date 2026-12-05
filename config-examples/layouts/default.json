@@ -1,0 +1,56 @@
+{
+  "$schema": "https://schemas.kopche.dev/v1/config/layout-file.schema.json",
+  "name": "default",
+  "backPos": [0, 0],
+  "profiles": [
+    {
+      "id": "work",
+      "name": { "en": "Work", "bg": "Работа", "ru": "Работа" },
+      "icon": "work",
+      "autoSwitch": { "processes": ["ms-teams.exe", "Teams.exe"] },
+      "pages": [
+        { "id": "p1", "keys": ["mic", "speakers", "mute_both", "work_mode", "start_work", "music_mute", "playpause", "next", "lock", "apps"] }
+      ],
+      "folders": [
+        { "id": "apps", "name": { "en": "Apps", "bg": "Програми", "ru": "Программы" }, "keys": ["calendar", "ahk"] }
+      ]
+    },
+    {
+      "id": "gaming",
+      "name": { "en": "Gaming", "bg": "Игри", "ru": "Игры" },
+      "icon": "sports_esports",
+      "autoSwitch": { "processes": ["FortniteClient-Win64-Shipping.exe"] },
+      "pages": [
+        { "id": "p1", "keys": ["mic", "speakers", "mute_both", "ahk", "replay", "playpause", "next"] }
+      ]
+    },
+    {
+      "id": "stream",
+      "name": { "en": "Stream", "bg": "Стрийм", "ru": "Стрим" },
+      "icon": "videocam",
+      "autoSwitch": { "processes": ["obs64.exe"] },
+      "pages": [
+        { "id": "p1", "keys": [{ "generate": "obs.scenes" }, "record", "go_live", "brb", "replay", "mic", "speakers"] }
+      ]
+    }
+  ],
+  "keys": {
+    "mic": { "template": "mic-toggle" },
+    "speakers": { "template": "speakers-toggle" },
+    "mute_both": { "template": "mute-both" },
+    "work_mode": { "template": "work-mode" },
+    "start_work": { "template": "launch-work-apps" },
+    "music_mute": { "template": "group-mute", "params": { "group": "music" }, "label": { "en": "Music", "bg": "Музика", "ru": "Музыка" }, "icon": "music_off" },
+    "playpause": { "template": "media-playpause" },
+    "next": { "template": "media-next" },
+    "lock": { "template": "lock-pc" },
+    "apps": { "label": { "en": "Apps", "bg": "Програми", "ru": "Программы" }, "icon": "apps", "folder": "apps" },
+    "calendar": { "template": "open-url", "params": { "url": "https://calendar.google.com", "label": "Calendar" }, "icon": "calendar_month" },
+    "ahk": { "template": "app-toggle", "params": { "exe": "AutoHotkey64.exe", "path": "%USERPROFILE%\\Documents\\AutoHotkey\\my-script.ahk", "label": "AHK script" }, "icon": "keyboard" },
+    "go_live": { "template": "go-live" },
+    "record": { "template": "record-toggle" },
+    "brb": { "template": "brb" },
+    "replay": { "template": "replay-save" }
+  },
+  "placements": {}
+}

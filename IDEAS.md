@@ -1,0 +1,37 @@
+# Ideas parking lot
+
+New ideas go here so the current milestone stays focused. Pick from this list one at a time, after asking the user.
+
+## Planned (order set by the user, 2026-12-04) — details in docs/milestones.md
+1. ~~**M10 — Russian translation**~~ — built 2026-12-04
+2. ~~**M11 — Live tiles**~~ — built 2026-12-04 (+ CPU temperature helper)
+3. **M12 — OBS scenes setup:** scene slots set up in one place (PC editor + phone), own slots, Go live / BRB options
+4. ✅ **M13 — Editor extras (done 2026-12-05):** copy and paste keys; edit recipe steps in a form; clear a key's action; tabs/pages on the phone
+5. **M14 — User guide** in English, Bulgarian, Russian with screenshots
+6. **M15 (optional) — Span mode:** one layout across two phones side by side
+7. Later, when the user says so: publish under GPL-3.0 (licenses checked, see milestones.md)
+## Parked for a long time
+- Linux agent (PipeWire, MPRIS, AppIndicator)
+- Optional hub on the Ubuntu server (relay, protocol `route` field already reserved)
+
+## Dropped (user, 2026-12-04)
+- ~~AliExpress 20-key macro pad~~ — obsolete, won't be used
+- ~~sending to another app~~ — never planned (an older project was only a reference for keeping the connection alive)
+
+## Other ideas
+- `audio.sound.play` soundboard with output device choice
+- Spotify extras (like, shuffle), Home Assistant, Philips Hue, Discord (hotkeys first), Twitch marker/clip
+- External monitor brightness via DDC/CI; power plan switch
+- Self-signed TLS with fingerprint pinned in the pairing QR
+- Light theme for the deck
+- Persisted recipe variables (`persist: true` → `vars.json`)
+- Subset the Material Symbols font to the icons actually used (APK is ~11 MB bigger than needed) — since M7 the icon picker offers every icon, so subsetting would need icons downloaded on demand
+- Agent: write devices.json so a phone's grid choice survives agent restarts (M2/M6)
+- Media keys: skip players whose app audio is muted (Riot Client plays a muted video and takes the Play/Pause key)
+- ~~OBS scene keys that follow OBS~~ — built 2026-12-03 (`{ "generate": "obs.scenes" }`).
+- Editor (after M7): edit recipe steps and template params on the phone; add/rename pages, profiles and folders;
+  move a key to another page or into a folder; drag-and-drop instead of hold + tap; undo last edit (`default.json.bak` exists)
+- Editor: icon search in Bulgarian (Material Symbols names are English only)
+- PC stats for AMD/Intel GPUs (PDH "GPU Engine" counters for load; temperature has no admin-free API)
+- ~~Settings button~~ — built 2026-12-05: a gear whose hole is the connection dot (long-press opens Settings).
+- Click-volume slider on the deck itself (user expected it there, 2026-12-05) — the user said Settings is fine; only if asked again.

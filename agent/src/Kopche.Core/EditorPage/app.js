@@ -1,0 +1,944 @@
+// Kopche PC editor (M8). Talks to the agent on this PC only (loopback), with the same editor requests the phone
+// sends (docs/protocol.md §5.4). Nothing here changes a key by itself: every change goes to the PC, which writes the
+// layout file; the page redraws from the layout the PC sends back (same path the phones get).
+"use strict";
+
+// settings.json "language" reaches the page as ?lang= (from the tray link); otherwise the browser's language.
+const LANG = ((wanted) => ["en", "bg", "ru"].find((l) => wanted.startsWith(l)) || "en")(
+  (new URLSearchParams(location.search).get("lang") || navigator.language || "en").toLowerCase());
+const TEXT = {
+  en: {
+    title: "Edit keys", screen: "Screen", undo: "Undo", name: "Name", icon: "Icon", picture: "Picture", noIcon: "None",
+    color: "Colour", oncolor: "Colour when on", does: "What it does", save: "Save", cancel: "Cancel", delete: "Delete",
+    newKey: "New key", editKey: "Edit key", searchIcon: "Search icons: mic, music, light…",
+    searchAction: "Search actions…", nothing: "Nothing (a label only)", edit: "Edit", open: "Open folder", back: "Back",
+    folder: "Folder", page: "Page", saved: "Saved", deleted: "Deleted — Ctrl+Z puts it back", moved: "Moved", undone: "Undone",
+    help: "Click a key to change it · click an empty square to add one · drag a key onto another to swap, onto a folder to put it inside, onto a tab or page to move it there · right-click keys, tabs and pages for more · Ctrl+C / Ctrl+V copy a key · Delete removes · Ctrl+Z undoes",
+    tabHelp: "Right-click: rename, move, delete", pageHelp: "Right-click: rename, move, delete", newTab: "New tab", newPage: "New page",
+    newFolder: "New folder", steps: "Steps (one after another)", moreSteps: "+ Add another step", addStep: "+ Add a step…", waitStep: "Wait", seconds: "Seconds", keptStep: "A built-in step: it stays as it is (you can move or remove it).", stepUp: "Move up", stepDown: "Move down", stepRemove: "Remove step", stepsNote: "This key runs several steps, one after another. Click a step to change it.", copy: "Copy", paste: "Paste", copied: "Copied — Ctrl+V or right-click puts a copy on any page", pasted: "Pasted", moveTo: "Move to…", renameTab: "Name and icon", moveLeft: "Move left", moveRight: "Move right",
+    deleteTab: "Delete tab", confirmTab: "Delete the tab \"{0}\" with all its keys? (Ctrl+Z brings it back)", renamePage: "Rename page",
+    deletePage: "Delete page", confirmPage: "Delete this page with its keys? (Ctrl+Z brings it back)", optional: "(optional)", ok: "OK",
+    phoneTabs: "A phone shows up to 3 tabs. Which ones: on the phone, Settings → This screen → Tabs at the top.",
+    offline: "Kopche on this PC is not answering. Is it running? This page comes back by itself.",
+    noSecret: "This page has expired (Kopche was restarted). Open it again from the tray icon: Kopche → Edit keys…",
+    turnedOff: "turned off in settings.json", phone: "Phone 5×3", smallTablet: "Small tablet 6×4", bigTablet: "Big tablet 7×5",
+    kinds: {
+      template: "This key is made from a ready-made recipe. Here you can change its name, icon and colours.",
+      recipe: "This key runs several steps. Here you can change its name, icon and colours; the steps are in the layout file.",
+      folder: "This key opens a folder. Double-click it to change the keys inside.",
+      generated: "This key is made from an OBS scene. Rename or remove the scene in OBS.",
+    },
+    colors: { neutral: "None", red: "Red", green: "Green", amber: "Amber", blue: "Blue", purple: "Purple" },
+    choose: "— choose —", online: "connected", inFolder: "In folder",
+    obs: "OBS scenes", obsIntro: "Pick which OBS scene does each job. Go live, BRB and slot keys use these. Add your own slots (Gameplay, Just chatting…).", obsNone: "— not chosen —", obsClosed: "OBS is not connected: start OBS to pick from your scenes.", obsMissing: "OBS has no scene «{0}» now.", obsAdd: "Add slot", obsNewSlot: "New slot", obsRename: "Rename slot", obsConfirmDelete: "Delete the slot «{0}»? Keys using it will do nothing.", close: "Close",
+    obsSlots: "What each job uses", obsKeys: "Scene keys on the deck", obsKeysNote: "Tick a scene to put its key in the next free square of the tab you have open ({0}). Untick to remove it. You can move it like any key.", obsGone: "Keys for scenes OBS no longer has", remove: "Remove",
+  },
+  bg: {
+    title: "Редактиране на бутони", screen: "Екран", undo: "Отмени", name: "Име", icon: "Икона", picture: "Картинка", noIcon: "Без",
+    color: "Цвят", oncolor: "Цвят, когато е включен", does: "Какво прави", save: "Запази", cancel: "Откажи", delete: "Изтрий",
+    newKey: "Нов бутон", editKey: "Промяна на бутон", searchIcon: "Търси икони (англ.): mic, music…",
+    searchAction: "Търсене на действие…", nothing: "Нищо (само надпис)", edit: "Промени", open: "Отвори папката", back: "Назад",
+    folder: "Папка", page: "Страница", saved: "Запазено", deleted: "Изтрито — Ctrl+Z го връща", moved: "Преместено", undone: "Отменено",
+    help: "Клик върху бутон — промяна · клик върху празно — нов бутон · завлачи бутон върху друг — размяна, върху папка — в папката, върху раздел или страница — премества го там · десен клик върху бутони, раздели и страници — още · Ctrl+C / Ctrl+V — копиране на бутон · Delete — изтриване · Ctrl+Z — отмяна",
+    tabHelp: "Десен клик: преименуване, местене, изтриване", pageHelp: "Десен клик: преименуване, местене, изтриване", newTab: "Нов раздел", newPage: "Нова страница",
+    newFolder: "Нова папка", steps: "Стъпки (една след друга)", moreSteps: "+ Добави още стъпка", addStep: "+ Добави стъпка…", waitStep: "Изчакай", seconds: "Секунди", keptStep: "Вградена стъпка: остава както е (може да се мести или маха).", stepUp: "Нагоре", stepDown: "Надолу", stepRemove: "Махни стъпката", stepsNote: "Този бутон изпълнява няколко стъпки една след друга. Кликни стъпка, за да я промениш.", copy: "Копирай", paste: "Постави", copied: "Копирано — Ctrl+V или десен клик слага копие на всяка страница", pasted: "Поставено", moveTo: "Премести в…", renameTab: "Име и икона", moveLeft: "Наляво", moveRight: "Надясно",
+    deleteTab: "Изтрий раздела", confirmTab: "Да изтрия ли раздела \"{0}\" с всичките му бутони? (Ctrl+Z го връща)", renamePage: "Преименувай страницата",
+    deletePage: "Изтрий страницата", confirmPage: "Да изтрия ли тази страница с бутоните ѝ? (Ctrl+Z я връща)", optional: "(по желание)", ok: "OK",
+    phoneTabs: "Телефонът показва до 3 раздела. Кои: на телефона, Настройки → Този екран → Раздели горе.",
+    offline: "Kopche на този компютър не отговаря. Пуснат ли е? Страницата ще се върне сама.",
+    noSecret: "Тази страница е изтекла (Kopche е рестартиран). Отвори я пак от иконата: Kopche → Редактирай бутоните…",
+    turnedOff: "изключено в settings.json", phone: "Телефон 5×3", smallTablet: "Малък таблет 6×4", bigTablet: "Голям таблет 7×5",
+    kinds: {
+      template: "Този бутон е направен от готова рецепта. Тук се сменят името, иконата и цветовете.",
+      recipe: "Този бутон изпълнява няколко стъпки. Тук се сменят името, иконата и цветовете; стъпките са във файла с бутоните.",
+      folder: "Този бутон отваря папка. Щракни два пъти, за да промениш бутоните в нея.",
+      generated: "Този бутон идва от сцена в OBS. Преименувай или махни сцената в OBS.",
+    },
+    colors: { neutral: "Без", red: "Червен", green: "Зелен", amber: "Жълт", blue: "Син", purple: "Лилав" },
+    choose: "— избери —", online: "свързан", inFolder: "В папка",
+    obs: "OBS сцени", obsIntro: "Избери коя OBS сцена за какво е. Бутоните На живо, BRB и бутоните за слотове ги ползват. Добави свои слотове (Игра, Разговор…).", obsNone: "— не е избрана —", obsClosed: "OBS не е свързан: пусни OBS, за да избереш от сцените си.", obsMissing: "В OBS вече няма сцена «{0}».", obsAdd: "Добави слот", obsNewSlot: "Нов слот", obsRename: "Преименувай слота", obsConfirmDelete: "Да изтрия слота «{0}»? Бутоните, които го ползват, няма да правят нищо.", close: "Затвори",
+    obsSlots: "Коя сцена за какво", obsKeys: "Бутони за сцени", obsKeysNote: "Отметни сцена, за да сложиш бутона й на първото свободно място в отворения раздел ({0}). Махни отметката, за да го премахнеш. Местиш го като всеки бутон.", obsGone: "Бутони за сцени, които вече ги няма в OBS", remove: "Премахни",
+  },
+  ru: {
+    title: "Редактирование кнопок", screen: "Экран", undo: "Отменить", name: "Название", icon: "Значок", picture: "Картинка", noIcon: "Без",
+    color: "Цвет", oncolor: "Цвет, когда включено", does: "Что делает", save: "Сохранить", cancel: "Отмена", delete: "Удалить",
+    newKey: "Новая кнопка", editKey: "Изменение кнопки", searchIcon: "Поиск значков (англ.): mic, music…",
+    searchAction: "Поиск действия…", nothing: "Ничего (только надпись)", edit: "Изменить", open: "Открыть папку", back: "Назад",
+    folder: "Папка", page: "Страница", saved: "Сохранено", deleted: "Удалено — Ctrl+Z вернёт", moved: "Перемещено", undone: "Отменено",
+    help: "Щелчок по кнопке — изменить · щелчок по пустой клетке — новая кнопка · перетащите кнопку на другую — поменять местами, на папку — положить в папку, на вкладку или страницу — переместить туда · правый щелчок по кнопкам, вкладкам и страницам — ещё · Ctrl+C / Ctrl+V — копировать кнопку · Delete — удалить · Ctrl+Z — отменить",
+    tabHelp: "Правый щелчок: переименовать, переместить, удалить", pageHelp: "Правый щелчок: переименовать, переместить, удалить", newTab: "Новая вкладка", newPage: "Новая страница",
+    newFolder: "Новая папка", steps: "Шаги (один за другим)", moreSteps: "+ Добавить ещё шаг", addStep: "+ Добавить шаг…", waitStep: "Подождать", seconds: "Секунды", keptStep: "Встроенный шаг: остаётся как есть (его можно переместить или убрать).", stepUp: "Выше", stepDown: "Ниже", stepRemove: "Убрать шаг", stepsNote: "Эта кнопка выполняет несколько шагов один за другим. Щёлкните шаг, чтобы изменить его.", copy: "Копировать", paste: "Вставить", copied: "Скопировано — Ctrl+V или правый щелчок вставит копию на любую страницу", pasted: "Вставлено", moveTo: "Переместить в…", renameTab: "Название и значок", moveLeft: "Влево", moveRight: "Вправо",
+    deleteTab: "Удалить вкладку", confirmTab: "Удалить вкладку «{0}» со всеми её кнопками? (Ctrl+Z вернёт её)", renamePage: "Переименовать страницу",
+    deletePage: "Удалить страницу", confirmPage: "Удалить эту страницу с её кнопками? (Ctrl+Z вернёт её)", optional: "(необязательно)", ok: "OK",
+    phoneTabs: "Телефон показывает до 3 вкладок. Какие — на телефоне: Настройки → Этот экран → Вкладки сверху.",
+    offline: "Kopche на этом компьютере не отвечает. Он запущен? Страница вернётся сама.",
+    noSecret: "Эта страница устарела (Kopche был перезапущен). Откройте её снова со значка: Kopche → Редактировать кнопки…",
+    turnedOff: "выключено в settings.json", phone: "Телефон 5×3", smallTablet: "Маленький планшет 6×4", bigTablet: "Большой планшет 7×5",
+    kinds: {
+      template: "Эта кнопка сделана из готового рецепта. Здесь можно изменить её название, значок и цвета.",
+      recipe: "Эта кнопка выполняет несколько шагов. Здесь можно изменить название, значок и цвета; шаги — в файле с кнопками.",
+      folder: "Эта кнопка открывает папку. Дважды щёлкните, чтобы изменить кнопки внутри.",
+      generated: "Эта кнопка берётся из сцены OBS. Переименуйте или удалите сцену в OBS.",
+    },
+    colors: { neutral: "Без", red: "Красный", green: "Зелёный", amber: "Жёлтый", blue: "Синий", purple: "Фиолетовый" },
+    choose: "— выберите —", online: "подключён", inFolder: "В папке",
+    obs: "OBS сцены", obsIntro: "Выберите, какая сцена OBS для чего. Их используют кнопки В эфир, BRB и кнопки слотов. Добавляйте свои слоты (Игра, Общение…).", obsNone: "— не выбрана —", obsClosed: "OBS не подключён: запустите OBS, чтобы выбрать из своих сцен.", obsMissing: "В OBS сейчас нет сцены «{0}».", obsAdd: "Добавить слот", obsNewSlot: "Новый слот", obsRename: "Переименовать слот", obsConfirmDelete: "Удалить слот «{0}»? Кнопки с ним перестанут что-либо делать.", close: "Закрыть",
+    obsSlots: "Какая сцена для чего", obsKeys: "Кнопки сцен", obsKeysNote: "Отметьте сцену, чтобы её кнопка встала на первое свободное место открытой вкладки ({0}). Снимите отметку, чтобы убрать её. Перемещается как любая кнопка.", obsGone: "Кнопки сцен, которых больше нет в OBS", remove: "Убрать",
+  },
+}[LANG];
+
+const COLORS = ["neutral", "red", "green", "amber", "blue", "purple"];
+const SECRET = location.hash.slice(1);
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids) if (kid != null) e.append(kid);
+  return e;
+};
+const sym = (name) => el("span", { class: "sym", text: name });
+
+// ---------- talking to the PC ----------
+
+class Expired extends Error {}
+let offline = false;
+
+async function api(path, init = {}) {
+  const r = await fetch(path, { ...init, headers: { "X-Kopche-Editor": SECRET, "Content-Type": "application/json" } });
+  if (r.status === 401) throw new Expired();
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+let reqNo = 0;
+async function editor(op, fields = {}) {
+  const res = await api(`/edit/api/editor?locale=${LANG}`, {
+    method: "POST", body: JSON.stringify({ type: "editor", v: 1, id: `pc-${++reqNo}`, op, ...fields }),
+  });
+  if (!res.ok) throw new Error(res.error?.message || res.error?.code || "error");
+  return res.data || {};
+}
+
+// ---------- state ----------
+
+const S = {
+  rev: -1, layout: null, devices: [], grid: localStorage.getItem("kopche.grid") || "", undo: 0,
+  view: JSON.parse(localStorage.getItem("kopche.view") || "null") || { profileId: null, pageId: null, folderId: null },
+  selected: null, catalog: null, icons: null, form: null, copied: localStorage.getItem("kopche.copied"),
+};
+
+function saveView() { localStorage.setItem("kopche.view", JSON.stringify(S.view)); }
+
+async function refresh(force = false) {
+  try {
+    const q = new URLSearchParams({ locale: LANG });
+    if (S.grid) q.set("grid", S.grid);
+    if (!force && S.rev >= 0) q.set("since", S.rev);
+    const st = await api(`/edit/api/state?${q}`);
+    setBanner(null);
+    S.undo = st.undo;
+    $("undo").disabled = st.undo === 0;
+    if (st.layout) {
+      S.rev = st.rev; S.layout = st.layout; S.devices = st.devices;
+      if (!S.grid) S.grid = st.grid;
+      renderGridPicker(st.grid);
+      render();
+    }
+  } catch (e) {
+    setBanner(e instanceof Expired ? TEXT.noSecret : TEXT.offline);
+  }
+}
+
+function setBanner(text) {
+  offline = !!text;
+  $("banner").hidden = !text;
+  if (text) $("banner").textContent = text;
+}
+
+let toastTimer;
+function toast(text, bad = false) {
+  const t = $("toast");
+  t.textContent = text; t.className = bad ? "bad" : ""; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.hidden = true), bad ? 6000 : 2500);
+}
+
+// A change: send it, then ask for the new layout until it arrives (the PC reloads the file in ~0.5 s).
+async function change(op, fields, okText) {
+  try {
+    const data = await editor(op, fields);
+    if (okText) toast(okText);
+    const rev = S.rev;
+    for (let i = 0; i < 20 && S.rev === rev; i++) { await new Promise((r) => setTimeout(r, 150)); await refresh(); }
+    return data;
+  } catch (e) {
+    if (e instanceof Expired) setBanner(TEXT.noSecret); else toast(e.message, true);
+    throw e;
+  }
+}
+
+async function undo() {
+  try {
+    const res = await api(`/edit/api/undo?locale=${LANG}`, { method: "POST" });
+    if (!res.ok) { toast(res.error?.message || "error", true); await refresh(); return; }
+    toast(TEXT.undone);
+    closeForm();
+    const rev = S.rev;
+    for (let i = 0; i < 20 && S.rev === rev; i++) { await new Promise((r) => setTimeout(r, 150)); await refresh(); }
+  } catch (e) { setBanner(e instanceof Expired ? TEXT.noSecret : TEXT.offline); }
+}
+
+// ---------- the board ----------
+
+function renderGridPicker(current) {
+  const sel = $("grid");
+  const opts = [];
+  for (const d of S.devices) opts.push([d.grid, `${d.name} (${d.grid.replace("x", "×")})${d.online ? " · " + TEXT.online : ""}`]);
+  opts.push(["5x3", TEXT.phone], ["6x4", TEXT.smallTablet], ["7x5", TEXT.bigTablet]);
+  const seen = new Set();
+  sel.replaceChildren();
+  for (const [value, label] of opts) {
+    const key = value + label;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sel.append(el("option", { value, text: label }));
+  }
+  sel.value = current;
+}
+
+function currentProfile() {
+  const ps = S.layout.profiles;
+  let p = ps.find((x) => x.id === S.view.profileId);
+  if (!p) { p = ps[0]; S.view = { profileId: p.id, pageId: p.pages[0].id, folderId: null }; }
+  if (!p.pages.some((x) => x.id === S.view.pageId)) S.view.pageId = p.pages[0].id;
+  if (S.view.folderId && !(p.folders || []).some((f) => f.id === S.view.folderId)) S.view.folderId = null;
+  return p;
+}
+
+function container() {
+  const v = S.view;
+  return v.folderId ? { profileId: v.profileId, folderId: v.folderId } : { profileId: v.profileId, pageId: v.pageId };
+}
+
+function render() {
+  if (!S.layout) return;
+  const p = currentProfile();
+  saveView();
+
+  // Tabs: click = open, right-click = rename / move / delete, drop a key = move it there, + = new tab.
+  $("profiles").replaceChildren(...S.layout.profiles.map((x, i) => {
+    const b = el("button", {
+      class: x.id === p.id ? "on" : "", title: TEXT.tabHelp,
+      onclick: () => go({ profileId: x.id, pageId: x.pages[0].id, folderId: null }),
+      oncontextmenu: (e) => { e.preventDefault(); tabMenu(e, x, i); },
+    }, x.icon ? sym(x.icon) : null, x.name);
+    dropInto(b, () => ({ toProfileId: x.id, toPageId: basePage(x.pages[0].id) }));
+    return b;
+  }), el("button", { class: "add", title: TEXT.newTab, onclick: newTab }, sym("add")));
+
+  // Pages of this tab. "p1.2" = keys that did not fit on p1 (same page in the file): shown, not editable on its own.
+  const pages = $("pages");
+  pages.replaceChildren();
+  if (!S.view.folderId) {
+    const bases = basePages(p);
+    p.pages.forEach((pg) => {
+      const base = basePage(pg.id), n = bases.indexOf(base) + 1, extra = pg.id.includes(".") ? ` (${pg.id.split(".")[1]})` : "";
+      const b = el("button", {
+        class: pg.id === S.view.pageId ? "on" : "", title: TEXT.pageHelp,
+        onclick: () => go({ ...S.view, pageId: pg.id }),
+        oncontextmenu: (e) => { e.preventDefault(); pageMenu(e, p, base, bases); },
+      }, (p.pages.find((x) => x.id === base)?.name || `${TEXT.page} ${n}`) + extra);
+      dropInto(b, () => ({ toProfileId: p.id, toPageId: base }));
+      pages.append(b);
+    });
+    pages.append(el("button", { class: "add", title: TEXT.newPage, onclick: () => newPage(p) }, sym("add"), " " + TEXT.page));
+  }
+
+  const where = $("where");
+  where.replaceChildren();
+  let keys;
+  if (S.view.folderId) {
+    const f = p.folders.find((x) => x.id === S.view.folderId);
+    keys = f.keys;
+    where.append(el("button", { onclick: () => go({ ...S.view, folderId: null }) }, sym("arrow_back"), " " + TEXT.back),
+      el("span", { text: `${TEXT.inFolder}: ${f.name || f.id}` }));
+  } else keys = p.pages.find((x) => x.id === S.view.pageId).keys;
+  where.append(el("button", { class: "ghost right", onclick: newFolder }, sym("create_new_folder"), " " + TEXT.newFolder));
+
+  const { cols, rows } = S.layout.grid;
+  const g = $("grid-view");
+  g.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  g.style.maxWidth = `${Math.min(1100, cols * 160)}px`;
+  where.style.maxWidth = g.style.maxWidth;
+  const byPos = new Map(keys.map((k) => [`${k.pos.col},${k.pos.row}`, k]));
+  g.replaceChildren();
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const k = byPos.get(`${c},${r}`);
+      g.append(k ? keyTile(k) : emptyCell());
+    }
+  $("help").textContent = TEXT.help;
+  $("tabs-note").hidden = S.layout.profiles.length <= 3;
+  $("tabs-note").textContent = TEXT.phoneTabs;
+}
+
+function go(view) { S.view = view; closeForm(); render(); }
+
+function imgUrl(icon) { return `/edit/img/${icon.slice(4)}?k=${encodeURIComponent(SECRET)}`; }
+function iconNode(icon) { return icon?.startsWith("img:") ? el("img", { src: imgUrl(icon), alt: "" }) : icon ? sym(icon) : null; }
+
+function keyTile(k) {
+  if (k.isBack) return el("div", { class: "cell key back", title: TEXT.back, onclick: () => go({ ...S.view, folderId: null }) }, sym("arrow_back"));
+  const color = k.looks?.off?.color || "neutral";
+  const tile = el("div", {
+    class: `cell key c-${COLORS.includes(color) || color === "grey" ? color : "neutral"}${S.selected === k.id ? " sel" : ""}`,
+    draggable: "true", "data-key": k.id, title: k.label || k.id,
+    onclick: () => openForm(k.id),
+    ondblclick: () => { if (k.folder) go({ ...S.view, folderId: k.folder }); },
+    oncontextmenu: (e) => { e.preventDefault(); keyMenu(e, k); },
+    ondragstart: (e) => { e.dataTransfer.setData("text/kopche-key", k.id); e.dataTransfer.effectAllowed = "move"; tile.classList.add("dragging"); },
+    ondragend: () => tile.classList.remove("dragging"),
+  }, iconNode(k.icon), k.label ? el("div", { class: "label", text: k.label }) : null);
+  if (color.startsWith("#")) tile.style.background = color;
+  const on = k.looks?.on?.color;
+  if (on) tile.append(el("span", { class: `on-dot c-${on}`, title: TEXT.oncolor }));
+  if (k.folder) tile.append(el("span", { class: "badge sym", text: "folder" }));
+  dropTarget(tile, k.id, k.folder || null);
+  return tile;
+}
+
+function emptyCell() {
+  const cell = el("div", { class: "cell empty", title: TEXT.newKey, onclick: () => openForm(null),
+    oncontextmenu: (e) => { e.preventDefault(); showMenu(e, [{ icon: "add", text: TEXT.newKey, fn: () => openForm(null) }, S.copied && { icon: "content_paste", text: TEXT.paste, fn: () => pasteKey() }]); } }, sym("add"));
+  dropTarget(cell, null);
+  return cell;
+}
+
+// A key dropped on another key swaps with it; dropped on a folder key it goes into that folder.
+function dropTarget(node, toKeyId, intoFolder) {
+  node.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("text/kopche-key")) { e.preventDefault(); node.classList.add("drop"); } });
+  node.addEventListener("dragleave", () => node.classList.remove("drop"));
+  node.addEventListener("drop", (e) => {
+    e.preventDefault(); node.classList.remove("drop");
+    const keyId = e.dataTransfer.getData("text/kopche-key");
+    if (!keyId || keyId === toKeyId) return;
+    if (intoFolder) moveKey(keyId, { toProfileId: S.view.profileId, toFolderId: intoFolder });
+    else change("move", { ...container(), keyId, toKeyId: toKeyId ?? undefined }, TEXT.moved).catch(() => {});
+  });
+}
+
+// Tabs and page buttons take a dropped key: it goes to the end of that page.
+function dropInto(node, target) {
+  node.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("text/kopche-key")) { e.preventDefault(); node.classList.add("drop"); } });
+  node.addEventListener("dragleave", () => node.classList.remove("drop"));
+  node.addEventListener("drop", (e) => {
+    e.preventDefault(); node.classList.remove("drop");
+    const keyId = e.dataTransfer.getData("text/kopche-key");
+    if (keyId) moveKey(keyId, target());
+  });
+}
+
+function moveKey(keyId, target) {
+  return change("move", { ...container(), keyId, ...target }, TEXT.moved).catch(() => {});
+}
+
+const basePage = (id) => id.split(".")[0];
+const basePages = (p) => [...new Set(p.pages.map((x) => basePage(x.id)))];
+
+function showMenu(e, items) {
+  const m = $("menu");
+  m.replaceChildren(...items.filter(Boolean).map((it) => it.header
+    ? el("div", { class: "menu-head", text: it.header })
+    : el("button", { class: it.cls || "", disabled: it.disabled || false, onclick: () => { hideMenu(); it.fn(); } }, sym(it.icon), it.text)));
+  m.hidden = false;
+  m.style.left = `${Math.min(e.clientX, innerWidth - 230)}px`;
+  m.style.top = `${Math.max(8, Math.min(e.clientY, innerHeight - m.offsetHeight - 10))}px`;
+}
+function hideMenu() { $("menu").hidden = true; }
+
+function keyMenu(e, k) {
+  showMenu(e, [
+    { icon: "edit", text: TEXT.edit, fn: () => openForm(k.id) },
+    k.folder && { icon: "folder_open", text: TEXT.open, fn: () => go({ ...S.view, folderId: k.folder }) },
+    { icon: "content_copy", text: TEXT.copy, fn: () => copyKey(k.id) },
+    S.copied && { icon: "content_paste", text: TEXT.paste, fn: () => pasteKey() },
+    { icon: "drive_file_move", text: TEXT.moveTo, fn: () => moveMenu(e, k) },
+    { icon: "delete", text: TEXT.delete, fn: () => deleteKey(k.id), cls: "danger" },
+  ]);
+}
+
+// "Move to…": every page and folder of every tab (a folder key only within its own tab).
+function moveMenu(e, k) {
+  const here = container(), items = [];
+  for (const p of S.layout.profiles) {
+    if (k.folder && p.id !== here.profileId) continue;
+    items.push({ header: p.name });
+    basePages(p).forEach((base, i) => {
+      if (p.id === here.profileId && base === basePage(here.pageId || "")) return;
+      const name = p.pages.find((x) => x.id === base)?.name || `${TEXT.page} ${i + 1}`;
+      items.push({ icon: "description", text: name, fn: () => moveKey(k.id, { toProfileId: p.id, toPageId: base }) });
+    });
+    for (const f of p.folders || []) {
+      if ((p.id === here.profileId && f.id === here.folderId) || f.id === k.folder) continue;
+      items.push({ icon: "folder", text: f.name || f.id, fn: () => moveKey(k.id, { toProfileId: p.id, toFolderId: f.id }) });
+    }
+  }
+  setTimeout(() => showMenu(e, items), 0);
+}
+
+function tabMenu(e, p, i) {
+  const n = S.layout.profiles.length;
+  showMenu(e, [
+    { icon: "edit", text: TEXT.renameTab, fn: () => editTab(p) },
+    { icon: "arrow_back", text: TEXT.moveLeft, disabled: i === 0, fn: () => change("profile-update", { profileId: p.id, index: i - 1 }, TEXT.moved) },
+    { icon: "arrow_forward", text: TEXT.moveRight, disabled: i === n - 1, fn: () => change("profile-update", { profileId: p.id, index: i + 1 }, TEXT.moved) },
+    { icon: "delete", text: TEXT.deleteTab, disabled: n === 1, cls: "danger", fn: () => {
+      if (confirm(TEXT.confirmTab.replace("{0}", p.name))) change("profile-delete", { profileId: p.id }, TEXT.deleted).catch(() => {});
+    } },
+  ]);
+}
+
+function pageMenu(e, p, base, bases) {
+  const i = bases.indexOf(base), page = p.pages.find((x) => x.id === base);
+  showMenu(e, [
+    { icon: "edit", text: TEXT.renamePage, fn: async () => {
+      const r = await askName({ title: TEXT.renamePage, name: page?.name || "", optional: true });
+      if (r) change("page-update", { profileId: p.id, pageId: base, name: r.name }, TEXT.saved).catch(() => {});
+    } },
+    { icon: "arrow_back", text: TEXT.moveLeft, disabled: i === 0, fn: () => change("page-update", { profileId: p.id, pageId: base, index: i - 1 }, TEXT.moved) },
+    { icon: "arrow_forward", text: TEXT.moveRight, disabled: i === bases.length - 1, fn: () => change("page-update", { profileId: p.id, pageId: base, index: i + 1 }, TEXT.moved) },
+    { icon: "delete", text: TEXT.deletePage, disabled: bases.length === 1, cls: "danger", fn: () => {
+      if (confirm(TEXT.confirmPage)) change("page-delete", { profileId: p.id, pageId: base }, TEXT.deleted).then(() => go({ ...S.view, pageId: bases[0] === base ? bases[1] : bases[0] })).catch(() => {});
+    } },
+  ]);
+}
+
+async function newTab() {
+  const r = await askName({ title: TEXT.newTab, withIcon: true });
+  if (!r) return;
+  const d = await change("profile-add", { name: r.name, icon: r.icon || undefined }, TEXT.saved).catch(() => null);
+  if (d?.profileId) go({ profileId: d.profileId, pageId: "p1", folderId: null });
+}
+
+async function editTab(p) {
+  const r = await askName({ title: TEXT.renameTab, name: p.name, icon: p.icon || "", withIcon: true });
+  if (r) change("profile-update", { profileId: p.id, name: r.name, icon: r.icon }, TEXT.saved).catch(() => {});
+}
+
+async function newPage(p) {
+  const r = await askName({ title: TEXT.newPage, optional: true });
+  if (!r) return;
+  const d = await change("page-add", { profileId: p.id, name: r.name || undefined }, TEXT.saved).catch(() => null);
+  if (d?.pageId) go({ ...S.view, pageId: d.pageId, folderId: null });
+}
+
+async function newFolder() {
+  const r = await askName({ title: TEXT.newFolder, icon: "folder", withIcon: true });
+  if (r) change("folder-add", { ...container(), name: r.name, icon: r.icon || undefined }, TEXT.saved).catch(() => {});
+}
+
+// A small window asking for a name (and an icon). Resolves to { name, icon } or null (cancelled).
+function askName({ title, name = "", icon = "", withIcon = false, optional = false }) {
+  return new Promise((resolve) => {
+    const d = $("ask");
+    $("ask-title").textContent = title;
+    const input = $("ask-name"), search = $("ask-icon-search"), grid = $("ask-icons"), preview = $("ask-icon-preview");
+    input.value = name; input.required = !optional; input.placeholder = optional ? TEXT.optional : "";
+    $("ask-icon-row").hidden = !withIcon;
+    let chosen = icon;
+    const draw = async () => {
+      preview.replaceChildren(iconNode(chosen) || el("span", { class: "muted", text: "—" }));
+      const q = search.value.trim().toLowerCase().replace(/\s+/g, "_");
+      const icons = await loadIcons();
+      const pick = q ? icons.filter((n) => n.includes(q)).slice(0, 48)
+        : ["folder", "work", "sports_esports", "videocam", "music_note", "home", "star", "build", "apps", "mic", "chat", "bolt", "favorite", "coffee", "school", "movie"];
+      grid.replaceChildren(...pick.map((n) => el("button", { type: "button", class: n === chosen ? "on" : "", title: n, onclick: () => { chosen = n; draw(); } }, sym(n))));
+    };
+    search.value = ""; search.oninput = draw;
+    if (withIcon) draw();
+    d.onclose = () => resolve(d.returnValue === "ok" ? { name: input.value.trim(), icon: chosen } : null);
+    $("ask-form").onsubmit = (e) => { e.preventDefault(); if (!optional && !input.value.trim()) return; d.close("ok"); };
+    $("ask-cancel").onclick = () => d.close("cancel");
+    d.returnValue = "";
+    d.showModal();
+    input.focus(); input.select();
+  });
+}
+
+// Copy and paste (M13): the copy is a new key of its own at the end of the open page or folder (first free square).
+function copyKey(keyId) {
+  S.copied = keyId;
+  localStorage.setItem("kopche.copied", keyId);
+  toast(TEXT.copied);
+}
+
+async function pasteKey() {
+  if (!S.copied) return;
+  const d = await change("paste", { ...container(), keyId: S.copied }, TEXT.pasted).catch(() => null);
+  if (d?.keyId) { S.selected = d.keyId; render(); }
+}
+
+async function deleteKey(keyId) {
+  if (S.selected === keyId) closeForm();
+  await change("delete", { ...container(), keyId }, TEXT.deleted).catch(() => {});
+}
+
+// ---------- the form ----------
+
+async function loadCatalog() {
+  if (!S.catalog) S.catalog = (await editor("catalog")).actions;
+  return S.catalog;
+}
+
+async function loadIcons() {
+  if (!S.icons) S.icons = (await (await fetch("/edit/symbols.txt")).text()).split(/\r?\n/).filter(Boolean);
+  return S.icons;
+}
+
+async function openForm(keyId) {
+  hideMenu();
+  closeObs();
+  S.selected = keyId;
+  render();
+  const f = { keyId, kind: "simple", label: "", icon: "", color: "neutral", onColor: "red", stateful: false, action: null, detail: null, steps: null, stepsMode: false, stepSel: null, container: container() };
+  S.form = f;
+  try {
+    await loadCatalog();
+    if (keyId) {
+      const d = await editor("key", { keyId });
+      if (S.form !== f) return;
+      Object.assign(f, {
+        detail: d, kind: d.kind, label: d.label || "", icon: d.icon || "", color: d.color || "neutral",
+        onColor: d.onColor || "red", stateful: !!d.stateful, action: d.action ? structuredClone(d.action) : null,
+        steps: d.steps ? structuredClone(d.steps) : null, stepsMode: !!d.steps && d.kind !== "simple",
+      });
+      // A ready-made key with one plain action (Next, Lock…) looks like any one-action key; saved as its step list.
+      if (d.steps?.length === 1 && d.kind !== "simple" && S.catalog.some((a) => a.id === d.steps[0].do))
+        Object.assign(f, { kind: "simple", action: structuredClone(d.steps[0]), stepsMode: false, viaSteps: true });
+    }
+  } catch (e) {
+    if (e instanceof Expired) setBanner(TEXT.noSecret); else toast(e.message, true);
+    return;
+  }
+  fillForm();
+}
+
+function closeForm() {
+  S.form = null;
+  if (S.selected) { S.selected = null; render(); }
+  $("panel").hidden = true;
+}
+
+function fillForm() {
+  const f = S.form;
+  $("panel").hidden = false;
+  $("form-title").textContent = f.keyId ? TEXT.editKey : TEXT.newKey;
+  const note = $("form-note");
+  note.hidden = f.kind === "simple";
+  note.textContent = f.stepsMode ? TEXT.stepsNote : TEXT.kinds[f.kind] || "";
+  const readOnly = f.kind === "generated";
+  for (const id of ["f-label", "f-icon-search", "save"]) $(id).disabled = readOnly;
+  $("f-label").value = f.label;
+  $("f-icon-search").value = "";
+  $("delete").hidden = !f.keyId;
+  $("form-error").hidden = true;
+  $("action-field").hidden = f.kind !== "simple" || f.stepsMode;
+  $("steps-field").hidden = !f.stepsMode;
+  // A one-action key (or a new one) can grow more steps; not an OBS action key that stands for a recipe (no steps offered).
+  $("f-more-steps").hidden = f.kind !== "simple" || (!!f.keyId && !f.steps);
+  if (f.stepsMode) drawSteps();
+  drawIcon();
+  drawIconChoices();
+  drawChips();
+  drawActions();
+  drawParams();
+  if (!readOnly) setTimeout(() => $("f-label").focus(), 0);
+}
+
+function drawIcon() {
+  const p = $("f-icon-preview");
+  p.replaceChildren(iconNode(S.form.icon) || el("span", { class: "muted", text: "—" }));
+}
+
+async function drawIconChoices() {
+  const q = $("f-icon-search").value.trim().toLowerCase().replace(/\s+/g, "_");
+  const box = $("f-icons");
+  box.replaceChildren();
+  const icons = await loadIcons();
+  const pick = q ? icons.filter((n) => n.includes(q)).sort((a, b) => (a.startsWith(q) ? 0 : 1) - (b.startsWith(q) ? 0 : 1)).slice(0, 96)
+    : ["mic", "mic_off", "volume_up", "volume_off", "headphones", "play_arrow", "pause", "skip_next", "skip_previous", "music_note",
+      "videocam", "radio_button_checked", "live_tv", "coffee", "lock", "power_settings_new", "lightbulb", "language", "folder", "apps",
+      "work", "sports_esports", "chat", "mail", "terminal", "content_copy", "screenshot_monitor", "bolt", "star", "favorite"];
+  for (const n of pick)
+    box.append(el("button", { type: "button", class: n === S.form?.icon ? "on" : "", title: n,
+      onclick: () => { S.form.icon = n; drawIcon(); drawIconChoices(); } }, sym(n)));
+}
+
+function drawChips() {
+  const f = S.form;
+  const action = actionInfo();
+  const stateful = action ? action.stateful : f.stateful;
+  $("on-color-field").hidden = !stateful;
+  const chips = (box, value, set) => {
+    $(box).replaceChildren(...COLORS.map((c) => el("button", {
+      type: "button", class: `chip c-${c}${value === c ? " on" : ""}`, title: TEXT.colors[c], "aria-label": TEXT.colors[c],
+      onclick: () => { set(c); drawChips(); },
+    })));
+  };
+  chips("f-color", f.color, (c) => (f.color = c));
+  chips("f-oncolor", f.onColor, (c) => (f.onColor = c));
+}
+
+function actionInfo() { return S.form?.action ? S.catalog.find((a) => a.id === S.form.action.do) : null; }
+
+function drawActions() {
+  const sel = $("f-action");
+  const q = $("f-action-search").value.trim().toLowerCase();
+  sel.replaceChildren(el("option", { value: "", text: TEXT.nothing }));
+  const groups = new Map();
+  for (const a of S.catalog) {
+    if (q && !`${a.name} ${a.description || ""} ${a.categoryName} ${a.id}`.toLowerCase().includes(q) && a.id !== S.form.action?.do) continue;
+    if (!groups.has(a.categoryName)) groups.set(a.categoryName, el("optgroup", { label: a.categoryName }));
+    groups.get(a.categoryName).append(el("option", { value: a.id, class: a.enabled ? "" : "off",
+      text: a.enabled ? a.name : `${a.name} (${TEXT.turnedOff})` }));
+  }
+  sel.append(...groups.values());
+  sel.value = S.form.action?.do || "";
+  const a = actionInfo();
+  $("f-action-desc").textContent = a?.description || "";
+}
+
+async function drawParams() {
+  $("f-params").replaceChildren();
+  const a = actionInfo();
+  if (a) drawParamsInto($("f-params"), S.form.action, a);
+}
+
+// The settings of one step (the key's action, or one of its steps) from the action's manifest.
+function drawParamsInto(box, step, a) {
+  for (const p of a.params) {
+    const value = step[p.name] ?? p.default;
+    const title = p.title + (p.required ? " *" : "");
+    if (p.kind === "boolean") {
+      const input = el("input", { type: "checkbox", onchange: () => (step[p.name] = input.checked) });
+      input.checked = value === true;
+      box.append(el("label", { class: "field check" }, input, el("span", { text: title })));
+      continue;
+    }
+    let input;
+    if (p.kind === "choice") {
+      input = el("select", { onchange: () => (step[p.name] = p.choices[input.selectedIndex - 1]?.value) },
+        el("option", { value: "", text: TEXT.choose }), ...p.choices.map((c, i) => el("option", { value: String(i), text: c.label })));
+      const idx = p.choices.findIndex((c) => c.value === value);
+      input.value = idx >= 0 ? String(idx) : "";
+    } else {
+      const listId = p.optionsFrom ? `opts-${p.name}` : null;
+      input = el("input", {
+        type: p.kind === "integer" ? "number" : "text", min: p.min, max: p.max, placeholder: p.hint || "", list: listId,
+        oninput: () => (step[p.name] = p.kind === "integer" ? (input.value === "" ? undefined : Number(input.value)) : input.value),
+      });
+      input.value = value ?? "";
+      if (listId) {
+        // The list shows names ("Calculator"); the key keeps the value behind a name (a path or an app id).
+        // Typed text that is not a name in the list is kept as it is.
+        const dl = el("datalist", { id: listId });
+        box.append(dl);
+        editor("options", { source: p.optionsFrom }).then((d) => {
+          const byLabel = new Map(), byValue = new Map();
+          for (const o of d.options) {
+            const label = o.label || o.value;
+            if (!byLabel.has(label)) byLabel.set(label, o.value);
+            byValue.set(o.value, label);
+          }
+          dl.replaceChildren(...[...byLabel.keys()].map((label) => el("option", { value: label })));
+          if (!input.isConnected) return;
+          if (byValue.has(input.value)) input.value = byValue.get(input.value);
+          else {
+            // Older keys keep a shortcut path (…\File Explorer.lnk): show its name; the saved value stays as it is.
+            const base = input.value.split(/[\\/]/).pop().replace(/\.(lnk|exe)$/i, "");
+            if (base && byLabel.has(base)) input.value = base;
+          }
+          input.oninput = () => { step[p.name] = byLabel.get(input.value) ?? input.value; };
+        }).catch(() => {});
+      }
+    }
+    box.append(el("label", { class: "field" }, el("span", { text: title }), input));
+  }
+}
+
+// ---------- M13: the steps of a multi-step key ----------
+
+function stepName(s) {
+  if (s.do === "wait") return `${TEXT.waitStep} ${Math.round((s.ms ?? 0) / 100) / 10} s`;
+  const a = S.catalog.find((x) => x.id === s.do);
+  if (!a) return s.name ? `${s.do}: ${s.name}` : s.do;
+  const detail = s.name || a.params.map((p) => s[p.name]).find((v) => typeof v === "string" && v);
+  return detail ? `${a.name} — ${detail}` : a.name;
+}
+
+function drawSteps() {
+  const f = S.form;
+  const list = $("f-steps");
+  const move = (i, d) => { const s = f.steps.splice(i, 1)[0]; f.steps.splice(i + d, 0, s); if (f.stepSel === i) f.stepSel = i + d; drawSteps(); };
+  list.replaceChildren(...f.steps.map((s, i) => el("li", { class: f.stepSel === i ? "on" : "", "data-step": String(i),
+    onclick: () => { f.stepSel = f.stepSel === i ? null : i; drawSteps(); } },
+    el("span", { class: "n", text: `${i + 1}.` }), el("span", { class: "t", text: stepName(s), title: stepName(s) }),
+    el("button", { type: "button", class: "ghost", title: TEXT.stepUp, disabled: i === 0, onclick: (e) => { e.stopPropagation(); move(i, -1); } }, sym("arrow_upward")),
+    el("button", { type: "button", class: "ghost", title: TEXT.stepDown, disabled: i === f.steps.length - 1, onclick: (e) => { e.stopPropagation(); move(i, 1); } }, sym("arrow_downward")),
+    el("button", { type: "button", class: "ghost danger", title: TEXT.stepRemove, onclick: (e) => {
+      e.stopPropagation(); f.steps.splice(i, 1);
+      if (f.stepSel === i) f.stepSel = null; else if (f.stepSel > i) f.stepSel--;
+      drawSteps();
+    } }, sym("close")))));
+
+  const add = $("f-add-step");
+  const groups = new Map();
+  for (const a of S.catalog) {
+    if (!groups.has(a.categoryName)) groups.set(a.categoryName, el("optgroup", { label: a.categoryName }));
+    groups.get(a.categoryName).append(el("option", { value: a.id, text: a.enabled ? a.name : `${a.name} (${TEXT.turnedOff})` }));
+  }
+  add.replaceChildren(el("option", { value: "", text: TEXT.addStep }), el("option", { value: "wait", text: TEXT.waitStep }), ...groups.values());
+  add.value = "";
+
+  const box = $("f-step-edit");
+  box.replaceChildren();
+  const s = f.steps[f.stepSel];
+  box.hidden = !s;
+  if (!s) return;
+  const a = S.catalog.find((x) => x.id === s.do);
+  if (s.do === "wait") {
+    const input = el("input", { type: "number", min: 0, max: 3600, step: 0.1, id: "f-wait-seconds",
+      oninput: () => { s.ms = Math.max(0, Math.round(Number(input.value || 0) * 1000)); $("f-steps").children[f.stepSel].querySelector(".t").textContent = stepName(s); } });
+    input.value = String((s.ms ?? 0) / 1000);
+    box.append(el("label", { class: "field" }, el("span", { text: TEXT.seconds }), input));
+  } else if (a) {
+    if (a.description) box.append(el("p", { class: "muted", text: a.description }));
+    drawParamsInto(box, s, a);
+  } else box.append(el("p", { class: "note", text: TEXT.keptStep }));
+}
+
+function startSteps() {
+  const f = S.form;
+  f.stepsMode = true;
+  f.steps = f.action ? [structuredClone(f.action)] : [];
+  f.stepSel = null;
+  $("action-field").hidden = true;
+  $("steps-field").hidden = false;
+  drawSteps();
+  $("f-add-step").focus();
+}
+
+const cleanStep = (s) => Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined && v !== ""));
+
+async function save(e) {
+  e?.preventDefault();
+  const f = S.form;
+  if (!f || f.kind === "generated") return;
+  f.label = $("f-label").value;
+  const key = { label: f.label, icon: f.icon, color: f.color };
+  const a = actionInfo();
+  if ((a ? a.stateful : f.stateful)) key.onColor = f.onColor;
+  // Steps go only when they changed: a ready-made key then becomes the key's own (renaming it does not).
+  const same = (x) => JSON.stringify(x) === JSON.stringify(f.detail?.steps);
+  const had = !!(f.detail?.action || f.viaSteps);
+  if (f.stepsMode) { const steps = f.steps.map(cleanStep); if (!same(steps)) key.steps = steps; }
+  else if (f.kind === "simple" && f.action && f.viaSteps) { const steps = [cleanStep(f.action)]; if (!same(steps)) key.steps = steps; }
+  else if (f.kind === "simple" && f.action) key.action = cleanStep(f.action);
+  else if (f.kind === "simple" && f.keyId && had) key.clearAction = true; // "Nothing": a label-only key
+  try {
+    if (f.keyId) await editorChange("update", { keyId: f.keyId, key }, TEXT.saved);
+    else await editorChange("add", { ...f.container, key }, TEXT.saved);
+    closeForm();
+  } catch (err) {
+    if (!(err instanceof Expired)) { $("form-error").textContent = err.message; $("form-error").hidden = false; }
+  }
+}
+
+// Like change(), but the error goes to the form instead of a toast.
+async function editorChange(op, fields, okText) {
+  const data = await editor(op, fields);
+  toast(okText);
+  const rev = S.rev;
+  for (let i = 0; i < 20 && S.rev === rev; i++) { await new Promise((r) => setTimeout(r, 150)); await refresh(); }
+  return data;
+}
+
+// Pictures: shrunk to at most 256 px (PNG) here, then stored on the PC; the key's icon becomes img:<hash>.
+async function usePicture(file) {
+  if (!S.form || !file || !/^image\/(png|jpeg)$/.test(file.type)) return;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 256 / Math.max(bmp.width, bmp.height));
+    const canvas = el("canvas", { width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
+    canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    const b64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
+    const d = await editor("image", { data: b64 });
+    S.form.icon = d.icon;
+    drawIcon(); drawIconChoices();
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- OBS scenes (M12): which OBS scene does each job (a plugin settings section) ----------
+
+async function openObs() {
+  closeForm();
+  $("obs-panel").hidden = false;
+  await drawObs();
+}
+
+function closeObs() { $("obs-panel").hidden = true; }
+
+async function drawObs() {
+  let d;
+  try { d = await editor("section", { source: "obs.scenes" }); } catch (e) { toast(e.message, true); return; }
+  $("obs-note").textContent = TEXT.obsClosed;
+  $("obs-note").hidden = d.connected;
+  $("obs-dot").hidden = !d.needsSetup;
+  // M12b: a tick per OBS scene = its key on the deck (a normal key in the next free square of the open tab).
+  const tab = currentProfile();
+  $("obs-keys-note").textContent = TEXT.obsKeysNote.replace("{0}", tab.name);
+  $("obs-keys").replaceChildren(...d.scenes.map((name) => {
+    const on = (d.keys?.[name] || []).length > 0;
+    const box = el("input", { type: "checkbox", "data-scene": name });
+    box.checked = on;
+    box.onchange = () => obsChange(box.checked
+      ? { action: "key-on", scene: name, profileId: tab.id, pageId: S.view.pageId }
+      : { action: "key-off", scene: name }, true);
+    return el("label", { class: "scene-tick" }, box, el("span", { text: name }));
+  }));
+  $("obs-gone").replaceChildren(...(d.missing?.length ? [el("h3", { text: TEXT.obsGone })] : []),
+    ...(d.missing || []).map((m) => el("div", { class: "gone" }, el("span", { text: m.scene }),
+      el("button", { type: "button", class: "ghost", "data-remove": m.keyId, onclick: () => obsChange({ action: "remove-key", keyId: m.keyId }, true) }, TEXT.remove))));
+  $("obs-slots").replaceChildren(...d.slots.map((s) => {
+    // OBS's scenes; a chosen scene OBS doesn't have (now) stays in the list so the choice is visible.
+    const names = [...d.scenes];
+    if (s.scene && !names.includes(s.scene)) names.push(s.scene);
+    const sel = el("select", { "data-slot": s.id, onchange: () => obsChange({ action: "set", slot: s.id, scene: sel.value || null }) },
+      el("option", { value: "", text: TEXT.obsNone }), ...names.map((n) => el("option", { value: n, text: n })));
+    sel.value = s.scene || "";
+    sel.disabled = names.length === 0;
+    const own = s.builtIn ? [] : [
+      el("button", { type: "button", class: "ghost", title: TEXT.obsRename, onclick: async () => {
+        const r = await askName({ title: TEXT.obsRename, name: s.name });
+        if (r?.name) obsChange({ action: "rename", slot: s.id, name: r.name });
+      } }, sym("edit")),
+      el("button", { type: "button", class: "ghost", title: TEXT.delete, onclick: () => {
+        if (confirm(TEXT.obsConfirmDelete.replace("{0}", s.name))) obsChange({ action: "delete", slot: s.id });
+      } }, sym("delete")),
+    ];
+    return el("div", { class: "slot" },
+      el("div", { class: "slot-head" }, el("b", { text: s.name }), ...own),
+      sel,
+      s.found ? null : el("p", { class: "error", text: TEXT.obsMissing.replace("{0}", s.scene) }));
+  }));
+}
+
+// keys = the change adds or removes keys: wait for the new layout so the board shows it (and Undo can take it back).
+async function obsChange(change, keys = false) {
+  try {
+    if (keys) await editorChange("section-change", { source: "obs.scenes", change }, TEXT.saved);
+    else { await editor("section-change", { source: "obs.scenes", change }); toast(TEXT.saved); }
+  } catch (e) { toast(e.message, true); }
+  await drawObs();
+}
+
+async function addSlot() {
+  const r = await askName({ title: TEXT.obsNewSlot });
+  if (r?.name) await obsChange({ action: "add", name: r.name });
+}
+
+// ---------- wiring ----------
+
+function init() {
+  document.documentElement.lang = LANG;
+  const t = (id, text) => ($(id).textContent = text);
+  t("t-title", "— " + TEXT.title); t("t-screen", TEXT.screen); t("t-undo", TEXT.undo); t("t-name", TEXT.name); t("t-icon", TEXT.icon);
+  t("t-picture", TEXT.picture); t("f-icon-clear", TEXT.noIcon); t("t-color", TEXT.color); t("t-oncolor", TEXT.oncolor);
+  t("t-does", TEXT.does); t("t-steps", TEXT.steps); t("f-more-steps", TEXT.moreSteps); t("save", TEXT.save); t("cancel", TEXT.cancel); t("delete", TEXT.delete);
+  t("ask-ok", TEXT.ok); t("ask-cancel", TEXT.cancel); $("ask-icon-search").placeholder = TEXT.searchIcon;
+  document.title = `Kopche — ${TEXT.title}`;
+  $("f-icon-search").placeholder = TEXT.searchIcon;
+  $("f-action-search").placeholder = TEXT.searchAction;
+
+  if (!SECRET) { setBanner(TEXT.noSecret); return; }
+
+  t("t-obs", TEXT.obs); t("obs-title", TEXT.obs); t("obs-slots-title", TEXT.obsSlots); t("obs-keys-title", TEXT.obsKeys); t("obs-intro", TEXT.obsIntro); t("t-obs-add", TEXT.obsAdd); t("obs-close", TEXT.close);
+  $("obs-btn").addEventListener("click", openObs);
+  $("obs-close").addEventListener("click", closeObs);
+  $("obs-add").addEventListener("click", addSlot);
+  // The button shows only when the OBS plugin is there (it offers the section).
+  // ...with a dot while OBS is connected and nothing is set up yet (first-time hint).
+  const obsCheck = () => editor("section", { source: "obs.scenes" }).then((d) => { $("obs-btn").hidden = false; $("obs-dot").hidden = !d.needsSetup; }).catch(() => {});
+  obsCheck(); setInterval(obsCheck, 10000);
+
+  $("grid").addEventListener("change", () => { S.grid = $("grid").value; localStorage.setItem("kopche.grid", S.grid); refresh(true); });
+  $("undo").addEventListener("click", undo);
+  $("form").addEventListener("submit", save);
+  $("cancel").addEventListener("click", closeForm);
+  $("delete").addEventListener("click", () => S.form?.keyId && deleteKey(S.form.keyId));
+  $("f-icon-search").addEventListener("input", drawIconChoices);
+  $("f-icon-clear").addEventListener("click", () => { S.form.icon = ""; drawIcon(); drawIconChoices(); });
+  $("f-picture").addEventListener("click", () => $("f-file").click());
+  $("f-file").addEventListener("change", () => { usePicture($("f-file").files[0]); $("f-file").value = ""; });
+  $("f-action-search").addEventListener("input", drawActions);
+  $("f-more-steps").addEventListener("click", startSteps);
+  $("f-add-step").addEventListener("change", () => {
+    const id = $("f-add-step").value;
+    if (!id) return;
+    S.form.steps.push(id === "wait" ? { do: "wait", ms: 1000 } : { do: id });
+    S.form.stepSel = S.form.steps.length - 1;
+    drawSteps();
+  });
+  $("f-action").addEventListener("change", () => {
+    const id = $("f-action").value;
+    S.form.action = id ? { do: id } : null;
+    const a = actionInfo();
+    $("f-action-desc").textContent = a?.description || "";
+    // Like the phone: an empty name and icon are filled from the action.
+    if (a && !$("f-label").value.trim()) $("f-label").value = a.name;
+    if (a?.icon && !S.form.icon) { S.form.icon = a.icon; drawIcon(); drawIconChoices(); }
+    drawParams(); drawChips();
+  });
+  $("panel").addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); });
+  $("panel").addEventListener("drop", (e) => { if (e.dataTransfer.files.length) { e.preventDefault(); usePicture(e.dataTransfer.files[0]); } });
+  document.addEventListener("paste", (e) => {
+    const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith("image/"));
+    if (file && S.form) { e.preventDefault(); usePicture(file); }
+    else if (/^kopche-key:[\w-]+$/.test(e.clipboardData?.getData("text/plain") || "")) {
+      e.preventDefault();
+      S.copied = e.clipboardData.getData("text/plain").slice(11);
+      if (S.form && !S.form.keyId) closeForm(); // Ctrl+V right after clicking an empty square
+      pasteKey();
+    }
+  });
+  // Ctrl+C with a key chosen and no text selected copies the key (a marker in the clipboard, so Ctrl+V works anywhere on the page).
+  document.addEventListener("copy", (e) => {
+    const f = document.activeElement;
+    const textChosen = String(getSelection()) || (f && typeof f.selectionStart === "number" && f.selectionStart !== f.selectionEnd);
+    if (!S.selected || textChosen) return;
+    e.preventDefault();
+    e.clipboardData.setData("text/plain", "kopche-key:" + S.selected);
+    copyKey(S.selected);
+  });
+  document.addEventListener("click", (e) => { if (!$("menu").contains(e.target)) hideMenu(); });
+  document.addEventListener("keydown", (e) => {
+    // Shortcuts by key position (e.code) as well as by letter: Ctrl+З on a Bulgarian/Russian layout is Ctrl+Z.
+    const is = (letter) => e.code === "Key" + letter.toUpperCase() || e.key.toLowerCase() === letter;
+    const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
+    if ((e.ctrlKey || e.metaKey) && is("z") && !typing) { e.preventDefault(); undo(); }
+    else if ((e.ctrlKey || e.metaKey) && is("s") && S.form) { e.preventDefault(); save(); }
+    else if (e.key === "Escape") { hideMenu(); closeForm(); closeObs(); }
+    else if (e.key === "Delete" && !typing && S.selected) { e.preventDefault(); deleteKey(S.selected); }
+  });
+
+  refresh(true);
+  setInterval(() => refresh(), 1000);
+}
+
+init();

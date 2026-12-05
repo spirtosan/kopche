@@ -1,0 +1,1 @@
+{"type":"editor-result","v":1,"id":"pc-39","ok":true,"data":{"keyId":"start_work","kind":"template","label":"Start work","icon":"rocket_launch","stateful":false,"template":"launch-work-apps","steps":[{"do":"url.open","url":"https://calendar.google.com","name":"Calendar"},{"do":"wait","ms":300},{"do":"if","cond":"obs.streaming","then":[{"do":"media.playpause"}]}]}}

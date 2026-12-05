@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/device-status.schema.json",
+  "title": "device-status",
+  "description": "D->A (M11). The deck's own battery, sent after auth-ok and whenever it changes. Shown on battery tiles.",
+  "type": "object",
+  "required": ["type", "v"],
+  "properties": {
+    "type": { "const": "device-status" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "battery": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Charge in percent" },
+    "charging": { "type": "boolean", "description": "Plugged in (charging or full)" }
+  }
+}

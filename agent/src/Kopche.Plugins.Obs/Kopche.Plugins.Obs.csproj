@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Kopche.Plugins.Obs</RootNamespace>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- obs-websocket v5 client: plain WebSocket + JSON, platform-neutral. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Kopche.Core\Kopche.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Action manifests for the editor (docs/plugins.md §1). -->
+    <EmbeddedResource Include="manifests.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kopche.Core.Tests" />
+  </ItemGroup>
+
+</Project>

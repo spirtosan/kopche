@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/navigate.schema.json",
+  "title": "navigate",
+  "description": "A->D. Agent-driven navigation (profile.switch, page.switch, auto profile).",
+  "type": "object",
+  "required": ["type", "v", "profileId"],
+  "properties": {
+    "type": { "const": "navigate" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "profileId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "pageId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "folderId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "reason": { "enum": ["recipe", "auto-profile", "layout-changed"] }
+  }
+}

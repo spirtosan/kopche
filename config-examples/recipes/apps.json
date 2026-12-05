@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schemas.kopche.dev/v1/config/recipe-file.schema.json",
+  "recipes": {
+    "launch-work-apps": {
+      "description": { "en": "Start all work apps one after another; already running ones are skipped.", "bg": "Пуска всички работни програми.", "ru": "Запускает все рабочие программы." },
+      "label": { "en": "Start work", "bg": "Старт работа", "ru": "Начать" },
+      "icon": "rocket_launch",
+      "actions": [
+        { "do": "app.launch", "path": "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\ms-teams.exe", "window": "minimized", "noFocus": true, "ifNotRunning": true, "name": "Teams" },
+        { "do": "wait", "ms": 300 },
+        { "do": "app.launch", "path": "C:\\Program Files\\Microsoft Office\\root\\Office16\\OUTLOOK.EXE", "window": "minimized", "noFocus": true, "ifNotRunning": true, "name": "Outlook" },
+        { "do": "wait", "ms": 300 },
+        { "do": "url.open", "url": "https://calendar.google.com", "name": "Calendar" }
+      ]
+    },
+    "app-toggle": {
+      "description": { "en": "Start the app if it is not running, close it if it is (params: exe, path). Good for AutoHotkey scripts.", "bg": "Пуска/спира програма или AutoHotkey скрипт.", "ru": "Запускает/останавливает программу или скрипт AutoHotkey." },
+      "label": "$label",
+      "icon": "terminal",
+      "state": "app.running('$exe')",
+      "looks": { "on": { "color": "green" } },
+      "on":  [{ "do": "app.launch", "path": "$path", "window": "hidden", "noFocus": true, "ifNotRunning": true }],
+      "off": [{ "do": "app.close", "app": "$exe" }]
+    },
+    "open-url": {
+      "description": { "en": "Open a web page (param: url)", "bg": "Отваря уеб страница", "ru": "Открывает веб-страницу" },
+      "label": "$label",
+      "icon": "public",
+      "actions": [{ "do": "url.open", "url": "$url" }]
+    },
+    "lock-pc": {
+      "label": { "en": "Lock PC", "bg": "Заключи", "ru": "Блок ПК" },
+      "icon": "lock",
+      "actions": [{ "do": "system.lock" }]
+    },
+    "shutdown-pc": {
+      "description": { "en": "HOLD to shut down after 10 s (hold again to cancel). Needs settings.json plugins.enabled \"system.shutdown\": true.", "bg": "ЗАДРЪЖ за изключване след 10 с (задръж пак за отказ). Изисква plugins.enabled \"system.shutdown\": true.", "ru": "УДЕРЖИВАЙТЕ, чтобы выключить через 10 с (удерживайте снова для отмены). Нужно plugins.enabled \"system.shutdown\": true." },
+      "label": { "en": "Shut down", "bg": "Изключи", "ru": "Выключить" },
+      "icon": "power_settings_new",
+      "actions": [],
+      "longPress": [{ "do": "system.shutdown", "delaySec": 10, "name": { "en": "Shutting down…", "bg": "Изключване…", "ru": "Выключение…" } }]
+    },
+    "sleep-pc": {
+      "description": { "en": "HOLD to put the PC to sleep. Needs plugins.enabled \"system.sleep\": true.", "bg": "ЗАДРЪЖ за заспиване. Изисква plugins.enabled \"system.sleep\": true.", "ru": "УДЕРЖИВАЙТЕ, чтобы перевести компьютер в сон. Нужно plugins.enabled \"system.sleep\": true." },
+      "label": { "en": "Sleep", "bg": "Сън", "ru": "Сон" },
+      "icon": "bedtime",
+      "actions": [],
+      "longPress": [{ "do": "system.sleep", "delaySec": 3 }]
+    },
+    "screenshot": {
+      "description": { "en": "Tap: snip a part of the screen. Hold: save the whole screen to Pictures\\Screenshots.", "bg": "Натискане: изрязване. Задържане: целия екран в Pictures\\Screenshots.", "ru": "Нажатие: вырезать часть экрана. Удержание: весь экран в Pictures\\Screenshots." },
+      "label": { "en": "Screenshot", "bg": "Снимка", "ru": "Снимок" },
+      "icon": "screenshot_monitor",
+      "actions": [{ "do": "system.screenshot", "mode": "snip" }],
+      "longPress": [{ "do": "system.screenshot", "mode": "file" }]
+    },
+    "webhook": {
+      "description": { "en": "Call a web address (param: url), e.g. a Home Assistant or Discord webhook.", "bg": "Извиква уеб адрес (параметър url).", "ru": "Вызывает веб-адрес (параметр url)." },
+      "label": "$label",
+      "icon": "webhook",
+      "actions": [{ "do": "http.request", "method": "POST", "url": "$url" }]
+    }
+  }
+}

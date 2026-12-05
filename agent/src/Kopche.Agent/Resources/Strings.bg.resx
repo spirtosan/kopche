@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TrayTitle" xml:space="preserve"><value>Kopche</value></data>
+  <data name="StatusNoDecks" xml:space="preserve"><value>Няма свързани пултове</value></data>
+  <data name="StatusDecks" xml:space="preserve"><value>Свързани пултове: {0}</value></data>
+  <data name="StatusListening" xml:space="preserve"><value>Слуша на порт {0}</value></data>
+  <data name="MenuDryRun" xml:space="preserve"><value>Пробен режим (без изпълнение)</value></data>
+  <data name="MenuOpenConfig" xml:space="preserve"><value>Отвори папката с настройки</value></data>
+  <data name="MenuOpenLogs" xml:space="preserve"><value>Отвори логовете</value></data>
+  <data name="MenuCpuTemp" xml:space="preserve"><value>Включи температурата на процесора…</value></data>
+  <data name="MenuQuit" xml:space="preserve"><value>Изход</value></data>
+  <data name="AlreadyRunning" xml:space="preserve"><value>Kopche вече работи (виж иконата до часовника).</value></data>
+  <data name="StartFailed" xml:space="preserve"><value>Kopche не можа да стартира: {0}</value></data>
+  <data name="BalloonStarted" xml:space="preserve"><value>Kopche работи. Пултовете се свързват към {0}:{1}.</value></data>
+  <data name="MenuEditKeys" xml:space="preserve"><value>Редактирай бутоните…</value></data>
+  <data name="MenuPair" xml:space="preserve"><value>Сдвои телефон…</value></data>
+  <data name="MenuDevices" xml:space="preserve"><value>Сдвоени телефони</value></data>
+  <data name="MenuNoDevices" xml:space="preserve"><value>(още няма)</value></data>
+  <data name="MenuRemove" xml:space="preserve"><value>Премахни</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>Да премахна ли {0}? Ще трябва да се сдвои отново.</value></data>
+  <data name="PairTitle" xml:space="preserve"><value>Сдвояване на телефон с Kopche</value></data>
+  <data name="PairHint" xml:space="preserve"><value>Отвори Kopche на телефона и сканирай този код.</value></data>
+  <data name="PairExpires" xml:space="preserve"><value>Кодът важи още {0}</value></data>
+  <data name="PairNew" xml:space="preserve"><value>Нов код</value></data>
+  <data name="PairDone" xml:space="preserve"><value>Сдвоен: {0}</value></data>
+  <data name="PairAddress" xml:space="preserve"><value>Адрес на компютъра: {0}  ·  порт {1}</value></data>
+  <data name="PairNoLan" xml:space="preserve"><value>Няма мрежа: свържи телефона с USB кабел.</value></data>
+  <data name="DeviceOnline" xml:space="preserve"><value>на линия</value></data>
+  <data name="DeviceOffline" xml:space="preserve"><value>последно: {0}</value></data>
+</root>

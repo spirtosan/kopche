@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TrayTitle" xml:space="preserve"><value>Kopche</value></data>
+  <data name="StatusNoDecks" xml:space="preserve"><value>Нет подключённых пультов</value></data>
+  <data name="StatusDecks" xml:space="preserve"><value>Подключено пультов: {0}</value></data>
+  <data name="StatusListening" xml:space="preserve"><value>Слушает порт {0}</value></data>
+  <data name="MenuDryRun" xml:space="preserve"><value>Пробный режим (без выполнения)</value></data>
+  <data name="MenuOpenConfig" xml:space="preserve"><value>Открыть папку с настройками</value></data>
+  <data name="MenuOpenLogs" xml:space="preserve"><value>Открыть журналы</value></data>
+  <data name="MenuCpuTemp" xml:space="preserve"><value>Включить температуру процессора…</value></data>
+  <data name="MenuQuit" xml:space="preserve"><value>Выход</value></data>
+  <data name="AlreadyRunning" xml:space="preserve"><value>Kopche уже запущен (см. значок у часов).</value></data>
+  <data name="StartFailed" xml:space="preserve"><value>Kopche не удалось запустить: {0}</value></data>
+  <data name="BalloonStarted" xml:space="preserve"><value>Kopche работает. Пульты подключаются к {0}:{1}.</value></data>
+  <data name="MenuEditKeys" xml:space="preserve"><value>Редактировать кнопки…</value></data>
+  <data name="MenuPair" xml:space="preserve"><value>Связать телефон…</value></data>
+  <data name="MenuDevices" xml:space="preserve"><value>Связанные телефоны</value></data>
+  <data name="MenuNoDevices" xml:space="preserve"><value>(пока нет)</value></data>
+  <data name="MenuRemove" xml:space="preserve"><value>Удалить</value></data>
+  <data name="ConfirmRemove" xml:space="preserve"><value>Удалить {0}? Его нужно будет связать снова.</value></data>
+  <data name="PairTitle" xml:space="preserve"><value>Связать телефон с Kopche</value></data>
+  <data name="PairHint" xml:space="preserve"><value>Откройте Kopche на телефоне и отсканируйте этот код.</value></data>
+  <data name="PairExpires" xml:space="preserve"><value>Код действует ещё {0}</value></data>
+  <data name="PairNew" xml:space="preserve"><value>Новый код</value></data>
+  <data name="PairDone" xml:space="preserve"><value>Связан: {0}</value></data>
+  <data name="PairAddress" xml:space="preserve"><value>Адрес компьютера: {0}  ·  порт {1}</value></data>
+  <data name="PairNoLan" xml:space="preserve"><value>Сеть не найдена: подключите телефон USB-кабелем.</value></data>
+  <data name="DeviceOnline" xml:space="preserve"><value>в сети</value></data>
+  <data name="DeviceOffline" xml:space="preserve"><value>последний раз: {0}</value></data>
+</root>

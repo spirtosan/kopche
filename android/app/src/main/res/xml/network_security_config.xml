@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kopche talks to the agent on the local network (ws://LAN-IP) or over USB (ws://127.0.0.1 via adb reverse).
+     Android cannot express "private IP ranges only", so cleartext is allowed; the app only ever connects to
+     the agent address the user entered (later: from the pairing QR / mDNS). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

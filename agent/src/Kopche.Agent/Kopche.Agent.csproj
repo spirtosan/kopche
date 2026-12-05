@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Kopche.Agent</AssemblyName>
+    <Version>0.1.0</Version>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <SatelliteResourceLanguages>en;bg;ru</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kopche.Core\Kopche.Core.csproj" />
+    <ProjectReference Include="..\Kopche.Plugins.Builtin\Kopche.Plugins.Builtin.csproj" />
+    <ProjectReference Include="..\Kopche.Plugins.Obs\Kopche.Plugins.Obs.csproj" />
+    <ProjectReference Include="..\Kopche.Platform.Windows\Kopche.Platform.Windows.csproj" />
+    <!-- The CPU temperature helper is built alongside and shipped in sensors\ (copied to Program Files on setup). -->
+    <ProjectReference Include="..\Kopche.Sensors\Kopche.Sensors.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Example configs are copied into %APPDATA%\Kopche on first run. -->
+    <None Include="..\..\..\config-examples\**\*.json" LinkBase="defaults" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="CopySensors" AfterTargets="Build">
+    <ItemGroup>
+      <SensorsFiles Include="..\Kopche.Sensors\bin\$(Configuration)\net10.0-windows\win-x64\**\*" Exclude="..\Kopche.Sensors\bin\**\*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SensorsFiles)" DestinationFiles="@(SensorsFiles->'$(OutDir)sensors\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

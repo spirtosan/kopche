@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/pair-ok.schema.json",
+  "title": "pair-ok",
+  "description": "A->D. Pairing accepted; the deck stores the token and sends auth.",
+  "type": "object",
+  "required": ["type", "v", "deviceId", "token", "deviceName"],
+  "properties": {
+    "type": { "const": "pair-ok" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "deviceId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43,128}$" },
+    "deviceName": { "type": "string", "maxLength": 64 }
+  }
+}

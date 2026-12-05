@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/device-settings.schema.json",
+  "title": "device-settings",
+  "description": "D->A. User changed this deck's grid, orientation or visible profiles. Agent answers with a new layout.",
+  "type": "object",
+  "required": ["type", "v"],
+  "properties": {
+    "type": { "const": "device-settings" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "grid": { "$ref": "common.schema.json#/$defs/grid" },
+    "orientation": { "$ref": "common.schema.json#/$defs/orientation" },
+    "profilesShown": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/entityId" }, "maxItems": 3 },
+    "autoProfile": { "type": "boolean", "description": "Follow the app in front on the PC (profile autoSwitch). Default true." },
+    "autoProfileBack": { "type": "boolean", "description": "When the app leaves the front: true = back to the first tab, false = stay. Unset = as the profile says (autoSwitch.revert)." }
+  }
+}

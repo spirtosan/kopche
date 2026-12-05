@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kopche — Edit keys</title>
+<link rel="stylesheet" href="/edit/app.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="sym">grid_view</span> <b>Kopche</b> <span id="t-title"></span></div>
+  <div class="tools">
+    <label><span id="t-screen"></span>
+      <select id="grid"></select>
+    </label>
+    <button id="obs-btn" hidden><span class="sym">videocam</span> <span id="t-obs"></span><span id="obs-dot" class="dot" hidden></span></button>
+    <button id="undo" disabled><span class="sym">undo</span> <span id="t-undo"></span></button>
+  </div>
+</header>
+<div id="banner" hidden></div>
+<main>
+  <section id="board">
+    <nav id="profiles" class="tabs"></nav>
+    <nav id="pages" class="tabs small"></nav>
+    <div id="where"></div>
+    <div id="grid-view"></div>
+    <p id="help" class="muted"></p>
+    <p id="tabs-note" class="note" hidden></p>
+  </section>
+  <aside id="panel" hidden>
+    <form id="form" autocomplete="off">
+      <h2 id="form-title"></h2>
+      <p id="form-note" class="note" hidden></p>
+      <label class="field"><span id="t-name"></span><input id="f-label" maxlength="40"></label>
+
+      <div class="field">
+        <span id="t-icon"></span>
+        <div class="icon-row">
+          <div id="f-icon-preview" class="icon-preview"></div>
+          <input id="f-icon-search" type="search">
+          <button type="button" id="f-icon-clear" class="ghost"></button>
+          <button type="button" id="f-picture" class="ghost"><span class="sym">image</span> <span id="t-picture"></span></button>
+          <input id="f-file" type="file" accept="image/png,image/jpeg" hidden>
+        </div>
+        <div id="f-icons" class="icon-grid"></div>
+      </div>
+
+      <div class="field"><span id="t-color"></span><div id="f-color" class="chips"></div></div>
+      <div class="field" id="on-color-field" hidden><span id="t-oncolor"></span><div id="f-oncolor" class="chips"></div></div>
+
+      <div class="field" id="action-field">
+        <span id="t-does"></span>
+        <input id="f-action-search" type="search">
+        <select id="f-action" size="20"></select>
+        <p id="f-action-desc" class="muted"></p>
+        <div id="f-params"></div>
+        <button type="button" id="f-more-steps" class="ghost"></button>
+      </div>
+      <div class="field" id="steps-field" hidden>
+        <span id="t-steps"></span>
+        <ol id="f-steps"></ol>
+        <select id="f-add-step"></select>
+        <div id="f-step-edit"></div>
+      </div>
+      <p id="form-error" class="error" hidden></p>
+      <div class="buttons">
+        <button type="submit" id="save" class="primary"></button>
+        <button type="button" id="cancel" class="ghost"></button>
+        <button type="button" id="delete" class="danger"></button>
+      </div>
+    </form>
+  </aside>
+  <aside id="obs-panel" hidden>
+    <h2 id="obs-title"></h2>
+    <p id="obs-intro" class="muted"></p>
+    <p id="obs-note" class="note" hidden></p>
+    <h3 id="obs-slots-title"></h3>
+    <div id="obs-slots"></div>
+    <button type="button" id="obs-add" class="ghost add-slot"><span class="sym">add</span> <span id="t-obs-add"></span></button>
+    <h3 id="obs-keys-title"></h3>
+    <p id="obs-keys-note" class="muted"></p>
+    <div id="obs-keys"></div>
+    <div id="obs-gone"></div>
+    <div class="buttons">
+      <button type="button" id="obs-close" class="ghost"></button>
+    </div>
+  </aside>
+</main>
+<div id="menu" class="menu" hidden></div>
+<dialog id="ask">
+  <form id="ask-form" autocomplete="off">
+    <h2 id="ask-title"></h2>
+    <input id="ask-name" maxlength="40">
+    <div id="ask-icon-row">
+      <div class="icon-row"><div id="ask-icon-preview" class="icon-preview"></div><input id="ask-icon-search" type="search"></div>
+      <div id="ask-icons" class="icon-grid"></div>
+    </div>
+    <div class="buttons"><button type="submit" id="ask-ok" class="primary"></button><button type="button" id="ask-cancel" class="ghost"></button></div>
+  </form>
+</dialog>
+<div id="toast" hidden></div>
+<script src="/edit/app.js"></script>
+</body>
+</html>

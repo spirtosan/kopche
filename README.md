@@ -1,0 +1,51 @@
+# Kopche
+
+**Kopche** (копче — "little button") is a free, home-made Stream Deck: old Android phones become touch control decks
+for a Windows gaming/streaming PC. Press a key on a phone → the PC mutes the mic, switches an OBS scene, launches apps
+or runs a multi-step recipe. Keys always show the **real** state (mic muted = red), and the phone clicks and buzzes like
+a physical button.
+
+| Part | What | Tech |
+|---|---|---|
+| **Agent** (`/agent`) | Windows tray app: runs actions, watches real state, serves the decks | C# / .NET 10 |
+| **Deck** (`/android`) | Android app: draws keys, sends presses, haptics + sounds | Kotlin + Jetpack Compose, minSdk 26 |
+
+Status: **M13 done** (editors on the PC and the phone, live tiles, OBS, sound and apps). Next: user guide (M14). See [docs/STATUS.md](docs/STATUS.md) and [docs/milestones.md](docs/milestones.md).
+
+## Docs
+
+- [Architecture](docs/architecture.md) — components, platform interfaces, files on disk, security
+- [Protocol](docs/protocol.md) + [JSON Schemas](docs/schemas/) — WebSocket messages between agent and deck
+- [Plugins](docs/plugins.md) — action manifest format and the built-in action catalog
+- [Recipes](docs/recipes.md) — layouts, keys, state expressions, multi-step recipes
+- [UX](docs/ux.md) — deck screens, colours, haptic and sound language, screen-off, OEM guidance
+- [Testing](docs/testing.md) — unit, schema, integration and real-phone E2E tests (all automated)
+- [Milestones](docs/milestones.md) — M0…M15 with definitions of done
+
+## Repo layout
+
+```
+/agent            C# solution (core + windows platform + tests)          — from M1
+/android          Gradle project (app + tests)                           — from M1
+/docs             specs and JSON schemas
+/config-examples  example layout, recipe templates, settings, audio groups
+/tools            adb / e2e / build scripts, schema checker
+```
+
+## Checks
+
+```powershell
+# validate all schemas, examples, negative fixtures and config examples (needs Node 20+)
+cd tools/schema-check; npm ci; npm run check
+
+# list connected phones
+powershell -File tools/devices.ps1
+```
+
+## License
+
+Copyright (C) 2026 the Kopche contributors.
+
+Kopche is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is
+distributed WITHOUT ANY WARRANTY. See [LICENSE](LICENSE) and [third-party notices](THIRD-PARTY-NOTICES.md).

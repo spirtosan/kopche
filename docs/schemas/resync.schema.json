@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/resync.schema.json",
+  "title": "resync",
+  "description": "D->A. Deck detected a gap in state-update seq and wants a fresh snapshot.",
+  "type": "object",
+  "required": ["type", "v", "haveSeq"],
+  "properties": {
+    "type": { "const": "resync" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "haveSeq": { "type": "integer", "minimum": -1 }
+  }
+}

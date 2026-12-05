@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/pair-request.schema.json",
+  "title": "pair-request",
+  "description": "D->A. Pair a new device using the one-time secret from the QR code.",
+  "type": "object",
+  "required": ["type", "v", "pairingSecret", "appVersion", "protocol", "device", "screen"],
+  "properties": {
+    "type": { "const": "pair-request" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "pairingSecret": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,64}$" },
+    "appVersion": { "type": "string", "maxLength": 32 },
+    "protocol": { "type": "integer", "minimum": 1 },
+    "device": { "$ref": "common.schema.json#/$defs/device" },
+    "screen": { "$ref": "common.schema.json#/$defs/screen" },
+    "suggestedName": { "type": "string", "maxLength": 64 }
+  }
+}

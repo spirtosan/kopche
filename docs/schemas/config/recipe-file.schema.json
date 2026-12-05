@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/config/recipe-file.schema.json",
+  "title": "Kopche recipe/template file (%APPDATA%/Kopche/recipes/<name>.json)",
+  "type": "object",
+  "required": ["recipes"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "recipes": {
+      "type": "object",
+      "propertyNames": { "$ref": "config-common.schema.json#/$defs/id" },
+      "additionalProperties": {
+        "allOf": [
+          { "$ref": "config-common.schema.json#/$defs/keyDef" },
+          { "not": { "required": ["template"] } }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

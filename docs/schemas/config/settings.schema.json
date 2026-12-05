@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/config/settings.schema.json",
+  "title": "Kopche agent settings (%APPDATA%/Kopche/settings.json)",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "port": { "type": "integer", "minimum": 1024, "maximum": 65535, "default": 48200 },
+    "language": { "enum": ["auto", "en", "bg", "ru"], "default": "auto" },
+    "dryRun": { "type": "boolean", "default": false },
+    "testEndpoint": { "type": "boolean", "default": false },
+    "testPort": { "type": "integer", "minimum": 1024, "maximum": 65535, "default": 48201 },
+    "editor": {
+      "type": "object",
+      "description": "PC editor page (M8), served on 127.0.0.1 only; opened from the tray menu \"Edit keys…\"",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "port": { "type": "integer", "minimum": 0, "maximum": 65535, "default": 0, "description": "0 = any free port (the tray opens the right address)" }
+      },
+      "additionalProperties": false
+    },
+    "allowUnpaired": { "type": "boolean", "default": false, "description": "M1 only; ignored from M2 on" },
+    "startAtLogin": { "type": "boolean", "default": true },
+    "adbPath": { "type": ["string", "null"], "default": null },
+    "autoAdbReverse": { "type": "boolean", "default": true },
+    "heartbeat": {
+      "type": "object",
+      "properties": {
+        "intervalMs": { "type": "integer", "minimum": 500, "default": 3000 },
+        "timeoutMs": { "type": "integer", "minimum": 500, "default": 2000 }
+      },
+      "additionalProperties": false
+    },
+    "plugins": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "object",
+          "description": "Opt in to focused-window / system plugins, e.g. { \"keys.send\": true }",
+          "additionalProperties": { "type": "boolean" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "audio": {
+      "type": "object",
+      "description": "What the words 'speakers' and 'mic' mean in keys. Default: the Windows default output / input. Set a list when a mixer (e.g. Voicemeeter) is the default device but ignores Windows mute: every listed device is muted together, and the state is 'muted' when all of them are.",
+      "properties": {
+        "speakers": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "examples": [["Speakers (Realtek(R) Audio)", "Headset"]] },
+        "mic": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
+      },
+      "additionalProperties": false
+    },
+    "obs": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "host": { "type": "string", "default": "127.0.0.1" },
+        "port": { "type": "integer", "default": 4455 },
+        "password": { "type": ["string", "null"], "description": "Plain text; the agent replaces it with passwordEnc (DPAPI) on first load" },
+        "passwordEnc": { "type": ["string", "null"] },
+        "roles": {
+          "description": "Which OBS scene plays which part in the Go live / BRB recipes. A role left out is skipped (BRB needs 'brb').",
+          "type": "object",
+          "properties": {
+            "starting": { "type": "string", "minLength": 1 },
+            "main": { "type": "string", "minLength": 1 },
+            "brb": { "type": "string", "minLength": 1 },
+            "ending": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

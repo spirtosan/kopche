@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/auth.schema.json",
+  "title": "auth",
+  "description": "D->A. Authenticate a paired device.",
+  "type": "object",
+  "required": ["type", "v", "deviceId", "token", "appVersion", "protocol", "device", "screen", "transport"],
+  "properties": {
+    "type": { "const": "auth" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "deviceId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "token": { "type": "string", "maxLength": 128, "description": "Empty only in M1 with allowUnpaired" },
+    "appVersion": { "type": "string", "maxLength": 32 },
+    "protocol": { "type": "integer", "minimum": 1 },
+    "device": { "$ref": "common.schema.json#/$defs/device" },
+    "screen": { "$ref": "common.schema.json#/$defs/screen" },
+    "transport": { "$ref": "common.schema.json#/$defs/transport" },
+    "locale": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" }
+  }
+}

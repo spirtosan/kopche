@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/config/layout-file.schema.json",
+  "title": "Kopche layout file (%APPDATA%/Kopche/layouts/<name>.json)",
+  "type": "object",
+  "required": ["name", "profiles", "keys"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "$ref": "config-common.schema.json#/$defs/id" },
+    "backPos": { "$ref": "#/$defs/pos" },
+    "profiles": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/profile" } },
+    "keys": {
+      "type": "object",
+      "propertyNames": { "$ref": "config-common.schema.json#/$defs/id" },
+      "additionalProperties": { "$ref": "config-common.schema.json#/$defs/keyDef" }
+    },
+    "placements": {
+      "description": "Per-device overrides: deviceId -> pageId -> keyId -> [col,row]",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/pos" } }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "pos": {
+      "type": "array",
+      "prefixItems": [ { "type": "integer", "minimum": 0, "maximum": 9 }, { "type": "integer", "minimum": 0, "maximum": 9 } ],
+      "minItems": 2, "maxItems": 2
+    },
+    "keyRef": {
+      "anyOf": [
+        { "$ref": "config-common.schema.json#/$defs/id" },
+        {
+          "type": "object",
+          "required": ["key"],
+          "properties": { "key": { "$ref": "config-common.schema.json#/$defs/id" }, "pos": { "$ref": "#/$defs/pos" } },
+          "additionalProperties": false
+        },
+        {
+          "description": "Keys made from a live source, e.g. one key per OBS scene. Optional template replaces the built-in look (gets the param 'scene').",
+          "type": "object",
+          "required": ["generate"],
+          "properties": {
+            "generate": { "enum": ["obs.scenes"] },
+            "template": { "$ref": "config-common.schema.json#/$defs/id" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "page": {
+      "type": "object",
+      "required": ["id", "keys"],
+      "properties": {
+        "id": { "$ref": "config-common.schema.json#/$defs/id" },
+        "name": { "$ref": "config-common.schema.json#/$defs/localized" },
+        "keys": { "type": "array", "items": { "$ref": "#/$defs/keyRef" } }
+      },
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "required": ["id", "name", "pages"],
+      "properties": {
+        "id": { "$ref": "config-common.schema.json#/$defs/id" },
+        "name": { "$ref": "config-common.schema.json#/$defs/localized" },
+        "icon": { "$ref": "config-common.schema.json#/$defs/icon" },
+        "autoSwitch": {
+          "type": "object",
+          "required": ["processes"],
+          "properties": {
+            "processes": { "type": "array", "items": { "type": "string", "pattern": "^[^\\\\/:*?\"<>|]+$" }, "minItems": 1 },
+            "revert": { "type": "boolean", "default": false }
+          },
+          "additionalProperties": false
+        },
+        "pages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/page" } },
+        "folders": { "type": "array", "items": { "$ref": "#/$defs/page" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

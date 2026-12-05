@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/common.schema.json",
+  "title": "Kopche shared definitions",
+  "$comment": "The $id URLs are identifiers only; nothing is hosted there.",
+  "$defs": {
+    "v": { "const": 1, "description": "Protocol version" },
+    "msgId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "entityId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+      "description": "Id of a key, page, profile, folder or device"
+    },
+    "epochMs": { "type": "integer", "minimum": 0 },
+    "route": {
+      "type": "object",
+      "description": "Reserved for a future hub. Receivers must ignore it.",
+      "properties": {
+        "agentId": { "type": "string" },
+        "deviceId": { "type": "string" }
+      }
+    },
+    "orientation": { "enum": ["portrait", "landscape", "auto"] },
+    "transport": { "enum": ["usb", "wifi"] },
+    "device": {
+      "type": "object",
+      "required": ["manufacturer", "model", "sdk"],
+      "properties": {
+        "manufacturer": { "type": "string", "maxLength": 64 },
+        "model": { "type": "string", "maxLength": 64 },
+        "sdk": { "type": "integer", "minimum": 26 },
+        "release": { "type": "string", "maxLength": 16 }
+      }
+    },
+    "screen": {
+      "type": "object",
+      "required": ["widthPx", "heightPx", "densityDpi", "orientation"],
+      "properties": {
+        "widthPx": { "type": "integer", "minimum": 1 },
+        "heightPx": { "type": "integer", "minimum": 1 },
+        "densityDpi": { "type": "integer", "minimum": 1 },
+        "orientation": { "enum": ["portrait", "landscape"] }
+      }
+    },
+    "grid": {
+      "type": "object",
+      "required": ["cols", "rows"],
+      "properties": {
+        "cols": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "rows": { "type": "integer", "minimum": 1, "maximum": 10 }
+      },
+      "additionalProperties": false
+    },
+    "pos": {
+      "type": "object",
+      "required": ["col", "row"],
+      "properties": {
+        "col": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "row": { "type": "integer", "minimum": 0, "maximum": 9 }
+      },
+      "additionalProperties": false
+    },
+    "color": {
+      "anyOf": [
+        { "enum": ["neutral", "red", "green", "amber", "blue", "purple", "grey"] },
+        { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      ]
+    },
+    "icon": {
+      "description": "Material Symbols name, or img:<sha256 hex> for a custom image",
+      "anyOf": [
+        { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" },
+        { "type": "string", "pattern": "^img:[0-9a-f]{64}$" },
+        { "type": "null" }
+      ]
+    },
+    "lookName": { "enum": ["off", "on", "error", "unavailable"] },
+    "look": {
+      "type": "object",
+      "properties": {
+        "color": { "$ref": "#/$defs/color" },
+        "icon": { "$ref": "#/$defs/icon" },
+        "label": { "type": ["string", "null"], "maxLength": 40 }
+      },
+      "additionalProperties": false
+    },
+    "layoutKey": {
+      "type": "object",
+      "required": ["id", "pos"],
+      "properties": {
+        "id": { "$ref": "#/$defs/entityId" },
+        "pos": { "$ref": "#/$defs/pos" },
+        "label": { "type": ["string", "null"], "maxLength": 40 },
+        "icon": { "$ref": "#/$defs/icon" },
+        "looks": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/lookName" },
+          "additionalProperties": { "$ref": "#/$defs/look" }
+        },
+        "hasLongPress": { "type": "boolean", "default": false },
+        "folder": { "anyOf": [{ "$ref": "#/$defs/entityId" }, { "type": "null" }] },
+        "isBack": { "type": "boolean", "default": false, "description": "Back key of a folder page" }
+      }
+    },
+    "page": {
+      "type": "object",
+      "required": ["id", "keys"],
+      "properties": {
+        "id": { "$ref": "#/$defs/entityId" },
+        "name": { "type": "string", "maxLength": 40 },
+        "keys": { "type": "array", "items": { "$ref": "#/$defs/layoutKey" }, "maxItems": 100 }
+      }
+    },
+    "folder": {
+      "type": "object",
+      "required": ["id", "keys"],
+      "properties": {
+        "id": { "$ref": "#/$defs/entityId" },
+        "name": { "type": "string", "maxLength": 40 },
+        "keys": { "type": "array", "items": { "$ref": "#/$defs/layoutKey" }, "maxItems": 100 }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "required": ["id", "name", "pages"],
+      "properties": {
+        "id": { "$ref": "#/$defs/entityId" },
+        "name": { "type": "string", "maxLength": 24 },
+        "icon": { "$ref": "#/$defs/icon" },
+        "pages": { "type": "array", "items": { "$ref": "#/$defs/page" }, "minItems": 1 },
+        "folders": { "type": "array", "items": { "$ref": "#/$defs/folder" } }
+      }
+    },
+    "keyState": {
+      "type": "object",
+      "properties": {
+        "look": { "$ref": "#/$defs/lookName" },
+        "label": { "type": ["string", "null"], "maxLength": 80 },
+        "icon": { "$ref": "#/$defs/icon" },
+        "image": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }] },
+        "badge": { "type": ["string", "null"], "maxLength": 8 },
+        "value": { "type": ["string", "null"], "maxLength": 16 },
+        "running": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "varValue": { "type": ["string", "number", "boolean", "null"] },
+    "errorCode": { "type": "string", "pattern": "^[a-z0-9.-]{1,64}$" }
+  }
+}

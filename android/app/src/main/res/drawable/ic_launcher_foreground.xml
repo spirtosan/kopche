@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A rounded key with a red dot. 108dp canvas, art inside the 72dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1C1E24" android:strokeColor="#E6E8EE" android:strokeWidth="3"
+        android:pathData="M42,32 L66,32 Q76,32 76,42 L76,66 Q76,76 66,76 L42,76 Q32,76 32,66 L32,42 Q32,32 42,32 Z" />
+    <path android:fillColor="#E5484D"
+        android:pathData="M54,45 A9,9 0 1,1 53.99,45 Z" />
+</vector>

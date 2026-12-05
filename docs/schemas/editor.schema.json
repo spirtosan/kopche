@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/editor.schema.json",
+  "title": "editor",
+  "description": "D->A. One request from the deck's edit mode. The agent answers with editor-result (same id). See protocol §5.4.",
+  "type": "object",
+  "required": ["type", "v", "id", "op"],
+  "properties": {
+    "type": { "const": "editor" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "id": { "$ref": "common.schema.json#/$defs/msgId" },
+    "op": { "enum": ["catalog", "options", "key", "add", "update", "delete", "move", "image",
+      "profile-add", "profile-update", "profile-delete", "page-add", "page-update", "page-delete", "folder-add", "paste",
+      "section", "section-change"] },
+    "source": { "type": "string", "pattern": "^[a-z]+\\.[a-zA-Z.]+$", "description": "op=options: a choice list (optionsFrom); M12 op=section / section-change: a settings section, e.g. obs.scenes" },
+    "change": { "type": "object", "required": ["action"], "description": "M12 op=section-change: what to change; fields depend on the section (obs.scenes: action set|add|rename|delete|key-on|key-off|remove-key, slot, scene, name, profileId, pageId, keyId)",
+      "properties": { "action": { "type": "string", "maxLength": 20 }, "slot": { "type": "string", "maxLength": 40 }, "scene": { "type": ["string", "null"], "maxLength": 256 }, "name": { "type": "string", "maxLength": 40 },
+        "profileId": { "$ref": "common.schema.json#/$defs/entityId", "description": "M12b key-on: the tab the new scene key goes to" },
+        "pageId": { "type": "string", "maxLength": 80 }, "keyId": { "type": "string", "maxLength": 64 } } },
+    "keyId": { "$ref": "common.schema.json#/$defs/entityId", "description": "M13 op=paste: the key to copy (any tab); profileId + pageId or folderId say where the copy goes" },
+    "toKeyId": { "$ref": "common.schema.json#/$defs/entityId", "description": "op=move: swap with this key; absent = move to the end (an empty cell)" },
+    "profileId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "pageId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "folderId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "key": {
+      "type": "object",
+      "description": "op=add/update: the form. Absent fields stay as they are; \"\" clears label/icon, \"neutral\" clears a colour.",
+      "properties": {
+        "label": { "type": "string", "maxLength": 40 },
+        "icon": { "anyOf": [ { "const": "" }, { "$ref": "common.schema.json#/$defs/icon" } ] },
+        "color": { "$ref": "common.schema.json#/$defs/color" },
+        "onColor": { "$ref": "common.schema.json#/$defs/color" },
+        "action": {
+          "type": "object",
+          "description": "One step: do = action id, other fields = its params (from the catalog)",
+          "required": ["do"],
+          "properties": { "do": { "type": "string", "pattern": "^[a-z]+(\\.[a-zA-Z]+)*$" } }
+        },
+        "clearAction": { "const": true, "description": "M13: take the action(s) away: a key with only a name, icon and colours" },
+        "steps": {
+          "type": "array", "maxItems": 30,
+          "description": "M13: the whole step list (protocol §5.4): actions from the catalog, {do: wait, ms}, and the key's own other steps unchanged. One action = an ordinary one-action key; none = like clearAction",
+          "items": { "type": "object", "required": ["do"], "properties": { "do": { "type": "string", "pattern": "^[a-z]+(\\.[a-zA-Z]+)*$" }, "ms": { "type": "integer", "description": "wait: 0 to 3600000 (the agent checks)" } } }
+        }
+      },
+      "additionalProperties": false
+    },
+    "data": { "type": "string", "maxLength": 700000, "description": "op=image: base64 PNG or JPEG, at most 512 KB" },
+    "name": { "type": "string", "maxLength": 40, "description": "M9 profile-add/-update, page-add/-update, folder-add: the name (\"\" on page-update = no name)" },
+    "icon": { "anyOf": [ { "const": "" }, { "$ref": "common.schema.json#/$defs/icon" } ], "description": "M9 profile-add/-update, folder-add (\"\" on profile-update = no icon)" },
+    "index": { "type": "integer", "minimum": 0, "description": "M9 profile-update/page-update: new place among the tabs/pages" },
+    "toProfileId": { "$ref": "common.schema.json#/$defs/entityId", "description": "M9 op=move: move the key to the end of another page/folder (with toPageId or toFolderId)" },
+    "toPageId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "toFolderId": { "$ref": "common.schema.json#/$defs/entityId" }
+  },
+  "allOf": [
+    { "if": { "properties": { "op": { "enum": ["options", "section"] } } }, "then": { "required": ["source"] } },
+    { "if": { "properties": { "op": { "const": "section-change" } } }, "then": { "required": ["source", "change"] } },
+    { "if": { "properties": { "op": { "enum": ["key", "update"] } } }, "then": { "required": ["keyId"] } },
+    { "if": { "properties": { "op": { "enum": ["delete", "move"] } } }, "then": { "required": ["keyId", "profileId"] } },
+    { "if": { "properties": { "op": { "const": "add" } } }, "then": { "required": ["profileId", "key"] } },
+    { "if": { "properties": { "op": { "const": "image" } } }, "then": { "required": ["data"] } },
+    { "if": { "properties": { "op": { "enum": ["profile-update", "profile-delete", "page-add"] } } }, "then": { "required": ["profileId"] } },
+    { "if": { "properties": { "op": { "enum": ["page-update", "page-delete"] } } }, "then": { "required": ["profileId", "pageId"] } },
+    { "if": { "properties": { "op": { "const": "profile-add" } } }, "then": { "required": ["name"] } },
+    { "if": { "properties": { "op": { "const": "folder-add" } } }, "then": { "required": ["profileId", "name"] } },
+    { "if": { "properties": { "op": { "const": "paste" } } }, "then": { "required": ["keyId", "profileId"] } },
+    { "if": { "required": ["toProfileId"] }, "then": { "properties": { "op": { "const": "move" } } } }
+  ]
+}

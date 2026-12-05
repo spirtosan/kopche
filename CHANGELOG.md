@@ -1,0 +1,85 @@
+# Changelog
+
+All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Fixed
+- OBS: scenes picked in "OBS scenes" were lost when OBS's scene list changed (two features shared one file); slots
+  now live in obs-slots.json
+- PC editor: Ctrl+Z / Ctrl+S work on any keyboard layout (Ctrl+З on Bulgarian/Russian layouts did nothing)
+
+### Added
+- M13: edit the steps of a multi-step key in a form, on the PC and the phone: add actions or a wait, remove,
+  reorder, change a step's settings ("Start work" and other ready-made keys become your own when changed)
+- M13: take a key's action away (PC "Nothing", phone "Remove the action"): a key with only a name and icon
+- M13: tabs and pages from the phone: edit mode → Tabs (add, rename, move, delete)
+- M13: copy and paste keys — PC editor: Ctrl+C / Ctrl+V or right-click Copy / Paste; phone: Copy in the key window,
+  then Paste in the bar on any page or tab. The copy is a key of its own; a copied folder brings its own copy of the
+  keys inside
+- M12b: scene keys are your own keys — move, delete, rename them like any key; new or reordered OBS scenes no
+  longer move anything. Edit keys → OBS scenes has a tick per scene to put its key on the deck (or take it off). A
+  scene renamed in OBS is followed; one deleted in OBS turns its key grey with "!" and is listed with "Remove". The
+  "OBS scenes" button shows a dot until a scene job is chosen. Existing automatic scene keys were turned into normal
+  keys in the same squares
+- M12: OBS scenes setup — Edit keys → "OBS scenes" (PC page and phone Settings): pick which OBS scene is Starting,
+  Main, BRB and Ending, add your own slots (Gameplay, Just chatting…), rename or delete them; a scene renamed in OBS is
+  followed. New actions with their own options: "OBS: go live" (start on a slot or stay where you are, mic on or not,
+  show an ending slot for N seconds or stop at once), "OBS: be right back" (which slot, mute the mic, back to where
+  you were or to a slot), "OBS: show a scene slot". Existing Go live / BRB keys open as these actions in the editors
+- M11: live tiles — keys that show a live value in big text: clock (24 h, 12 h, date), timer (tap start/pause, hold
+  reset, red at 0), stopwatch, counter (kept across restarts), PC load (CPU, RAM, NVIDIA GPU load and temperature; amber
+  when high), the running time on Go live and REC while OBS is live or recording, the album art of what is playing on the
+  Play/Pause key, and any paired phone's or tablet's battery (red at 20 % or less when not charging). Make them in the
+  editor under "Live tiles"
+- CPU temperature on the PC load tile: a small helper (Kopche.Sensors, LibreHardwareMonitor + the signed PawnIO
+  driver) set up once with one Windows admin prompt when a CPU temperature tile is first used (or tray → "Turn on
+  CPU temperature…"); it runs from Program Files and starts with Windows; Kopche itself still runs without admin
+- M10: Russian — phone app, tray, PC editor page, action names, key names of the ready-made keys and recipes, error
+  messages. The phone follows its language or Android Settings → Apps → Kopche → Language (Android 13+); the PC follows
+  Windows / the browser or settings.json `"language"` (`auto`, `en`, `bg`, `ru`)
+- M9: editor extras — tabs (add, rename, icon, reorder, delete), pages (add, rename, reorder, delete), folders (new
+  folder key; rename/delete with the key); move keys to another page, tab or folder (drag onto a tab, page or folder, or
+  right-click → Move to…); the phone form shows names ("Calculator") instead of raw values
+- Open a program: a typed name ("calculator") opens the "All apps" entry with that name (exact, else the only one
+  starting so)
+- M8: PC editor — tray "Edit keys…" opens the key editor in the browser (loopback only, per-start secret): grid like any
+  paired phone, click to edit, drag and drop to swap, right-click menu, keyboard shortcuts, pictures by file / drop / paste,
+  undo (Ctrl+Z) that never throws away a phone's change; changes reach every deck in about a second
+- M7: edit keys on the phone (Settings → Edit keys): add, edit, move (hold + tap), delete; action picker and forms built from
+  the plugin manifests, choice lists read from the PC (audio devices, apps, OBS scenes…), icon search over all Material
+  Symbols, custom pictures from the phone; changes saved to the PC layout file and pushed to every deck
+- Auto profile per deck: Off / Switch and stay / Switch and go back
+
+### Fixed
+- Program list (Open a program) is now the Start menu's "All apps" list with plain names, so Store apps such as Calculator
+  are there; the PC editor shows names instead of full paths
+- "Open a web page" with an address without https:// (e.g. twitch.tv/name) now opens
+- "Open a program" opens the program in front (it often opened behind other windows); if it is already open, the key
+  brings it to the front (Store apps such as Calculator too, also when minimized) instead of opening a second one.
+  Recipes that start apps quietly (`noFocus: true`) are unchanged
+- Click volume slider always visible in Settings (greyed while Sounds is off), also in full screen
+
+### Added (M2)
+- M2: QR pairing with one-time codes, device tokens (hashed on the PC, Keystore-encrypted on the phone), remove phones from the tray
+- M2: automatic USB (agent runs adb reverse), Wi-Fi fallback, switch back to USB, mDNS discovery, diagnostics screen
+- M2: vibration strength setting; phone pairs under its real name
+
+### Fixed
+- Program list (Open a program) is now the Start menu's "All apps" list with plain names, so Store apps such as Calculator
+  are there; the PC editor shows names instead of full paths
+- "Open a web page" with an address without https:// (e.g. twitch.tv/name) now opens
+- "Open a program" opens the program in front (it often opened behind other windows); if it is already open, the key
+  brings it to the front (Store apps such as Calculator too, also when minimized) instead of opening a second one.
+  Recipes that start apps quietly (`noFocus: true`) are unchanged
+- Haptics on HyperOS (drive the vibrator directly), sounds muted in vibrate mode, Quit taking 30 s
+
+### Added (earlier)
+- M1: Windows tray agent (.NET 10) with WebSocket deck server, layout builder, localhost test endpoint, en/bg tray menu
+- M1: Android deck app (Compose): manual IP connect, key grid with profiles/pages/folders, pending ring, grey when offline, haptics + sounds, keep screen on
+- M1: `tools/e2e.ps1` real-phone test over USB (13 checks), CI for agent and Android
+- M0: specification documents (architecture, protocol, plugins, recipes, UX, testing, milestones)
+- Protocol v1 JSON Schemas with examples and negative fixtures; config schemas (layout, recipes, settings, audio groups, plugin manifest)
+- Example configs: Work / Gaming / Stream profiles, ready-made recipe templates (mic, speakers, mute both, work mode, launch work apps, AHK toggle, go live, BRB)
+- `tools/schema-check` validator and `tools/devices.ps1`
+- CI workflow for schema validation

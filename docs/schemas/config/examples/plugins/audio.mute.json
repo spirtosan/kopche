@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schemas.kopche.dev/v1/config/plugin-manifest.schema.json",
+  "id": "audio.mute",
+  "version": "1.0.0",
+  "name": { "en": "Mute audio device", "bg": "Заглуши аудио устройство" },
+  "description": { "en": "Mute or unmute the default mic, speakers or a named device.", "bg": "Заглушава или пуска микрофона, звука или избрано устройство." },
+  "icon": "mic_off",
+  "category": "audio",
+  "safety": "direct",
+  "enabledByDefault": true,
+  "milestone": "M3",
+  "params": {
+    "type": "object",
+    "required": ["device", "value"],
+    "properties": {
+      "device": { "type": "string", "title": { "en": "Device", "bg": "Устройство" }, "default": "mic", "examples": ["mic", "speakers"], "optionsFrom": "audio.devices" },
+      "value": { "title": { "en": "Mute", "bg": "Заглуши" }, "enum": [true, false, "toggle"], "default": "toggle" }
+    }
+  },
+  "state": [
+    { "key": "audio.mic.muted", "type": "boolean", "description": { "en": "Default mic is muted", "bg": "Микрофонът е заглушен" } },
+    { "key": "audio.speakers.muted", "type": "boolean" },
+    { "key": "audio.device.muted", "arg": "device name", "type": "boolean" }
+  ],
+  "suggestedState": "audio.$device.muted",
+  "errors": ["audio.no-device", "audio.device-not-found"]
+}

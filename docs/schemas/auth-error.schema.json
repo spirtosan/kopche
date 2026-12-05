@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/auth-error.schema.json",
+  "title": "auth-error",
+  "description": "A->D. Rejected; agent closes the socket with code 4401/4408/4426.",
+  "type": "object",
+  "required": ["type", "v", "code"],
+  "properties": {
+    "type": { "const": "auth-error" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "code": { "enum": ["bad-token", "unknown-device", "revoked", "not-authenticated", "unsupported-protocol", "pairing-invalid", "pairing-expired", "handshake-timeout"] },
+    "message": { "type": "string", "maxLength": 500 }
+  }
+}

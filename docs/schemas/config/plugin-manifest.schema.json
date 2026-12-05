@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/config/plugin-manifest.schema.json",
+  "title": "Kopche action plugin manifest",
+  "type": "object",
+  "required": ["id", "version", "name", "category", "safety", "params"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "$ref": "config-common.schema.json#/$defs/actionId" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "name": { "$ref": "config-common.schema.json#/$defs/localized" },
+    "description": { "$ref": "config-common.schema.json#/$defs/localized" },
+    "icon": { "$ref": "config-common.schema.json#/$defs/icon" },
+    "category": { "enum": ["audio", "media", "app", "web", "system", "input", "obs", "flow", "net", "tile"] },
+    "safety": { "enum": ["direct", "focused-window", "system"] },
+    "enabledByDefault": { "type": "boolean", "default": true },
+    "milestone": { "type": "string", "pattern": "^M\\d+\\+?$" },
+    "params": { "$ref": "#/$defs/paramsObject" },
+    "state": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "type"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)+$" },
+          "arg": { "type": "string" },
+          "type": { "enum": ["boolean", "number", "string", "image"] },
+          "description": { "$ref": "config-common.schema.json#/$defs/localized" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "suggestedState": { "type": "string" },
+    "suggestedDynamic": {
+      "type": "object",
+      "description": "Live parts the editor pre-fills for a key that uses this action alone ($params filled), e.g. a tile value",
+      "propertyNames": { "enum": ["label", "icon", "image", "badge", "value"] },
+      "additionalProperties": { "type": "string" }
+    },
+    "suggestedOnColor": { "type": "string", "description": "Colour of the on look the editor pre-fills when the person chose none (timer done = red)" },
+    "replacesTemplate": { "type": "string", "description": "M12: a ready-made recipe this action does the same as (go-live). A key { \"template\": that } opens in the editors as this action with its settings, and becomes one when saved." },
+    "suggestedLongPress": {
+      "type": "object",
+      "description": "Parameters that replace the tap's ones on a long press (same action), e.g. { \"mode\": \"reset\" }",
+      "additionalProperties": true
+    },
+    "errors": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9]+\\.[a-z0-9-]+$" } }
+  },
+  "additionalProperties": false,
+  "if": { "properties": { "safety": { "enum": ["focused-window", "system"] } } },
+  "then": { "properties": { "enabledByDefault": { "const": false } }, "required": ["enabledByDefault"] },
+  "$defs": {
+    "param": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["string", "integer", "number", "boolean", "array", "object"] },
+        "title": { "$ref": "config-common.schema.json#/$defs/localized" },
+        "description": { "$ref": "config-common.schema.json#/$defs/localized" },
+        "enum": { "type": "array", "minItems": 1 },
+        "default": {},
+        "examples": { "type": "array" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "items": { "$ref": "#/$defs/param" },
+        "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/param" } },
+        "required": { "type": "array", "items": { "type": "string" } },
+        "optionsFrom": { "type": "string", "pattern": "^[a-z]+\\.[a-zA-Z.]+$" },
+        "format": { "enum": ["exe-path", "url", "file", "folder", "hotkey", "duration-ms", "expression", "multiline"] }
+      },
+      "additionalProperties": false
+    },
+    "paramsObject": {
+      "type": "object",
+      "required": ["type", "properties"],
+      "properties": {
+        "type": { "const": "object" },
+        "required": { "type": "array", "items": { "type": "string" } },
+        "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/param" } },
+        "oneOf": { "type": "array", "items": { "type": "object" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/error.schema.json",
+  "title": "error",
+  "description": "A->D or D->A. Generic protocol error that does not end the session.",
+  "type": "object",
+  "required": ["type", "v", "code", "message"],
+  "properties": {
+    "type": { "const": "error" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "code": { "enum": ["malformed", "unknown-type", "unknown-key", "unknown-profile", "rate-limited", "internal"] },
+    "message": { "type": "string", "maxLength": 500 },
+    "refId": { "$ref": "common.schema.json#/$defs/msgId" }
+  }
+}

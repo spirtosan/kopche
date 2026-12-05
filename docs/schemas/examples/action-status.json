@@ -1,0 +1,1 @@
+{"type":"action-status","v":1,"pressId":"p-9a01","keyId":"go_live","status":"error","step":2,"steps":5,"error":{"step":2,"action":"obs.stream","code":"obs.not-running","message":"OBS is not running"}}

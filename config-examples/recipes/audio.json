@@ -1,0 +1,56 @@
+{
+  "$schema": "https://schemas.kopche.dev/v1/config/recipe-file.schema.json",
+  "recipes": {
+    "mic-toggle": {
+      "description": { "en": "Mute/unmute the default microphone", "bg": "Заглушава/пуска микрофона по подразбиране", "ru": "Выключает/включает микрофон по умолчанию" },
+      "label": { "en": "Mic", "bg": "Микрофон", "ru": "Микрофон" },
+      "icon": "mic",
+      "state": "audio.mic.muted",
+      "looks": { "on": { "color": "red", "icon": "mic_off", "label": { "en": "Mic muted", "bg": "Без микрофон", "ru": "Без микрофона" } } },
+      "on":  [{ "do": "audio.mute", "device": "mic", "value": true }],
+      "off": [{ "do": "audio.mute", "device": "mic", "value": false }]
+    },
+    "speakers-toggle": {
+      "description": { "en": "Mute/unmute the default output", "bg": "Заглушава/пуска звука", "ru": "Выключает/включает звук" },
+      "label": { "en": "Sound", "bg": "Звук", "ru": "Звук" },
+      "icon": "volume_up",
+      "state": "audio.speakers.muted",
+      "looks": { "on": { "color": "red", "icon": "volume_off", "label": { "en": "Sound off", "bg": "Без звук", "ru": "Без звука" } } },
+      "on":  [{ "do": "audio.mute", "device": "speakers", "value": true }],
+      "off": [{ "do": "audio.mute", "device": "speakers", "value": false }]
+    },
+    "mute-both": {
+      "description": { "en": "Mute mic and sound together. Red only when both are muted.", "bg": "Заглушава микрофона и звука заедно.", "ru": "Выключает микрофон и звук вместе." },
+      "label": { "en": "Mute all", "bg": "Тишина", "ru": "Тишина" },
+      "icon": "no_sound",
+      "state": "audio.mic.muted && audio.speakers.muted",
+      "looks": { "on": { "color": "red" } },
+      "on": [
+        { "do": "audio.mute", "device": "mic", "value": true },
+        { "do": "audio.mute", "device": "speakers", "value": true }
+      ],
+      "off": [
+        { "do": "audio.mute", "device": "mic", "value": false },
+        { "do": "audio.mute", "device": "speakers", "value": false }
+      ]
+    },
+    "work-mode": {
+      "description": { "en": "Mute every app that is not in the work group, including apps started later.", "bg": "Заглушава всички програми извън групата 'Работа', и тези, пуснати по-късно.", "ru": "Выключает звук всех программ вне группы «Работа», в том числе запущенных позже." },
+      "label": { "en": "Work mode", "bg": "Работа", "ru": "Работа" },
+      "icon": "work",
+      "state": "audio.group.exceptMuted('work')",
+      "looks": { "on": { "color": "red", "label": { "en": "Work mode ON", "bg": "Работа ВКЛ", "ru": "Работа ВКЛ" } } },
+      "on":  [{ "do": "audio.group.muteExcept", "group": "work", "value": true, "sticky": true }],
+      "off": [{ "do": "audio.group.muteExcept", "group": "work", "value": false }]
+    },
+    "group-mute": {
+      "description": { "en": "Mute/unmute one app group (param: group)", "bg": "Заглушава група програми", "ru": "Выключает звук группы программ" },
+      "label": "$group",
+      "icon": "group_off",
+      "state": "audio.group.muted('$group')",
+      "looks": { "on": { "color": "red" } },
+      "on":  [{ "do": "audio.group.mute", "group": "$group", "value": true, "sticky": true }],
+      "off": [{ "do": "audio.group.mute", "group": "$group", "value": false }]
+    }
+  }
+}

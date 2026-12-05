@@ -1,0 +1,1007 @@
+<#
+.SYNOPSIS
+  End-to-end test on a real phone over USB and Wi-Fi. Windows PowerShell 5.1 compatible.
+
+  Starts its own agent (--test), installs the debug APK, clears the app (unpaired), then checks:
+    pairing   : pairing link from the agent's QR -> paired + connected over USB (agent ran adb reverse itself)
+    keys      : tap -> agent got it -> pending -> done; vibration + click sound (dry-run)
+    mic (M3)  : tap really mutes the PC mic -> key red + confirm buzz; tap again unmutes
+    headset   : mic muted outside Kopche (tools\mic.ps1) -> key red < 1 s, no buzz
+    dry-run   : lock + 'Start work' resolve their steps, nothing runs
+    editor    : Settings -> Edit keys -> new key (action + device from the PC) -> on the deck, real state, press, delete; layout file unchanged
+    PC editor : hidden browser on the PC editor page -> new key -> on the phone; drag swaps; undo x2; layout file unchanged
+    M9        : PC editor makes a tab (moved to the front, shown on the phone), a page, a folder; Move to… into the folder; delete tab
+    restart   : app restarted -> reconnects by itself with the stored pairing
+    wifi      : no USB route -> deck finds the PC over Wi-Fi; mDNS sees the PC
+    usb back  : USB route returns -> deck switches to USB within ~10 s
+    quit      : tray Quit -> keys grey < 2 s; agent back -> reconnect
+    revoke    : PC removes the phone -> phone shows the pairing screen
+  Ends by pairing again, so the phone is left paired and connected (agent keeps running in the tray).
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File tools\e2e.ps1
+  powershell -ExecutionPolicy Bypass -File tools\e2e.ps1 -SkipBuild -SkipInstall
+#>
+param(
+    [string]$Serial = '',   # the test phone's adb serial; default: tools/e2e.local.json {"serial": "…"} (not in git)
+    [int]$Port = 48200,
+    [int]$TestPort = 48201,
+    [switch]$SkipBuild,
+    [switch]$SkipInstall,
+    # Run only these parts (setup, pairing and the end always run): keys, m6, m7, m8, m9, m11, m12, network.
+    # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
+    [string[]]$Only
+)
+function Want([string]$part) { -not $Only -or ($Only -contains $part) }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+if (-not $Serial) {
+    $localCfg = Join-Path $PSScriptRoot 'e2e.local.json'
+    if (-not (Test-Path $localCfg)) { throw 'Give -Serial <adb serial> or put it in tools\e2e.local.json: { "serial": "..." }' }
+    $Serial = (Get-Content $localCfg -Raw | ConvertFrom-Json).serial
+}
+$agentDir = Join-Path $root 'agent\src\Kopche.Agent\bin\Debug\net10.0-windows10.0.19041.0'
+$agentExe = Join-Path $agentDir 'Kopche.Agent.exe'
+$apk = Join-Path $root 'android\app\build\outputs\apk\debug\app-debug.apk'
+$out = Join-Path $root 'artifacts\e2e'
+New-Item -ItemType Directory -Force $out | Out-Null
+$test = "http://127.0.0.1:$TestPort/test"
+$results = New-Object System.Collections.ArrayList
+$micTool = Join-Path $PSScriptRoot 'mic.ps1'
+# The PC's real mic is muted/unmuted by the M3 checks; remember how it was and always put it back.
+$micOriginal = [int](& $micTool)
+trap { & $micTool -Mute $micOriginal | Out-Null; if ($layoutCopy) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }; break }
+
+function Find-Adb {
+    $c = Get-Command adb -ErrorAction SilentlyContinue
+    if ($c) { return $c.Source }
+    $p = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
+    if (Test-Path $p) { return $p }
+    throw 'adb not found'
+}
+$adb = Find-Adb
+# stderr lines become plain strings (PS 5.1 would otherwise raise NativeCommandError on adb warnings)
+function Invoke-Adb { $ErrorActionPreference = 'Continue'; & $adb -s $Serial @args 2>&1 | ForEach-Object { "$_" } }
+# Binary-safe screenshot (PowerShell redirection would re-encode the PNG as text)
+function Save-Screenshot([string]$name) { cmd /c "`"$adb`" -s $Serial exec-out screencap -p > `"$(Join-Path $out $name)`"" }
+
+function Add-Result([string]$name, [bool]$ok, [string]$detail = '') {
+    [void]$results.Add([pscustomobject]@{ Check = $name; Result = $(if ($ok) { 'PASS' } else { 'FAIL' }); Detail = $detail })
+    $color = if ($ok) { 'Green' } else { 'Red' }
+    Write-Host ("{0,-4} {1} {2}" -f $(if ($ok) { 'ok' } else { 'FAIL' }), $name, $detail) -ForegroundColor $color
+}
+
+function Wait-Until([scriptblock]$cond, [int]$timeoutMs = 8000, [int]$stepMs = 200) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.ElapsedMilliseconds -lt $timeoutMs) {
+        try { $r = & $cond; if ($r) { return $r } } catch { }
+        Start-Sleep -Milliseconds $stepMs
+    }
+    return $null
+}
+
+function Get-Logcat { (Invoke-Adb logcat -d -s Kopche:I) -join "`n" }
+function Get-Events([long]$since = 0) { $r = Invoke-RestMethod "$test/events?since=$since"; foreach ($e in $r) { $e } }  # unroll the array (PS 5.1)
+function Get-Devices { $r = Invoke-RestMethod "$test/devices"; foreach ($d in $r) { $d } }
+
+function Get-UiNodes {
+    Invoke-Adb shell uiautomator dump /sdcard/kopche-ui.xml | Out-Null
+    [xml]$xml = (& $adb -s $Serial exec-out cat /sdcard/kopche-ui.xml) -join ''
+    $xml.SelectNodes('//node')
+}
+function Get-Node([string]$descPrefix) {
+    # Off-screen nodes (inside a scrolled list) come with an empty box: skip them, a tap there would miss.
+    $node = Get-UiNodes | Where-Object { $_.'content-desc' -like "$descPrefix*" -and $_.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]' -and [int]$Matches[3] -gt [int]$Matches[1] -and [int]$Matches[4] -gt [int]$Matches[2] } | Select-Object -First 1
+    if (-not $node) { return $null }
+    if ($node.bounds -notmatch '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') { return $null }
+    [pscustomobject]@{
+        Desc = $node.'content-desc'
+        X = [int](([int]$Matches[1] + [int]$Matches[3]) / 2)
+        Y = [int](([int]$Matches[2] + [int]$Matches[4]) / 2)
+    }
+}
+function Get-KeyNode([string]$keyId) { Get-Node "key:$keyId " }
+
+function Stop-Agent {
+    Get-Process Kopche.Agent -ErrorAction SilentlyContinue | Stop-Process -Force
+    [void](Wait-Until { -not (Get-Process Kopche.Agent -ErrorAction SilentlyContinue) } 5000)
+}
+function Start-Agent([string[]]$extra = @()) {
+    Start-Process -FilePath $agentExe -ArgumentList (@('--test') + $extra) -WorkingDirectory $agentDir | Out-Null
+    return [bool](Wait-Until { (Invoke-RestMethod "$test/health").ok } 15000)
+}
+function Wait-Connected([string]$transport, [int]$timeoutMs = 15000) {
+    Wait-Until { (Get-Logcat) -match "CONN state=connected transport=$transport" } $timeoutMs 250
+}
+function Open-PairingLink {
+    $uri = (Invoke-RestMethod "$test/pairing" -Method Post).uri
+    # Single quotes keep the & characters away from the phone's shell.
+    Invoke-Adb shell "am start -a android.intent.action.VIEW -d '$uri' dev.kopche.deck" | Out-Null
+}
+function Get-ShellRet { param([string]$cmd) (Invoke-Adb shell $cmd) -join ' ' }
+
+# ---------- helpers shared by several parts ----------
+$layoutFile = Join-Path $env:APPDATA 'Kopche\layouts\default.json'
+# Shared by the parts below (each part can run alone with -Only).
+$norm = { param($s) ($s -replace '\s', '') }
+. (Join-Path $PSScriptRoot 'cdp.ps1')
+function Open-Settings {
+    $dot = Get-Node 'status:'
+    Invoke-Adb shell input swipe $dot.X $dot.Y $dot.X $dot.Y 900 | Out-Null
+    Wait-Until {
+        $n = Get-Node 'cols:plus'
+        if ($n) { return $n }
+        $d = Get-Node 'settings'
+        if ($d) { Invoke-Adb shell input swipe $d.X ($d.Y + 250) $d.X ($d.Y - 250) 300 | Out-Null; Start-Sleep -Milliseconds 900 }
+    } 10000 500
+}
+function Close-Settings { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 500 }
+function Find-Node([string]$desc) {  # scrolls the settings list (down, then back up) until the control is on screen
+    for ($i = 0; $i -lt 18; $i++) {
+        Start-Sleep -Milliseconds 400
+        $n = Get-Node $desc
+        if ($n) { return $n }
+        $d = Get-Node 'settings'
+        if (-not $d) { return $null }
+        $dy = if ($i -lt 9) { 250 } else { -250 }
+        Invoke-Adb shell input swipe $d.X ($d.Y + $dy) $d.X ($d.Y - $dy) 300 | Out-Null; Start-Sleep -Milliseconds 900
+    }
+    $null
+}
+function Tap-Node([string]$desc) {
+    $n = Find-Node $desc
+    if ($n) { Invoke-Adb shell input tap $n.X $n.Y | Out-Null; Start-Sleep -Milliseconds 300; return $true }
+    $false
+}
+function Wait-Layout([long]$since, [scriptblock]$match) {  # not $cond: Wait-Until's own $cond would shadow it
+    Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'layout-sent' -and (& $match $_.data) } | Select-Object -Last 1 } 8000
+}
+function Tap-In([string]$desc, [string]$container, [int]$waitMs = 600) {  # scrolls $container until the control is on screen
+    for ($i = 0; $i -lt 8; $i++) {
+        $n = Get-Node $desc
+        if ($n) { Invoke-Adb shell input tap $n.X $n.Y | Out-Null; Start-Sleep -Milliseconds $waitMs; return $true }
+        $c = Get-Node $container
+        if (-not $c) { return $false }
+        Invoke-Adb shell input swipe $c.X ($c.Y + 200) $c.X ($c.Y - 200) 300 | Out-Null; Start-Sleep -Milliseconds 700
+    }
+    $false
+}
+
+# ---------- prepare ----------
+if (-not ((& $adb devices) -match "^$Serial\s+device")) { throw "Phone $Serial is not connected (adb devices). Plug in the test phone with USB debugging on." }
+
+Stop-Agent  # the running exe would lock the build output
+if (-not $SkipBuild) {
+    Write-Host 'Building agent and app...'
+    & dotnet build (Join-Path $root 'agent\src\Kopche.Agent') -c Debug --nologo -v q | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'agent build failed' }
+    if (-not $env:JAVA_HOME) { $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr' }
+    Push-Location (Join-Path $root 'android'); & .\gradlew.bat assembleDebug -q --console=plain; $code = $LASTEXITCODE; Pop-Location
+    if ($code -ne 0) { throw 'app build failed' }
+}
+if (-not $SkipInstall) {
+    $inst = (Invoke-Adb install -r $apk) -join ' '
+    Add-Result 'apk installs' ($inst -match 'Success') $inst
+}
+
+# Start clean: no USB route (the agent must create it), app unpaired, phone awake.
+Invoke-Adb reverse --remove-all | Out-Null
+Invoke-Adb shell pm clear dev.kopche.deck | Out-Null
+Invoke-Adb shell input keyevent KEYCODE_WAKEUP | Out-Null
+Add-Result 'agent starts (with automatic adb reverse)' (Start-Agent)
+# Remove this phone's entries from earlier runs (other phones stay paired).
+$model = ((Invoke-Adb shell getprop ro.product.model) -join '').Trim()
+Get-Devices | Where-Object { $_.model -like "*$model" } | ForEach-Object { Invoke-RestMethod "$test/revoke?deviceId=$($_.deviceId)" -Method Post | Out-Null }
+$reversed = Wait-Until { $r = Invoke-RestMethod "$test/adb"; if (@($r) -contains $Serial) { $true } } 10000
+Add-Result 'agent set up the USB route by itself' ([bool]$reversed)
+
+# ---------- pairing ----------
+Invoke-Adb logcat -c
+Invoke-Adb shell am start -n dev.kopche.deck/.MainActivity | Out-Null
+$pairScreen = Wait-Until { Get-Node 'pair:scan' } 8000
+Add-Result 'unpaired app shows the pairing screen' ([bool]$pairScreen)
+Save-Screenshot '0-pair-screen.png'
+Open-PairingLink
+$paired = Wait-Until { (Get-Logcat) -match 'PAIR state=paired' } 10000
+Add-Result 'phone pairs from the QR link' ([bool]$paired)
+Add-Result 'paired phone connects over USB' ([bool](Wait-Connected 'usb'))
+$dev = @(Get-Devices) | Select-Object -Last 1
+Add-Result 'PC lists the paired phone' ([bool]$dev) $(if ($dev) { "$($dev.name) ($($dev.deviceId))" })
+$mic = Wait-Until { Get-KeyNode 'mic' } 8000
+Add-Result 'deck shows the keys' ([bool]$mic)
+if (-not $mic) { $results | Format-Table -AutoSize; exit 1 }
+Save-Screenshot '1-connected.png'
+
+if (Want 'keys') {
+# ---------- tap -> agent -> ack (dry-run: resolved, not executed) ----------
+Invoke-RestMethod "$test/dry-run?on=true" -Method Post | Out-Null
+$since = (Invoke-RestMethod "$test/health").lastEvent
+Invoke-Adb logcat -c
+Invoke-Adb shell input tap $mic.X $mic.Y
+$press = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'press-received' -and $_.data.keyId -eq 'mic' } } 5000
+Add-Result 'agent received the press' ([bool]$press)
+$steps = Get-Events $since | Where-Object { $_.kind -eq 'step-resolved' -and $_.data.keyId -eq 'mic' }
+Add-Result 'agent resolved the recipe (would mute mic)' ([bool]($steps | Where-Object { $_.data.do -eq 'audio.mute' -and $_.data.params.value -eq $true })) (($steps | ForEach-Object { "$($_.data.branch):$($_.data.do)" }) -join ', ')
+$done = Wait-Until { (Get-Logcat) -match 'STATUS press=\S+ key=mic status=done' } 5000
+$sys = (Invoke-Adb logcat -d) -join "`n"
+# Proof from the system log (Xiaomi lines): the vibrator service accepted our vibration and an AudioTrack started for us.
+Add-Result 'phone vibrated on tap' ($sys -match 'VIBRATE for uid \d+ and package dev\.kopche\.deck returned allow')
+Add-Result 'click sound played' ($sys -match 'AudioTrack: start.*packageName: dev\.kopche\.deck')
+Add-Result 'phone got pending -> done' ([bool]($done -and (Get-Logcat) -match 'key=mic status=pending'))
+if ($press) {
+    $t0 = [double]@($press)[0].ms
+    $ack = Get-Events $since | Where-Object { $_.kind -eq 'status-sent' -and $_.data.status -eq 'pending' } | Select-Object -First 1
+    if ($ack) { $ms = [double]$ack.ms - $t0; Add-Result 'agent ack latency < 20 ms' ($ms -lt 20) ("{0:N1} ms" -f $ms) }
+}
+
+# ---------- M3: real mic mute from the phone ----------
+# The PC's real default mic is used; its original mute state is restored at the end (and on failure, see trap).
+Invoke-RestMethod "$test/dry-run?on=false" -Method Post | Out-Null
+& $micTool -Mute 0 | Out-Null
+Wait-Until { $n = Get-KeyNode 'mic'; if ($n.Desc -like '*look:off*') { $n } } 5000 | Out-Null
+Invoke-Adb logcat -c
+Invoke-Adb shell input tap $mic.X $mic.Y
+$red = Wait-Until { $n = Get-KeyNode 'mic'; if ($n.Desc -like '*look:on*') { $n } } 5000
+Add-Result 'phone tap really mutes the PC mic' ((& $micTool) -eq $true)
+Add-Result 'mic key turns red (state from Windows)' ([bool]$red)
+$fx = (Invoke-Adb logcat -d -s Kopche:D) -join "`n"
+Add-Result 'confirm buzz on the real state change' ($fx -match 'fx=TOGGLE_ON')
+Save-Screenshot '2-mic-muted-from-phone.png'
+Invoke-Adb shell input tap $mic.X $mic.Y
+$off = Wait-Until { $n = Get-KeyNode 'mic'; if ($n.Desc -like '*look:off*') { $n } } 5000
+Add-Result 'second tap unmutes, key back to normal' ([bool]($off -and (& $micTool) -eq $false))
+
+# ---------- M3: mute from outside (like the headset button) ----------
+Invoke-Adb logcat -c
+$t0 = [double]((Invoke-Adb shell 'date +%s.%N') -join '').Trim()
+& $micTool -Mute 1 | Out-Null
+$line = Wait-Until { ((Invoke-Adb logcat -d -v epoch -s Kopche:I) -match 'RENDER key=mic look=on') | Select-Object -First 1 } 5000 100
+$sec = if ($line -and $line.Trim() -match '^(\d+\.\d+)') { [double]$Matches[1] - $t0 } else { 99 }
+Add-Result 'mic muted outside Kopche -> key red (< 1 s)' ($sec -lt 1) ("{0:N2} s" -f $sec)
+$fx = (Invoke-Adb logcat -d -s Kopche:D) -join "`n"
+Add-Result 'no buzz for a change the phone did not ask for' (-not ($fx -match 'fx=TOGGLE_ON'))
+Save-Screenshot '3-mic-muted-outside.png'
+& $micTool -Mute 0 | Out-Null
+Add-Result 'unmuted outside -> key back to normal' ([bool](Wait-Until { $n = Get-KeyNode 'mic'; if ($n.Desc -like '*look:off*') { $n } } 5000))
+
+# ---------- M3: dry-run (nothing really happens) ----------
+# The deck may have opened on another tab (auto profile: e.g. OBS in front on the PC); these keys are on Work.
+$work = Get-Node 'profile:work'; if ($work) { Invoke-Adb shell input tap $work.X $work.Y | Out-Null; Start-Sleep -Milliseconds 800 }
+Invoke-RestMethod "$test/dry-run?on=true" -Method Post | Out-Null
+$since = (Invoke-RestMethod "$test/health").lastEvent
+$lock = Get-KeyNode 'lock'
+Invoke-Adb shell input tap $lock.X $lock.Y
+$lockStep = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'step-resolved' -and $_.data.do -eq 'system.lock' -and $_.data.dryRun } } 5000
+Add-Result 'dry-run: lock key resolves but the PC stays unlocked' ([bool]$lockStep)
+$work = Get-KeyNode 'start_work'
+Invoke-Adb shell input tap $work.X $work.Y
+$ws = Wait-Until { $s = @(Get-Events $since | Where-Object { $_.kind -eq 'step-resolved' -and $_.data.keyId -eq 'start_work' }); if ($s.Count -ge 5) { $s } } 5000
+Add-Result 'dry-run: "Start work" resolves all 5 steps' ([bool]$ws) (($ws | ForEach-Object { $_.data.do }) -join ', ')
+Invoke-RestMethod "$test/dry-run?on=false" -Method Post | Out-Null
+& $micTool -Mute $micOriginal | Out-Null
+
+# ---------- app restart -> reconnects with stored pairing ----------
+Invoke-Adb shell am force-stop dev.kopche.deck | Out-Null
+Invoke-Adb logcat -c
+Invoke-Adb shell am start -n dev.kopche.deck/.MainActivity | Out-Null
+Add-Result 'app restart reconnects by itself' ([bool](Wait-Connected 'usb' 10000))
+
+}
+
+if (Want 'm6') {
+# ---------- M6: this screen's grid, tabs and orientation (from the app's settings) ----------
+
+$since = (Invoke-RestMethod "$test/health").lastEvent
+$opened = Open-Settings
+Add-Result 'settings show the screen section' ([bool]$opened)
+# The grid the PC last sent (the Rows number may be scrolled out of view here).
+$lastGrid = (Get-Events 0 | Where-Object { $_.kind -eq 'layout-sent' } | Select-Object -Last 1).data.grid
+$cols, $rows = $lastGrid -split 'x' | ForEach-Object { [int]$_ }
+$grid0 = "${cols}x$rows"
+Tap-Node 'cols:plus' | Out-Null
+$wider = Wait-Layout $since { param($d) $d.grid -eq "$($cols + 1)x$rows" }
+Add-Result 'columns + gives the phone a wider grid' ([bool]$wider) "${cols}x$rows -> $($wider.data.grid)"
+$since = (Invoke-RestMethod "$test/health").lastEvent
+Tap-Node 'cols:minus' | Out-Null
+Add-Result 'columns - goes back' ([bool](Wait-Layout $since { param($d) $d.grid -eq "${cols}x$rows" }))
+
+$since = (Invoke-RestMethod "$test/health").lastEvent
+Tap-Node 'tab:gaming' | Out-Null
+$hidden = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'device-settings' -and $_.data.profilesShown -eq 'work,stream' } } 5000
+Close-Settings
+$gone = Wait-Until { if ((Get-Node 'profile:work') -and -not (Get-Node 'profile:gaming')) { $true } } 5000
+Add-Result 'hiding a tab removes it from the top bar' ([bool]($hidden -and $gone))
+Open-Settings | Out-Null
+Tap-Node 'tab:gaming' | Out-Null
+Close-Settings
+Add-Result 'tab comes back when chosen again' ([bool](Wait-Until { Get-Node 'profile:gaming' } 5000))
+
+$since = (Invoke-RestMethod "$test/health").lastEvent
+Open-Settings | Out-Null
+Tap-Node 'orientation:portrait' | Out-Null
+$portrait = Wait-Layout $since { param($d) $p = $d.grid -split 'x'; [int]$p[0] -lt [int]$p[1] }
+$turned = Wait-Until { if (((Invoke-Adb shell dumpsys window displays) -join ' ') -match ' cur=(\d+)x(\d+)' -and [int]$Matches[1] -lt [int]$Matches[2]) { $true } } 5000  # cur=WxH: portrait = narrower than tall
+Add-Result 'portrait: screen turns and grid gets more rows' ([bool]($portrait -and $turned)) $portrait.data.grid
+$since = (Invoke-RestMethod "$test/health").lastEvent
+Tap-Node 'orientation:auto' | Out-Null
+Close-Settings
+$back = Wait-Layout $since { param($d) $d.grid -eq $grid0 }
+Add-Result 'auto: grid follows the screen again' ([bool]$back) "back to $grid0"
+
+
+# ---------- M6: pages (swipe) and folders (back key) ----------
+Tap-Node 'profile:work' | Out-Null
+$apps = Wait-Until { Get-KeyNode 'apps' } 5000
+if ($apps) { Invoke-Adb shell input tap $apps.X $apps.Y | Out-Null }
+$back = Wait-Until { Get-KeyNode 'back' } 5000
+$inFolder = [bool]$back -and -not (Get-KeyNode 'mic')
+if ($back) { Invoke-Adb shell input tap $back.X $back.Y | Out-Null }
+Add-Result 'folder opens with a back key, back returns' ($inFolder -and [bool](Wait-Until { Get-KeyNode 'mic' } 5000))
+
+$since = (Invoke-RestMethod "$test/health").lastEvent
+Open-Settings | Out-Null
+Tap-Node 'rows:minus' | Out-Null
+Tap-Node 'rows:minus' | Out-Null           # one row: Work's keys no longer fit on one page
+$oneRow = Wait-Layout $since { param($d) ($d.grid -split 'x')[1] -eq '1' }
+Close-Settings
+$first = Wait-Until { Get-KeyNode 'mic' } 5000
+$hiddenBefore = -not (Get-KeyNode 'playpause')
+Invoke-Adb shell input swipe 2000 640 600 640 250 | Out-Null
+$second = Wait-Until { Get-KeyNode 'playpause' } 5000
+Add-Result 'small grid: keys continue on a 2nd page, swipe shows it' ([bool]($oneRow -and $first -and $hiddenBefore -and $second)) $oneRow.data.grid
+Invoke-Adb shell input swipe 600 640 2000 640 250 | Out-Null
+Open-Settings | Out-Null
+Tap-Node 'rows:plus' | Out-Null
+Tap-Node 'rows:plus' | Out-Null
+Close-Settings
+
+
+# ---------- M6: fake screen-off (first touch only wakes; wake on a key turning red) ----------
+function Dim-Now { Invoke-Adb shell am start -n dev.kopche.deck/.MainActivity -a android.intent.action.VIEW -d 'kopche://screen-off' | Out-Null }
+Tap-Node 'profile:work' | Out-Null
+$mic = Wait-Until { Get-KeyNode 'mic' } 5000
+Dim-Now
+$dark = Wait-Until { Get-Node 'screen-off' } 5000
+$since = (Invoke-RestMethod "$test/health").lastEvent
+Invoke-Adb shell input tap $mic.X $mic.Y | Out-Null
+$awake = Wait-Until { if (-not (Get-Node 'screen-off')) { $true } } 5000
+Start-Sleep -Milliseconds 500
+$pressed = Get-Events $since | Where-Object { $_.kind -eq 'press-received' }
+Add-Result 'dark screen: first touch only wakes, presses nothing' ([bool]($dark -and $awake -and -not $pressed))
+
+Dim-Now
+Wait-Until { Get-Node 'screen-off' } 5000 | Out-Null
+& $micTool -Mute 1 | Out-Null        # like the headset button: mic key turns red on the PC's word
+$woke = Wait-Until { if (-not (Get-Node 'screen-off')) { $true } } 5000
+& $micTool -Mute 0 | Out-Null
+Add-Result 'dark screen wakes when a key turns red' ([bool]$woke)
+
+
+# ---------- M6: dedicated deck (reliable screen, full screen, open on phone start) ----------
+function Test-StatusBar { $l = (Invoke-Adb shell dumpsys window) -join "`n"; if ($l -match 'type=statusBars frame=\S+ visible=(true|false)') { $Matches[1] -eq 'true' } }
+Open-Settings | Out-Null
+Tap-Node 'settings:reliable' | Out-Null
+$rel = Wait-Until { Get-Node 'reliable:' } 5000
+$steps = (Get-UiNodes | Where-Object { $_.'content-desc' -like 'rel-step:*' } | ForEach-Object { ($_.'content-desc' -split ':')[1] }) -join ', '
+Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 600
+Add-Result '"Make this deck reliable" shows the steps for this phone' ([bool]$rel) "$($rel.Desc -replace 'reliable:', ''): $steps"
+
+Open-Settings | Out-Null
+Tap-Node 'dedicated-full:false' | Out-Null
+Close-Settings
+$hidden = Wait-Until { if ((Test-StatusBar) -eq $false) { $true } } 5000
+$dot = Get-Node 'status:'   # open settings without scrolling: the slider sits near the top
+Invoke-Adb shell input swipe $dot.X $dot.Y $dot.X $dot.Y 900 | Out-Null
+Add-Result 'click volume slider shows in full screen' ([bool](Wait-Until { Get-Node 'volume:' } 5000))
+Close-Settings
+Open-Settings | Out-Null
+Tap-Node 'dedicated-full:true' | Out-Null
+Close-Settings
+Add-Result 'full screen hides the bars, off shows them again' ([bool]($hidden -and (Wait-Until { if (Test-StatusBar) { $true } } 5000)))
+
+Open-Settings | Out-Null
+Tap-Node 'dedicated-boot:false' | Out-Null
+Close-Settings
+Invoke-Adb shell appops set dev.kopche.deck SYSTEM_ALERT_WINDOW allow | Out-Null   # what the user grants on the reliable screen
+Invoke-Adb shell am force-stop dev.kopche.deck | Out-Null
+Invoke-Adb shell am broadcast -a dev.kopche.deck.TEST_BOOT -n dev.kopche.deck/.BootReceiver -f 32 | Out-Null   # 32: reach a stopped app
+$opened = Wait-Until { if ((Invoke-Adb shell dumpsys activity activities | Select-String 'topResumedActivity') -match 'dev\.kopche\.deck') { $true } } 8000
+Add-Result 'phone start opens the deck by itself (and it connects)' ([bool]($opened -and (Wait-Connected 'usb' 15000)))
+Open-Settings | Out-Null
+Tap-Node 'dedicated-boot:true' | Out-Null
+Close-Settings
+Invoke-Adb shell appops set dev.kopche.deck SYSTEM_ALERT_WINDOW default | Out-Null
+
+# ---------- M6: auto profile (the app in front on the PC) ----------
+# Uses OBS (listed in the Stream profile): brought to the front for a moment, then put back as it was.
+$fg = Join-Path $PSScriptRoot 'foreground.ps1'
+$obsWasMin = powershell -File $fg -Process obs64 -IsMinimized
+if ("$obsWasMin" -eq 'not-running') {
+    Add-Result 'auto profile (needs OBS running)' $true 'skipped: OBS is not running'
+} else {
+    Open-Settings | Out-Null   # remember the phone's own choice, test from "Switch and stay"
+    $modeWas = 'stay'; if ($n = Get-Node 'auto-profile:') { $modeWas = $n.Desc -replace 'auto-profile:', '' }
+    Tap-Node 'auto-mode:stay' | Out-Null
+    Close-Settings
+    powershell -File $fg -Process obs64 -Minimize | Out-Null   # OBS may already be in front: then bringing it up is no change
+    Start-Sleep -Milliseconds 800
+    Tap-Node 'profile:work' | Out-Null
+    Wait-Until { Get-KeyNode 'start_work' } 5000 | Out-Null
+    $since = (Invoke-RestMethod "$test/health").lastEvent
+    powershell -File $fg -Process obs64 | Out-Null
+    $stream = Wait-Until { Get-KeyNode 'go_live' } 5000
+    $ev = Get-Events $since | Where-Object { $_.kind -eq 'auto-profile' } | Select-Object -Last 1
+    Add-Result 'OBS in front -> deck opens Stream by itself' ([bool]$stream) "$($ev.data.process) -> $($ev.data.profileId)"
+
+    powershell -File $fg -Process obs64 -Minimize | Out-Null   # something else in front: no revert, deck stays
+    Start-Sleep -Milliseconds 800
+    $stayed = [bool](Get-KeyNode 'go_live')
+    Tap-Node 'profile:work' | Out-Null
+    Add-Result 'leaving OBS keeps Stream; a tab tapped by hand wins' ($stayed -and [bool](Wait-Until { Get-KeyNode 'start_work' } 5000))
+
+    Open-Settings | Out-Null
+    $back = (Tap-Node 'auto-mode:back') -and [bool](Wait-Until { Get-Node 'auto-profile:back' } 5000)
+    Close-Settings
+    powershell -File $fg -Process obs64 | Out-Null
+    $stream = Wait-Until { Get-KeyNode 'go_live' } 5000
+    powershell -File $fg -Process obs64 -Minimize | Out-Null
+    $work = [bool](Wait-Until { Get-KeyNode 'start_work' } 8000)
+    Add-Result '"Switch and go back": leaving OBS returns to Work' ($back -and [bool]$stream -and $work) "chosen=$back stream=$([bool]$stream) work=$work"
+
+    Open-Settings | Out-Null
+    $off = (Tap-Node 'auto-mode:off') -and [bool](Wait-Until { Get-Node 'auto-profile:off' } 5000)
+    Close-Settings
+    $since = (Invoke-RestMethod "$test/health").lastEvent
+    powershell -File $fg -Process obs64 | Out-Null
+    Start-Sleep -Milliseconds 1500
+    $ev = Get-Events $since | Where-Object { $_.kind -eq 'auto-profile' } | Select-Object -Last 1
+    Add-Result 'switched off on the phone -> OBS in front changes nothing' ($off -and [bool](Get-KeyNode 'start_work') -and $ev.data.devices.Count -eq 0)
+
+    Open-Settings | Out-Null
+    Tap-Node "auto-mode:$modeWas" | Out-Null   # leave the phone as the e2e found it
+    Close-Settings
+    if ("$obsWasMin" -eq 'True') { powershell -File $fg -Process obs64 -Minimize | Out-Null }
+}
+
+}
+
+if (Want 'm7') {
+# ---------- M7: make a key on the phone, press it, delete it ----------
+# Edits really go to the PC's layout file; keep a copy and put it back whatever happens.
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+$work = Get-Node 'profile:work'; if ($work) { Invoke-Adb shell input tap $work.X $work.Y | Out-Null; Start-Sleep -Milliseconds 800 }
+[void](Open-Settings)
+$editing = (Tap-Node 'settings:edit') -and (Wait-Until { Get-Node 'edit:banner' } 5000)
+Add-Result 'Settings -> "Edit keys" opens edit mode' ([bool]$editing)
+# The person's own keys may fill a tab (Work had 15 of 15): use the first tab on the phone that still has an empty square.
+if ($editing -and -not (Get-Node 'add:')) {
+    foreach ($tabDesc in @(Get-UiNodes | ForEach-Object { $_.'content-desc' } | Where-Object { $_ -like 'profile:*' })) {
+        if (Tap-Node $tabDesc) { Start-Sleep -Milliseconds 800; if (Get-Node 'add:') { break } }
+    }
+}
+$before = @(Get-UiNodes | Where-Object { $_.'content-desc' -like 'key:k-*' }).Count
+$form = (Tap-In 'add:' 'edit:banner' 1500) -and (Wait-Until { Get-Node 'edit:label' } 8000)
+$picked = $form -and (Tap-In 'edit:action' 'editor' 1500) -and (Tap-In 'action:audio.mute' 'actions' 1200) -and
+          (Tap-In 'param:device:choose' 'editor' 2000) -and (Tap-In 'option:speakers' 'options:' 1000)
+Add-Result 'key form: action list and device list come from the PC' ([bool]$picked)
+Add-Result 'a picked device shows by name and can not be typed over' ([bool]($picked -and (Get-Node 'param:device=')))
+Save-Screenshot '7-editor.png'
+$since = (Invoke-RestMethod "$test/health").lastEvent
+[void](Tap-In 'edit:save' 'editor' 500)
+$newKey = Wait-Until { Get-UiNodes | Where-Object { $_.'content-desc' -like 'key:k-*' } | Select-Object -Skip $before -First 1 } 8000
+$keyId = if ($newKey) { ($newKey.'content-desc' -split ' ')[0] -replace '^key:', '' }
+Add-Result 'saved key shows up on the deck' ([bool]$newKey) $keyId
+$spk = Get-KeyNode 'speakers'; $mine = if ($keyId) { Get-KeyNode $keyId }
+$same = $mine -and $spk -and (($mine.Desc -split ' ')[1] -eq ($spk.Desc -split ' ')[1])
+Add-Result 'new key shows the real speaker state' ([bool]$same) "$($mine.Desc) / $($spk.Desc)"
+$done = Get-Node 'edit:done'; if ($done) { Invoke-Adb shell input tap $done.X $done.Y | Out-Null; Start-Sleep -Milliseconds 800 }
+if ($keyId) {
+    Invoke-RestMethod "$test/dry-run?on=true" -Method Post | Out-Null
+    $since = (Invoke-RestMethod "$test/health").lastEvent
+    $mine = Get-KeyNode $keyId
+    Invoke-Adb shell input tap $mine.X $mine.Y | Out-Null
+    $step = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'step-resolved' -and $_.data.keyId -eq $keyId -and $_.data.do -eq 'audio.mute' -and $_.data.params.device -eq 'speakers' } } 5000
+    Add-Result 'pressing it runs "mute speakers" (dry-run)' ([bool]$step)
+    Invoke-RestMethod "$test/dry-run?on=false" -Method Post | Out-Null
+    [void](Open-Settings); [void](Tap-Node 'settings:edit'); [void](Wait-Until { Get-Node 'edit:banner' } 5000)
+    # M13: Copy in the key window, Paste in the bar: a second key with the same setup; then delete the copy.
+    $copyId = $null
+    if ((Tap-In "key:$keyId " 'edit:banner' 2000) -and (Wait-Until { Get-Node 'edit:copy' } 5000) -and (Tap-Node 'edit:copy') -and
+        (Wait-Until { Get-Node 'edit:copied' } 3000)) {
+        Save-Screenshot '7-copied.png'
+        [void](Tap-Node 'edit:paste')
+        $copyId = Wait-Until {
+            $keys = ([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).keys
+            $orig = $keys.$keyId | ConvertTo-Json -Depth 10 -Compress
+            $keys.PSObject.Properties | Where-Object { $_.Name -ne $keyId -and $_.Name -like 'k-*' -and ($_.Value | ConvertTo-Json -Depth 10 -Compress) -eq $orig } |
+                Select-Object -First 1 -ExpandProperty Name
+        } 8000
+    }
+    $copyShown = $copyId -and (Wait-Until { Get-KeyNode $copyId } 8000)
+    Add-Result 'Copy / Paste on the phone makes a second key with the same setup' ([bool]$copyShown) $copyId
+    [void](Tap-Node 'edit:cancel-copy')
+    if ($copyShown) {
+        [void]((Tap-In "key:$copyId " 'edit:banner' 2000) -and (Tap-In 'edit:delete' 'editor' 600) -and (Tap-In 'edit:delete' 'editor' 1500) -and
+               (Wait-Until { -not (Get-KeyNode $copyId) } 8000))
+    }
+    # M13: more steps on the phone (add a wait), take one away again, then "Remove the action".
+    $keyDef = { ([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).keys.$keyId }
+    $two = (Tap-In "key:$keyId " 'edit:banner' 2000) -and (Wait-Until { Get-Node 'edit:label' } 5000) -and (Tap-In 'edit:more-steps' 'editor' 600) -and
+           (Tap-In 'edit:add-wait' 'editor' 600) -and (Tap-In 'edit:save' 'editor' 500) -and
+           (Wait-Until { $d = & $keyDef; if (@($d.actions).Count -eq 2 -and @($d.actions)[1].do -eq 'wait') { $d } } 6000)
+    Save-Screenshot '13-phone-steps.png'
+    # A miss leaves the key window open: close it so the next checks still run.
+    $closeEditor = { if (Get-Node 'editor') { [void](Tap-In 'edit:cancel' 'editor' 600) } }
+    & $closeEditor
+    $one = $two -and (Tap-In "key:$keyId " 'edit:banner' 2000) -and (Wait-Until { Get-Node 'edit:label' } 5000) -and
+           (Tap-In 'step-remove:1' 'editor' 600) -and (Tap-In 'edit:save' 'editor' 500) -and
+           (Wait-Until { $d = & $keyDef; if (@($d.actions).Count -eq 1 -and $d.state) { $d } } 6000)
+    & $closeEditor
+    Add-Result 'phone: add a wait step to a key, then take it away (an ordinary key again)' ([bool]$one)
+    $none = (Tap-In "key:$keyId " 'edit:banner' 2000) -and (Wait-Until { Get-Node 'edit:label' } 5000) -and (Tap-In 'edit:clear-action' 'editor' 600) -and
+            (Tap-In 'edit:save' 'editor' 500) -and (Wait-Until { $d = & $keyDef; if ($d -and -not $d.actions -and -not $d.state) { $d } } 6000)
+    & $closeEditor
+    Add-Result 'phone: "Remove the action" leaves a name-only key' ([bool]$none)
+
+    # M13: tabs and pages from the phone: add a tab, give it a second page, delete the page and the tab.
+    $profilesOf = { @(([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).profiles) }
+    $newTab = $null
+    if ((Tap-Node 'edit:tabs') -and (Wait-Until { Get-Node 'tabs' } 4000) -and (Tap-In 'tabs:add' 'tabs' 800) -and (Tap-Node 'tabs:name')) {
+        Invoke-Adb shell input text 'E2E%stab' | Out-Null; Start-Sleep -Milliseconds 400
+        Invoke-Adb shell input keyevent 66 | Out-Null  # the keyboard's Done saves (it covers the Save button in landscape)
+        $newTab = Wait-Until { & $profilesOf | Where-Object { $_.name -eq 'E2E tab' } | Select-Object -First 1 } 6000
+    }
+    $pageMade = $newTab -and (Tap-In "tabs:tab:$($newTab.id)" 'tabs' 800) -and (Tap-In "tabs:page-add:$($newTab.id)" 'tabs' 800) -and (Tap-Node 'tabs:save') -and
+                (Wait-Until { & $profilesOf | Where-Object { $_.id -eq $newTab.id -and @($_.pages).Count -eq 2 } } 6000)
+    Save-Screenshot '13-phone-tabs.png'
+    $pageGone = $pageMade -and (Tap-In "tabs:page:$($newTab.id)/p2:delete" 'tabs' 500) -and (Tap-In "tabs:page:$($newTab.id)/p2:delete" 'tabs' 500) -and
+                (Wait-Until { & $profilesOf | Where-Object { $_.id -eq $newTab.id -and @($_.pages).Count -eq 1 } } 6000)
+    $tabGone = $newTab -and (Tap-In "tabs:tab:$($newTab.id):delete" 'tabs' 500) -and (Tap-In "tabs:tab:$($newTab.id):delete" 'tabs' 500) -and
+               (Wait-Until { -not (& $profilesOf | Where-Object { $_.id -eq $newTab.id }) } 6000)
+    [void](Tap-Node 'tabs:close')
+    Add-Result 'phone: Tabs -> add a tab and a page, delete them again' ([bool]($newTab -and $pageMade -and $pageGone -and $tabGone)) $newTab.id
+
+    $deleted = (Tap-In "key:$keyId " 'edit:banner' 2000) -and (Tap-In 'edit:delete' 'editor' 600) -and (Tap-In 'edit:delete' 'editor' 1500) -and
+               (Wait-Until { -not (Get-KeyNode $keyId) } 8000)
+    Add-Result 'delete removes it again' ([bool]$deleted)
+    $done = Get-Node 'edit:done'; if ($done) { Invoke-Adb shell input tap $done.X $done.Y | Out-Null; Start-Sleep -Milliseconds 800 }
+}
+$restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutCopy)
+Add-Result 'layout file is back as it was' $restored
+if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
+
+}
+
+if (Want 'm8') {
+# ---------- M8: PC editor in a hidden browser: add a key, swap it, undo twice ----------
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+$editUrl = (Invoke-RestMethod "$test/editor").url
+$browser = $null
+try {
+    $browser = Start-Browser $editUrl (Join-Path $out 'browser-profile')
+    $wait = 'for (let i = 0; i < 60; i++) { if (COND) return true; await new Promise(r => setTimeout(r, 200)); } return false;'
+    $shown = Invoke-Js $browser ($wait -replace 'COND', "document.querySelectorAll('#grid-view .key').length > 0")
+    Add-Result 'PC editor page opens and shows the keys' ([bool]$shown)
+    # Same as on the phone: the first tab may be full of the person's own keys; go to one with an empty square.
+    Invoke-Js $browser @"
+if (!document.querySelector('#grid-view .cell.empty'))
+  for (const b of [...document.querySelectorAll('#profiles button:not(.add)')]) {
+    b.click(); await new Promise(r => setTimeout(r, 500));
+    if (document.querySelector('#grid-view .cell.empty')) break;
+  }
+return true;
+"@ | Out-Null
+    $formOk = Invoke-Js $browser ("document.querySelector('#grid-view .cell.empty').click();" +
+        ($wait -replace 'COND', "!document.getElementById('panel').hidden && document.querySelectorAll('#f-action option').length > 5"))
+    Invoke-Js $browser @"
+document.getElementById('f-label').value = 'PC test';
+document.querySelector('#f-icons button').click();
+const a = document.getElementById('f-action'); a.value = 'media.next'; a.dispatchEvent(new Event('change'));
+return true;
+"@ | Out-Null
+    $plain = Invoke-Js $browser "return document.getElementById('on-color-field').offsetParent === null;"
+    Add-Result 'PC form: actions come from the PC; "colour when on" only for on/off actions' ([bool]($formOk -and $plain))
+    Save-BrowserShot $browser (Join-Path $out '8-pc-editor.png')
+    $since = (Invoke-RestMethod "$test/health").lastEvent
+    Invoke-Js $browser ("document.getElementById('save').click();" + ($wait -replace 'COND', "document.getElementById('panel').hidden")) | Out-Null
+    $ev = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'editor' -and $_.data.deviceId -eq 'pc' -and $_.data.op -eq 'add' -and $_.data.ok } } 5000
+    $pcKey = if ($ev) { $ev.data.keyId }
+    if ($pcKey) {
+        # Show the tab the key went to on the phone (a tab tap only switches the view).
+        $prof = ([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).profiles |
+            Where-Object { ($_.pages | ForEach-Object { $_.keys }) -contains $pcKey } | Select-Object -First 1
+        $tab = if ($prof) { Get-Node "profile:$($prof.id)" }
+        if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null; Start-Sleep -Milliseconds 600 }
+    }
+    $onPhone =$pcKey -and (Wait-Until { Get-KeyNode $pcKey } 8000)
+    Add-Result 'key saved on the PC shows up on the phone' ([bool]$onPhone) $pcKey
+    if ($pcKey) {
+        $first = Invoke-Js $browser @"
+const src = document.querySelector('[data-key="$pcKey"]'), dst = document.querySelector('#grid-view .key[data-key]');
+const dt = new DataTransfer();
+src.dispatchEvent(new DragEvent('dragstart', { dataTransfer: dt, bubbles: true }));
+dst.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+dst.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+return dst.dataset.key;
+"@
+        $swapped = Invoke-Js $browser ($wait -replace 'COND', "document.querySelector('#grid-view .key[data-key]').dataset.key === '$pcKey'")
+        Add-Result 'drag and drop on the PC swaps two keys' ([bool]$swapped) "with $first"
+        Save-BrowserShot $browser (Join-Path $out '8-pc-editor-moved.png')
+        Invoke-Js $browser ("document.getElementById('undo').click();" + ($wait -replace 'COND', "document.querySelector('#grid-view .key[data-key]').dataset.key === '$first'")) | Out-Null
+        Invoke-Js $browser ("document.activeElement?.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'з', code: 'KeyZ', ctrlKey: true, bubbles: true }));" + ($wait -replace 'COND', "!document.querySelector('[data-key=`"$pcKey`"]')")) | Out-Null
+        $gone = Wait-Until { -not (Get-KeyNode $pcKey) } 8000
+        Add-Result 'undo on the PC (button, then Ctrl+Z on a Bulgarian layout) takes both changes back (phone too)' ([bool]$gone)
+    }
+    $note = Invoke-Js $browser ("document.querySelector('[data-key=`"mic`"]').click();" +
+        ($wait -replace 'COND', "document.getElementById('form-note').offsetParent !== null && document.getElementById('action-field').offsetParent === null"))
+    Add-Result 'PC form on a ready-made key: name/icon/colours only, with a note' ([bool]$note)
+
+    # M13: the steps of a multi-step key (the shipped "Start work"): remove the first, add a wait, save; then undo.
+    Invoke-Js $browser ("document.getElementById('cancel').click();" + @"
+for (const b of [...document.querySelectorAll('#profiles button:not(.add)')]) {
+  if (document.querySelector('[data-key="start_work"]')) break;
+  b.click(); await new Promise(r => setTimeout(r, 500));
+}
+return true;
+"@) | Out-Null
+    $listed = Invoke-Js $browser ("document.querySelector('[data-key=`"start_work`"]').click();" +
+        ($wait -replace 'COND', "!document.getElementById('steps-field').hidden && document.querySelectorAll('#f-steps li').length >= 2"))
+    $before = if ($listed) { Invoke-Js $browser "return document.querySelectorAll('#f-steps li').length;" }
+    Invoke-Js $browser @"
+document.querySelector('#f-steps li button.danger').click();
+const add = document.getElementById('f-add-step'); add.value = 'wait'; add.dispatchEvent(new Event('change'));
+const s = document.getElementById('f-wait-seconds'); s.value = '2.5'; s.dispatchEvent(new Event('input'));
+return true;
+"@ | Out-Null
+    Save-BrowserShot $browser (Join-Path $out '13-pc-steps.png')
+    Invoke-Js $browser ("document.getElementById('save').click();" + ($wait -replace 'COND', "document.getElementById('panel').hidden")) | Out-Null
+    $def = Wait-Until { $k = ([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).keys.start_work; if (-not $k.template -and $k.actions) { $k } } 5000
+    $okSteps = $def -and @($def.actions).Count -eq $before -and @($def.actions)[-1].do -eq 'wait' -and @($def.actions)[-1].ms -eq 2500
+    Add-Result 'PC form edits the steps of a multi-step key (remove one, add a 2.5 s wait)' ([bool]$okSteps) "$before steps"
+    Invoke-Js $browser ("document.getElementById('undo').click();" + ($wait -replace 'COND', "true")) | Out-Null
+    $back = Wait-Until { ([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).keys.start_work.template } 5000
+
+    # M13: "Nothing" on a one-action key makes it a label-only key; undo brings the action back.
+    Invoke-Js $browser ("document.querySelector('#grid-view .key[data-key=`"lock`"], #grid-view .key[data-key=`"next`"]')?.click();" +
+        ($wait -replace 'COND', "!document.getElementById('panel').hidden && document.getElementById('f-action').value !== ''")) | Out-Null
+    $cleared = $null
+    $clearId = Invoke-Js $browser "return S.form?.keyId || '';"
+    if ($clearId) {
+        Invoke-Js $browser ("const a = document.getElementById('f-action'); a.value = ''; a.dispatchEvent(new Event('change')); document.getElementById('save').click();" +
+            ($wait -replace 'COND', "document.getElementById('panel').hidden")) | Out-Null
+        $cleared = Wait-Until { $k = ([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).keys.$clearId; if ($k -and -not $k.template -and -not $k.actions -and $k.label) { $k } } 5000
+        Invoke-Js $browser ("document.getElementById('undo').click();" + ($wait -replace 'COND', "true")) | Out-Null
+        [void](Wait-Until { ([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).keys.$clearId.template } 5000)
+    }
+    Add-Result '"Nothing" on the PC makes a label-only key (undo brings it back)' ([bool]($cleared -and $back)) $clearId
+} catch {
+    Add-Result 'PC editor check ran' $false $_.Exception.Message
+} finally {
+    if ($browser) { Stop-Browser $browser }
+}
+$restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutCopy)
+Add-Result 'layout file is back as it was (PC editor)' $restored
+if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
+
+}
+
+if (Want 'm9') {
+# ---------- M9: new tab, page, folder from the PC editor; move a key into the folder; delete the tab ----------
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+$browser = $null
+try {
+    $browser = Start-Browser (Invoke-RestMethod "$test/editor").url (Join-Path $out 'browser-profile')
+    $wait = 'for (let i = 0; i < 60; i++) { if (COND) return true; await new Promise(r => setTimeout(r, 200)); } return false;'
+    # Helpers inside the page: right-click an element, click a menu entry, answer the name window.
+    Invoke-Js $browser @"
+window.confirm = () => true;
+window.t = {
+  rclick: (node) => node.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 300, clientY: 200 })),
+  menu: (text) => { const b = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(text)); if (!b) throw new Error('no menu entry ' + text); b.click(); },
+  ask: (name) => { document.getElementById('ask-name').value = name; document.getElementById('ask-ok').click(); },
+  tab: (name) => [...document.querySelectorAll('#profiles button')].find(x => x.textContent.includes(name)),
+};
+for (let i = 0; i < 50 && !document.querySelector('#grid-view .key'); i++) await new Promise(r => setTimeout(r, 200));
+return true;
+"@ | Out-Null
+    $tabs0 = Invoke-Js $browser "return document.querySelectorAll('#profiles button').length;"
+    Invoke-Js $browser "document.querySelector('#profiles button.add').click(); await new Promise(r => setTimeout(r, 300)); t.ask('E2E tab'); return true;" | Out-Null
+    $made = Invoke-Js $browser ($wait -replace 'COND', "t.tab('E2E tab') && document.querySelector('#profiles button.on').textContent.includes('E2E tab')")
+    for ($i = 0; $i -lt $tabs0; $i++) {
+        Invoke-Js $browser "t.rclick(t.tab('E2E tab')); t.menu('Move left'); await new Promise(r => setTimeout(r, 900)); return true;" | Out-Null
+    }
+    $first = Invoke-Js $browser ($wait -replace 'COND', "document.querySelector('#profiles button').textContent.includes('E2E tab')")
+    $state = Invoke-RestMethod ("http://127.0.0.1:{0}/edit/api/state" -f ([Uri](Invoke-RestMethod "$test/editor").url).Port) -Headers @{ 'X-Kopche-Editor' = ([Uri](Invoke-RestMethod "$test/editor").url).Fragment.TrimStart('#') }
+    $tabId = ($state.layout.profiles | Where-Object { $_.name -eq 'E2E tab' }).id
+    # The phone may have its 3 tabs chosen by hand (earlier check): the new tab is then offered in Settings, not shown on top.
+    Open-Settings | Out-Null
+    $onPhone = $tabId -and [bool](Find-Node "tab:$tabId")
+    Add-Result 'new tab made on the PC (moved to the front) reaches the phone' ([bool]($made -and $first -and $onPhone)) $tabId
+
+    Invoke-Js $browser "[...document.querySelectorAll('#pages button')].find(b => b.classList.contains('add')).click(); await new Promise(r => setTimeout(r, 300)); t.ask(''); return true;" | Out-Null
+    $page2 = Invoke-Js $browser ($wait -replace 'COND', "document.querySelectorAll('#pages button:not(.add)').length === 2")
+    Invoke-Js $browser "[...document.querySelectorAll('#where button')].pop().click(); await new Promise(r => setTimeout(r, 300)); t.ask('E2E folder'); return true;" | Out-Null
+    $folder = Invoke-Js $browser ($wait -replace 'COND', "[...document.querySelectorAll('#grid-view .key')].some(k => k.textContent.includes('E2E folder'))")
+    Add-Result 'new page and new folder on the PC' ([bool]($page2 -and $folder))
+
+    Invoke-Js $browser ("document.querySelector('#grid-view .cell.empty').click();" + ($wait -replace 'COND', "!document.getElementById('panel').hidden && document.querySelectorAll('#f-action option').length > 5") +
+        "") | Out-Null
+    Invoke-Js $browser ("document.getElementById('f-label').value = 'E2E key'; document.getElementById('save').click();" + ($wait -replace 'COND', "[...document.querySelectorAll('#grid-view .key')].some(k => k.textContent.includes('E2E key'))")) | Out-Null
+    Invoke-Js $browser @"
+const k = [...document.querySelectorAll('#grid-view .key')].find(k => k.textContent.includes('E2E key'));
+t.rclick(k); t.menu('Move to'); await new Promise(r => setTimeout(r, 100)); t.menu('E2E folder');
+return true;
+"@ | Out-Null
+    $inFolder = Invoke-Js $browser (($wait -replace 'COND', "![...document.querySelectorAll('#grid-view .key')].some(k => k.textContent.includes('E2E key'))") +
+        "")
+    $opened = Invoke-Js $browser ("[...document.querySelectorAll('#grid-view .key')].find(k => k.textContent.includes('E2E folder')).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));" +
+        ($wait -replace 'COND', "[...document.querySelectorAll('#grid-view .key')].some(k => k.textContent.includes('E2E key'))"))
+    Add-Result 'right-click -> Move to... puts a key into the folder' ([bool]($inFolder -and $opened))
+    Save-BrowserShot $browser (Join-Path $out '9-pc-editor-folder.png')
+
+    # M13: Ctrl+C on the folder key (its name box has the cursor), Ctrl+V on the page: a second folder with its own copy of the key.
+    $pasted = Invoke-Js $browser (@"
+document.querySelector('#grid-view .key.back').click();
+for (let i = 0; i < 30 && ![...document.querySelectorAll('#grid-view .key')].some(k => k.textContent.includes('E2E folder')); i++) await new Promise(r => setTimeout(r, 200));
+[...document.querySelectorAll('#grid-view .key')].find(k => k.textContent.includes('E2E folder')).click();
+await new Promise(r => setTimeout(r, 500));
+const dt = new DataTransfer();
+document.activeElement.dispatchEvent(new ClipboardEvent('copy', { clipboardData: dt, bubbles: true, cancelable: true }));
+if (!dt.getData('text/plain').startsWith('kopche-key:')) return false;
+document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+"@ + ($wait -replace 'COND', "[...document.querySelectorAll('#grid-view .key')].filter(k => k.textContent.includes('E2E folder')).length === 2"))
+    $copyInside = $pasted -and (Invoke-Js $browser ("[...document.querySelectorAll('#grid-view .key')].filter(k => k.textContent.includes('E2E folder'))[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));" +
+        ($wait -replace 'COND', "[...document.querySelectorAll('#grid-view .key')].some(k => k.textContent.includes('E2E key'))")))
+    Add-Result 'Ctrl+C / Ctrl+V on the PC copies a folder with the key inside' ([bool]$copyInside)
+
+    Invoke-Js $browser "t.rclick(t.tab('E2E tab')); t.menu('Delete tab'); return true;" | Out-Null
+    $gone = Invoke-Js $browser ($wait -replace 'COND', "!t.tab('E2E tab')")
+    $phoneGone = (Wait-Until { -not (Get-Node "tab:$tabId") } 8000) -and -not (Find-Node "tab:$tabId")
+    Close-Settings
+    Add-Result 'deleting the tab on the PC removes it from the phone' ([bool]($gone -and $phoneGone))
+} catch {
+    Add-Result 'M9 PC editor check ran' $false $_.Exception.Message
+} finally {
+    if ($browser) { Stop-Browser $browser }
+}
+$restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutCopy)
+Add-Result 'layout file is back as it was (tabs/pages/folders)' $restored
+if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
+
+}
+
+if (Want 'm11') {
+# ---------- M11: live tiles made in the PC editor (clock, this phone's battery); album art ----------
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+$browser = $null
+try {
+    $browser = Start-Browser (Invoke-RestMethod "$test/editor").url (Join-Path $out 'browser-profile')
+    $wait = 'for (let i = 0; i < 60; i++) { if (COND) return true; await new Promise(r => setTimeout(r, 200)); } return false;'
+    Invoke-Js $browser @"
+for (let i = 0; i < 50 && !document.querySelector('#grid-view .key'); i++) await new Promise(r => setTimeout(r, 200));
+if (!document.querySelector('#grid-view .cell.empty'))
+  for (const b of [...document.querySelectorAll('#profiles button:not(.add)')]) {
+    b.click(); await new Promise(r => setTimeout(r, 500));
+    if (document.querySelector('#grid-view .cell.empty')) break;
+  }
+return true;
+"@ | Out-Null
+    $phone = Get-Devices | Sort-Object lastSeen | Select-Object -Last 1
+    # Adds a tile in the first empty square; returns its key id (from the editor event).
+    $addTile = {
+        param([string]$label, [string]$action, [string]$fill)
+        $since = (Invoke-RestMethod "$test/health").lastEvent
+        Invoke-Js $browser ("document.querySelector('#grid-view .cell.empty').click();" +
+            "for (let i = 0; i < 60 && !(!document.getElementById('panel').hidden && document.querySelectorAll('#f-action option').length > 5); i++) await new Promise(r => setTimeout(r, 200));" + @"
+document.getElementById('f-label').value = '$label';
+const a = document.getElementById('f-action'); a.value = '$action'; a.dispatchEvent(new Event('change'));
+await new Promise(r => setTimeout(r, 300));
+$fill
+document.getElementById('save').click();
+"@ + ($wait -replace 'COND', "document.getElementById('panel').hidden")) | Out-Null
+        $ev = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'editor' -and $_.data.op -eq 'add' -and $_.data.ok } } 5000
+        $id = if ($ev) { @($ev)[0].data.keyId }
+        if ($id) {
+            # The editor may have put it on another tab than the phone shows (the first tab can be full): show that tab
+            # on the phone. A tab tap only switches the view.
+            $prof = ([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).profiles |
+                Where-Object { ($_.pages | ForEach-Object { $_.keys }) -contains $id } | Select-Object -First 1
+            $tab = if ($prof) { Get-Node "profile:$($prof.id)" }
+            if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null; Start-Sleep -Milliseconds 600 }
+        }
+        $id
+    }
+    $undo = { Invoke-Js $browser "document.getElementById('undo').click(); await new Promise(r => setTimeout(r, 800)); return true;" | Out-Null }
+
+    $clock = & $addTile 'E2E clock' 'tile.clock' ''
+    $node = $clock -and (Wait-Until { Get-KeyNode $clock | Where-Object { $_.desc -match ' value:\d\d:\d\d' } } 8000)
+    Add-Result 'clock tile made on the PC shows the time on the phone' ([bool]$node) $(if ($node) { ($node | Select-Object -First 1).desc })
+    Save-Screenshot '11-clock-tile.png'
+    & $undo
+
+    $fill = @"
+for (let i = 0; i < 25 && !document.querySelector('#opts-phone option'); i++) await new Promise(r => setTimeout(r, 200));
+const p = document.querySelector('#f-params input[list=opts-phone]'); p.value = '$($phone.name)'; p.dispatchEvent(new Event('input'));
+"@
+    $bat = & $addTile 'E2E battery' 'tile.battery' $fill
+    $level = [int](((Invoke-Adb shell dumpsys battery) -join "`n") -replace '(?s).*?\blevel: (\d+).*', '$1')
+    $node = $bat -and (Wait-Until { Get-KeyNode $bat | Where-Object { $_.desc -match " value:$level%" } } 8000)
+    Add-Result "battery tile shows this phone's battery ($level%)" ([bool]$node) $(if ($node) { ($node | Select-Object -First 1).desc })
+    Invoke-Adb shell dumpsys battery unplug | Out-Null
+    Invoke-Adb shell dumpsys battery set level 9 | Out-Null
+    $low = $bat -and (Wait-Until { Get-KeyNode $bat | Where-Object { $_.desc -match ' value:9%' -and $_.desc -match 'look:on' } } 8000)
+    Save-Screenshot '11-battery-low.png'
+    Invoke-Adb shell dumpsys battery reset | Out-Null
+    Add-Result 'battery tile turns red at 9% when not charging' ([bool]$low)
+    & $undo
+
+    # Album art: only when something with a cover is playing on the PC and the Play/Pause key is on screen.
+    $art = (Invoke-RestMethod "$test/read?key=media.art").value
+    $pp = Get-KeyNode 'playpause'
+    if ($art -and $pp) {
+        # The track can change between the two reads: re-read both until they agree.
+        $same = Wait-Until { $a = (Invoke-RestMethod "$test/read?key=media.art").value; $k = Get-KeyNode 'playpause'; $a -and $k -and $k.desc -match " image:$($a.Substring(0, 8))" } 6000
+        Add-Result 'Play/Pause key shows the album art' ([bool]$same) (Get-KeyNode 'playpause').desc
+    }
+} catch {
+    Add-Result 'M11 tile check ran' $false $_.Exception.Message
+} finally {
+    if ($browser) { Stop-Browser $browser }
+    Invoke-Adb shell dumpsys battery reset | Out-Null
+}
+$restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutCopy)
+Add-Result 'layout file is back as it was (tiles)' $restored
+if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
+
+}
+
+if (Want 'm12') {
+# ---------- M12: OBS scenes on the phone (Settings -> OBS scenes): add a slot, see it, delete it ----------
+$slotsFile = Join-Path $env:APPDATA 'Kopche\obs-slots.json'
+$slotsCopy = if (Test-Path $slotsFile) { [IO.File]::ReadAllText($slotsFile) } else { $null }
+try {
+    $null = Open-Settings
+    Add-Result 'Settings shows "OBS scenes"' (Tap-Node 'settings:obs')
+    Add-Result 'OBS scenes screen opens with the slots' ([bool](Wait-Until { (Get-Node 'obs-scenes') -and (Get-Node 'slot:starting=') } 6000))
+    Save-Screenshot 'm12-obs-scenes.png'
+    $null = Tap-In 'obs:add' 'obs-scenes' 700   # "Add slot" sits under the slots: scroll to it
+    $name = Wait-Until { Get-Node 'slot-name' } 4000
+    Invoke-Adb shell input tap $name.X $name.Y | Out-Null
+    Invoke-Adb shell input text 'E2E%sslot' | Out-Null
+    Start-Sleep -Milliseconds 400
+    $ok = Get-Node 'slot-name:ok'
+    Invoke-Adb shell input tap $ok.X $ok.Y | Out-Null
+    $saved = Wait-Until { (Test-Path $slotsFile) -and ([IO.File]::ReadAllText($slotsFile) -match '"E2E slot"') } 6000
+    Add-Result 'a slot added on the phone is saved on the PC' ([bool]$saved)
+    $id = if ($saved) { (Get-Content $slotsFile -Raw -Encoding UTF8 | ConvertFrom-Json).slots | Where-Object { $_.name -eq 'E2E slot' } | ForEach-Object { $_.id } | Select-Object -First 1 }
+    if ($id) {
+        # The list scrolls (a phone in landscape shows 2 slots): Tap-In swipes it until the button shows. 2nd tap confirms.
+        $null = Tap-In "slot:$($id):delete" 'obs-scenes' 700
+        $null = Tap-In "slot:$($id):delete" 'obs-scenes' 700
+        Add-Result 'the slot is deleted from the phone' ([bool](Wait-Until { -not ([IO.File]::ReadAllText($slotsFile) -match '"E2E slot"') } 6000))
+    }
+} catch {
+    Add-Result 'M12 OBS scenes check ran' $false $_.Exception.Message
+} finally {
+    if (Get-Node 'obs-scenes') { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 500 }
+    # Whatever happened on the phone: a test slot left over is deleted through the PC editor.
+    if ((Test-Path $slotsFile) -and ([IO.File]::ReadAllText($slotsFile) -match 'E2E slot')) {
+        $u = (Invoke-RestMethod "$test/editor").url; $base = $u.Substring(0, $u.IndexOf('/edit#')); $secret = $u.Substring($u.IndexOf('#') + 1)
+        foreach ($s in ((Get-Content $slotsFile -Raw -Encoding UTF8 | ConvertFrom-Json).slots | Where-Object { $_.name -eq 'E2E slot' })) {
+            $body = @{ type = 'editor'; v = 1; id = 'e2e-clean'; op = 'section-change'; source = 'obs.scenes'; change = @{ action = 'delete'; slot = $s.id } } | ConvertTo-Json -Compress
+            Invoke-RestMethod "$base/edit/api/editor?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $secret } -ContentType 'application/json' -Body $body | Out-Null
+        }
+    }
+}
+Add-Result 'no E2E slot left behind' (-not (Test-Path $slotsFile) -or -not ([IO.File]::ReadAllText($slotsFile) -match 'E2E slot'))
+
+# ---------- M12b: scene keys you own (tick / untick a scene on the phone) ----------
+$layoutBefore = [IO.File]::ReadAllText($layoutFile)
+try {
+    $sec = Invoke-RestMethod "$test/read?key=obs.connected"
+    $scenesNow = if ($sec.value -eq $true) { (Get-Content (Join-Path $env:APPDATA 'Kopche\obs-scenes.json') -Raw -Encoding UTF8 | ConvertFrom-Json) } else { @() }
+    $stream = ((Get-Content $layoutFile -Raw -Encoding UTF8 | ConvertFrom-Json).profiles | Where-Object { $_.pages[0].keys -match '^obs-scene-' } | Select-Object -First 1)
+    $sceneKey = if ($stream) { @($stream.pages[0].keys | Where-Object { $_ -match '^obs-scene-' })[-1] } else { $null }
+    $scene = if ($sceneKey) { (Get-Content $layoutFile -Raw -Encoding UTF8 | ConvertFrom-Json).keys.$sceneKey.label } else { $null }
+    if (-not $scene -or $scenesNow.Count -eq 0) { Add-Result 'M12b scene ticks (needs OBS open and a scene key)' $true 'skipped' }
+    else {
+        $firstTab = ((Get-Content $layoutFile -Raw -Encoding UTF8 | ConvertFrom-Json).profiles[0].id)
+        $tab = Get-Node "profile:$($stream.id)"; Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null; Start-Sleep -Milliseconds 800
+        $null = Open-Settings
+        $null = Tap-Node 'settings:obs'
+        $null = Wait-Until { Get-Node 'obs-scenes' } 5000
+        $null = Wait-Until { Get-Node 'obs:add' } 6000   # the list has loaded
+        $ticked = Tap-In "scene-key:$scene=true" 'obs-scenes' 900   # tap = untick
+        Save-Screenshot 'm12b-scene-ticks.png'
+        Add-Result 'a scene with a key shows ticked' $ticked ("looked for scene-key:$scene=true; seen: " + ((Get-UiNodes | Where-Object { $_.'content-desc' -like 'scene-key:*' } | ForEach-Object { $_.'content-desc' }) -join ', '))
+        Add-Result 'untick removes the scene key from the layout' ([bool](Wait-Until { -not ([IO.File]::ReadAllText($layoutFile).Contains("`"$sceneKey`"")) } 6000))
+        Add-Result 'tick puts it back (same key)' (Tap-In "scene-key:$scene=false" 'obs-scenes' 900)
+        Add-Result 'the key is on the open tab again' ([bool](Wait-Until { (Get-KeyNode $sceneKey) -or ([IO.File]::ReadAllText($layoutFile).Contains("`"$sceneKey`"")) } 6000))
+    }
+} catch {
+    Add-Result 'M12b scene tick check ran' $false $_.Exception.Message
+} finally {
+    if (Get-Node 'obs-scenes') { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 500 }
+    [IO.File]::WriteAllText($layoutFile, $layoutBefore)   # the key goes back to its old square
+    if ($firstTab) { Start-Sleep -Milliseconds 1500; $t = Get-Node "profile:$firstTab"; if ($t) { Invoke-Adb shell input tap $t.X $t.Y | Out-Null } }   # leave the phone on the first tab
+}
+Start-Sleep -Milliseconds 1500
+Add-Result 'layout file is back as it was (scene ticks)' ([IO.File]::ReadAllText($layoutFile) -eq $layoutBefore)
+
+}
+
+if (Want 'network') {
+# ---------- Wi-Fi fallback ----------
+Invoke-RestMethod "$test/quit" -Method Post | Out-Null
+Stop-Agent
+Invoke-Adb reverse --remove-all | Out-Null
+Invoke-Adb logcat -c
+[void](Start-Agent @('--no-adb'))
+# Cold start of the app too, so this also proves "app opened while the PC is only reachable over Wi-Fi".
+Invoke-Adb shell am force-stop dev.kopche.deck | Out-Null
+Invoke-Adb shell am start -n dev.kopche.deck/.MainActivity | Out-Null
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$wifi = Wait-Connected 'wifi' 20000
+Add-Result 'without USB the deck finds the PC over Wi-Fi' ([bool]$wifi) ("{0:N1} s" -f $sw.Elapsed.TotalSeconds)
+$nsd = Wait-Until { (Get-Logcat) -match 'NSD found=' } 8000
+Add-Result 'phone sees the PC via mDNS' ([bool]$nsd)
+Save-Screenshot '3-wifi.png'
+
+# ---------- USB comes back -> switch ----------
+Invoke-Adb logcat -c
+Invoke-Adb reverse "tcp:$Port" "tcp:$Port" | Out-Null
+$sw.Restart()
+$usb = Wait-Connected 'usb' 20000
+Add-Result 'deck switches back to USB when available' ([bool]$usb) ("{0:N1} s" -f $sw.Elapsed.TotalSeconds)
+
+# ---------- Quit -> grey, back -> reconnect ----------
+Invoke-Adb logcat -c
+# Measured on the phone's own clock (adb polling itself is too slow to time sub-second events).
+$t0 = [double]((Invoke-Adb shell 'date +%s.%N') -join '').Trim()
+Invoke-RestMethod "$test/quit" -Method Post | Out-Null
+$line = Wait-Until { ((Invoke-Adb logcat -d -v epoch -s Kopche:I) -match 'CONN state=disconnected') | Select-Object -First 1 } 8000 100
+$sec = if ($line -and $line.Trim() -match '^(\d+\.\d+)') { [double]$Matches[1] - $t0 } else { 99 }
+Add-Result 'keys grey right after Quit (< 2 s)' ($sec -lt 2) ("{0:N2} s" -f $sec)
+$off = Wait-Until { $n = Get-KeyNode 'mic'; if ($n.Desc -like '*look:offline*') { $n } } 5000
+Add-Result 'key shows "offline" on screen' ([bool]$off)
+Save-Screenshot '4-offline.png'
+Stop-Agent
+Invoke-Adb logcat -c
+[void](Start-Agent)
+Add-Result 'deck reconnects when the agent is back' ([bool](Wait-Connected 'usb' 15000))
+
+# ---------- revoke -> pairing screen ----------
+$dev = @(Get-Devices) | Select-Object -Last 1
+Invoke-Adb logcat -c
+Invoke-RestMethod "$test/revoke?deviceId=$($dev.deviceId)" -Method Post | Out-Null
+$unpaired = Wait-Until { (Get-Logcat) -match 'PAIR state=unpaired reason=revoked' } 5000
+Add-Result 'revoked phone goes back to pairing' ([bool]$unpaired)
+$msg = Wait-Until { Get-Node 'pair:error:revoked' } 5000
+Add-Result 'phone explains it was removed' ([bool]$msg)
+Save-Screenshot '5-revoked.png'
+
+}
+
+# ---------- leave the phone paired and connected ----------
+if (Want 'network') {   # the network part ended unpaired (revoke)
+    Invoke-Adb logcat -c
+    Open-PairingLink
+    Add-Result 'pairs again' ([bool](Wait-Connected 'usb' 10000))
+} else {
+    # Ask the PC (a long single-part run can push the phone's "connected" log line out of logcat).
+    $still = Wait-Until { @(Invoke-RestMethod "$test/sessions") | Where-Object { $_.transport -eq 'usb' } } 10000
+    Add-Result 'phone still paired and connected' ([bool]$still)
+}
+Save-Screenshot '6-final.png'
+
+& $micTool -Mute $micOriginal | Out-Null
+
+# ---------- summary ----------
+Write-Host ''
+$results | Format-Table -AutoSize
+$failed = @($results | Where-Object Result -eq 'FAIL').Count
+Write-Host "Screenshots: $out"
+if ($failed) { Write-Host "$failed check(s) failed" -ForegroundColor Red; exit 1 }
+Write-Host 'ALL PASSED' -ForegroundColor Green

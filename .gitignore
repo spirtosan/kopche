@@ -1,0 +1,36 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/
+.idea/
+*.swp
+
+# Local-only stuff (never commit)
+.env
+*.local.json
+tools/.devices.local.json
+artifacts/
+*.keystore
+*.jks
+local.properties
+.claude/settings.local.json
+
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+publish/
+
+# Android / Gradle
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# Node (tools)
+node_modules/

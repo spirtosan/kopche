@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schemas.kopche.dev/v1/config/recipe-file.schema.json",
+  "recipes": {
+    "go-live": {
+      "description": { "en": "Go live on the starting scene (settings.json obs.roles.starting), mic on; then switch scenes yourself with the scene keys. Tap again: ending scene (if chosen), stop. A role nobody chose is skipped.", "bg": "Пуска стрийма на началната сцена, микрофонът включен; после сменяш сцените сам. Второ натискане: финална сцена (ако е избрана), спиране.", "ru": "Запускает трансляцию на начальной сцене с включённым микрофоном; дальше сцены переключаете сами. Второе нажатие: финальная сцена (если выбрана), остановка." },
+      "label": { "en": "Go live", "bg": "На живо", "ru": "В эфир" },
+      "icon": "sensors",
+      "state": "obs.streaming",
+      "dynamic": { "value": "obs.stream.time" },
+      "looks": { "on": { "color": "red", "label": { "en": "LIVE", "bg": "НА ЖИВО", "ru": "В ЭФИРЕ" } } },
+      "on": [
+        { "do": "obs.scene", "role": "starting", "name": { "en": "Starting scene", "bg": "Начална сцена", "ru": "Начальная сцена" } },
+        { "do": "obs.stream", "action": "start", "name": { "en": "Start stream", "bg": "Пускане", "ru": "Запуск" } },
+        { "do": "audio.mute", "device": "mic", "value": false, "name": { "en": "Mic on", "bg": "Микрофон", "ru": "Микрофон" } }
+      ],
+      "off": [
+        { "do": "obs.scene", "role": "ending", "name": { "en": "Ending scene", "bg": "Финална сцена", "ru": "Финальная сцена" } },
+        { "do": "if", "cond": "obs.role('ending') != null", "name": { "en": "Ending…", "bg": "Край…", "ru": "Конец…" },
+          "then": [{ "do": "wait", "ms": 10000, "name": { "en": "Ending…", "bg": "Край…", "ru": "Конец…" } }] },
+        { "do": "obs.stream", "action": "stop", "name": { "en": "Stop stream", "bg": "Спиране", "ru": "Остановка" } }
+      ]
+    },
+    "brb": {
+      "description": { "en": "Be right back: switches to the BRB scene (settings.json obs.roles.brb) and mutes the mic; tap again to go back.", "bg": "Връщам се: BRB сцена и заглушен микрофон; второ натискане връща.", "ru": "Скоро вернусь: сцена BRB и выключенный микрофон; второе нажатие возвращает назад." },
+      "label": "BRB",
+      "icon": "coffee",
+      "state": "obs.role('brb') != null && obs.scene == obs.role('brb')",
+      "looks": { "on": { "color": "amber" } },
+      "on": [
+        { "do": "remember", "name": "prev", "value": "obs.scene" },
+        { "do": "obs.scene", "role": "brb", "required": true, "name": { "en": "BRB scene", "bg": "BRB сцена", "ru": "Сцена BRB" } },
+        { "do": "audio.mute", "device": "mic", "value": true, "name": { "en": "Mic off", "bg": "Без микрофон", "ru": "Без микрофона" } }
+      ],
+      "off": [
+        { "do": "if", "cond": "$prev != null && $prev != obs.role('brb')",
+          "then": [{ "do": "obs.scene", "scene": "$prev" }], "else": [{ "do": "obs.scene", "role": "main" }],
+          "name": { "en": "Back to the scene", "bg": "Обратно", "ru": "Вернулся" } },
+        { "do": "audio.mute", "device": "mic", "value": false, "name": { "en": "Mic on", "bg": "Микрофон", "ru": "Микрофон" } }
+      ]
+    },
+    "record-toggle": {
+      "label": { "en": "Record", "bg": "Запис", "ru": "Запись" },
+      "icon": "radio_button_checked",
+      "state": "obs.recording",
+      "dynamic": { "value": "obs.record.time" },
+      "looks": { "on": { "color": "red", "label": { "en": "REC", "bg": "ЗАПИС", "ru": "ЗАПИСЬ" } } },
+      "on":  [{ "do": "obs.record", "action": "start" }],
+      "off": [{ "do": "obs.record", "action": "stop" }]
+    },
+    "replay-save": {
+      "label": { "en": "Save clip", "bg": "Запази клип", "ru": "Сохранить клип" },
+      "icon": "replay",
+      "actions": [{ "do": "obs.replay.save" }]
+    },
+    "obs-scene": {
+      "description": { "en": "Switch OBS to a scene (param: scene). Amber while that scene is live. For one key per OBS scene use { \"generate\": \"obs.scenes\" } in a page.", "bg": "Превключва сцена в OBS. Жълт, докато сцената е активна. За бутон за всяка сцена: { \"generate\": \"obs.scenes\" }.", "ru": "Переключает сцену в OBS. Жёлтая, пока сцена активна. Для кнопки на каждую сцену: { \"generate\": \"obs.scenes\" }." },
+      "label": "$scene",
+      "icon": "videocam",
+      "state": "obs.scene == '$scene'",
+      "looks": { "on": { "color": "amber" } },
+      "actions": [{ "do": "obs.scene", "scene": "$scene" }]
+    }
+  }
+}

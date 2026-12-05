@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/message.schema.json",
+  "title": "Any Kopche protocol v1 message",
+  "description": "Dispatch on type. Unknown types are allowed by the protocol (ignored by receivers) but tests treat them as errors.",
+  "type": "object",
+  "required": ["type", "v"],
+  "oneOf": [
+    { "$ref": "hello.schema.json" },
+    { "$ref": "auth.schema.json" },
+    { "$ref": "auth-ok.schema.json" },
+    { "$ref": "auth-error.schema.json" },
+    { "$ref": "pair-request.schema.json" },
+    { "$ref": "pair-ok.schema.json" },
+    { "$ref": "layout.schema.json" },
+    { "$ref": "navigate.schema.json" },
+    { "$ref": "state-snapshot.schema.json" },
+    { "$ref": "state-update.schema.json" },
+    { "$ref": "resync.schema.json" },
+    { "$ref": "press.schema.json" },
+    { "$ref": "action-status.schema.json" },
+    { "$ref": "ping.schema.json" },
+    { "$ref": "pong.schema.json" },
+    { "$ref": "device-settings.schema.json" },
+    { "$ref": "device-status.schema.json" },
+    { "$ref": "editor.schema.json" },
+    { "$ref": "editor-result.schema.json" },
+    { "$ref": "error.schema.json" }
+  ]
+}

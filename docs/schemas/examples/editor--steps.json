@@ -1,0 +1,1 @@
+{"type":"editor","v":1,"id":"pc-40","op":"update","keyId":"start_work","key":{"steps":[{"do":"app.launch","path":"%LOCALAPPDATA%/Microsoft/WindowsApps/ms-teams.exe","window":"minimized","name":"Teams"},{"do":"wait","ms":1500},{"do":"url.open","url":"https://calendar.google.com","name":"Calendar"}]}}

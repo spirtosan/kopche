@@ -1,0 +1,237 @@
+package dev.kopche.deck.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
+import dev.kopche.deck.R
+import dev.kopche.deck.protocol.Grid
+import dev.kopche.deck.protocol.LayoutKey
+import dev.kopche.deck.state.Conn
+import dev.kopche.deck.state.DeckState
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun DeckScreen(
+    state: DeckState,
+    onPress: (LayoutKey, Boolean, android.view.View?) -> Unit,
+    onSelectProfile: (String) -> Unit,
+    onSelectPage: (Int) -> Unit,
+    onOpenSettings: () -> Unit,
+    edit: EditCallbacks? = null,
+) {
+    val view = LocalView.current
+    Column(Modifier.fillMaxSize().background(KColors.Background).systemBarsPadding()) {
+        TopBar(state, onSelectProfile, onOpenSettings)
+        if (edit != null) EditBanner(edit.moving != null, edit.onAdd, edit.onCancelMove, edit.onDone, edit.copied, edit.onPaste, edit.onCancelCopy, edit.onTabs)
+
+        val layout = state.layout
+        val profile = state.profile
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            when {
+                layout == null || profile == null -> Text(stringResource(R.string.waiting_layout), color = KColors.Muted)
+                state.location?.folderId != null -> KeyGrid(state.visibleKeys, layout.grid, state, view, onPress, edit)
+                else -> {
+                    val pager = rememberPagerState(initialPage = state.location?.pageIndex ?: 0) { profile.pages.size }
+                    LaunchedEffect(state.location?.pageIndex, profile.id) {
+                        val target = state.location?.pageIndex ?: 0
+                        if (pager.currentPage != target && target < profile.pages.size) pager.scrollToPage(target)
+                    }
+                    LaunchedEffect(pager, profile.id) {
+                        snapshotFlow { pager.currentPage }.collect { onSelectPage(it) }
+                    }
+                    HorizontalPager(pager, Modifier.fillMaxSize(), key = { profile.pages[it].id }) { index ->
+                        KeyGrid(profile.pages[index].keys, layout.grid, state, view, onPress, edit)
+                    }
+                }
+            }
+            ErrorToast(state, Modifier.align(Alignment.BottomCenter))
+        }
+
+        val pages = state.profile?.pages?.size ?: 0
+        if (pages > 1 && state.location?.folderId == null) PageDots(pages, state.location?.pageIndex ?: 0)
+    }
+}
+
+@Composable
+private fun KeyGrid(
+    keys: List<LayoutKey>,
+    grid: Grid,
+    state: DeckState,
+    view: android.view.View,
+    onPress: (LayoutKey, Boolean, android.view.View?) -> Unit,
+    edit: EditCallbacks? = null,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
+        val cell = min(maxWidth / grid.cols, maxHeight / grid.rows)
+        Box(Modifier.size(cell * grid.cols, cell * grid.rows)) {
+            if (edit != null) {
+                // Empty cells: add a key here (or drop the key being moved).
+                val used = keys.map { it.pos.col to it.pos.row }.toSet()
+                for (row in 0 until grid.rows) for (col in 0 until grid.cols) if ((col to row) !in used) {
+                    Box(Modifier.offset(cell * col, cell * row).size(cell)) {
+                        AddCell(col, row) { if (edit.moving != null) edit.onMoveTo(null) else edit.onAdd() }
+                    }
+                }
+            }
+            for (k in keys) {
+                Box(Modifier.offset(cell * k.pos.col, cell * k.pos.row).size(cell).then(
+                    if (edit?.moving == k.id) Modifier.border(3.dp, KColors.Amber, RoundedCornerShape(20.dp)) else Modifier,
+                )) {
+                    KeyView(
+                        key = k,
+                        state = state.keys[k.id],
+                        pending = state.pending[k.id],
+                        error = state.errors[k.id],
+                        live = state.live || k.isBack == true || k.folder != null,
+                        size = cell,
+                        onTap = {
+                            when {
+                                edit == null || k.isBack == true -> onPress(k, false, view)
+                                edit.moving != null -> edit.onMoveTo(k.id)
+                                else -> edit.onEdit(k)
+                            }
+                        },
+                        onLong = { if (edit == null) onPress(k, true, view) else if (k.isBack != true) edit.onStartMove(k) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopBar(state: DeckState, onSelectProfile: (String) -> Unit, onOpenSettings: () -> Unit) {
+    val c = state.connection
+    val (dot, text) = when (c.state) {
+        Conn.CONNECTED -> KColors.Green to stringResource(R.string.status_connected, c.agentName ?: c.host)
+        Conn.CONNECTING -> KColors.Amber to stringResource(R.string.status_connecting, c.host)
+        Conn.REJECTED -> KColors.Red to stringResource(R.string.status_rejected, c.rejectReason ?: "")
+        else -> KColors.Red to stringResource(R.string.status_disconnected)
+    }
+    Row(
+        Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val all = state.layout?.profiles.orEmpty()
+        // Tabs chosen for this screen (else the first 3); a hidden profile opened by a recipe shows as an extra tab.
+        val profiles = (state.layout?.profilesShown?.mapNotNull { id -> all.find { it.id == id } } ?: all.take(3))
+            .let { tabs -> state.profile?.takeIf { it !in tabs }?.let { tabs + it } ?: tabs }
+        if (profiles.size > 1 && state.live) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                profiles.forEach { p ->
+                    val selected = p.id == state.profile?.id
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) KColors.Surface else Color.Transparent)
+                            .pointerInput(p.id) { detectTapGestures(onTap = { onSelectProfile(p.id) }) }
+                            .semantics { contentDescription = "profile:${p.id}" }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            p.icon?.let { Text(it, fontFamily = Symbols, fontSize = 18.sp, color = if (selected) KColors.Amber else KColors.Muted) }
+                            Spacer(Modifier.width(6.dp))
+                            Text(p.name, color = if (selected) KColors.Content else KColors.Muted, fontSize = 14.sp)
+                        }
+                    }
+                }
+            }
+        } else if (c.state == Conn.CONNECTED) {
+            Text(text, color = KColors.Muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+        } else {
+            Spacer(Modifier.weight(1f)) // the banner below shows the status text
+        }
+        val transport = if (c.transport == "usb") stringResource(R.string.transport_usb) else stringResource(R.string.transport_wifi)
+        if (c.state == Conn.CONNECTED) Text(transport, color = KColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp))
+        // Settings gear with the connection dot as its hole (green / amber / red). Long-press opens settings (a stray
+        // tap never leaves the deck). One button only: a second dot nearby was easy to mistake for it.
+        Box(
+            Modifier
+                .size(40.dp)
+                .semantics { contentDescription = "status:${c.state.name.lowercase()}" }
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenSettings() }) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("settings", fontFamily = Symbols, fontSize = 30.sp, color = KColors.Muted)
+            Box(Modifier.size(9.dp).clip(CircleShape).background(dot))
+        }
+    }
+    if (c.state != Conn.CONNECTED || state.layout == null) {
+        Text(
+            text, color = KColors.Content, fontSize = 13.sp,
+            modifier = Modifier.fillMaxWidth().background(KColors.GreySurface).padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun PageDots(count: Int, current: Int) {
+    Row(Modifier.fillMaxWidth().height(24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { i ->
+            Box(Modifier.padding(4.dp).size(if (i == current) 8.dp else 6.dp).clip(CircleShape)
+                .background(if (i == current) KColors.Content else KColors.Muted))
+        }
+    }
+}
+
+@Composable
+private fun ErrorToast(state: DeckState, modifier: Modifier) {
+    val err = state.errors.values.maxByOrNull { it.until } ?: return
+    val text = err.error.step?.let { stringResource(R.string.error_step, it, err.error.message) } ?: err.error.message
+    Text(
+        text, color = Color.White, fontSize = 14.sp,
+        modifier = modifier.padding(16.dp).clip(RoundedCornerShape(12.dp)).background(KColors.Red).padding(horizontal = 16.dp, vertical = 10.dp),
+    )
+}
+
+/** Edit mode hooks (M7). [moving] = the key being moved; the next tapped cell is where it goes. */
+class EditCallbacks(
+    val moving: String?,
+    val onEdit: (LayoutKey) -> Unit,
+    val onAdd: () -> Unit,
+    val onStartMove: (LayoutKey) -> Unit,
+    val onMoveTo: (String?) -> Unit,
+    val onCancelMove: () -> Unit,
+    val onDone: () -> Unit,
+    /** M13: the name of the copied key (null = nothing copied); Paste puts a copy on the page on screen. */
+    val copied: String? = null,
+    val onPaste: () -> Unit = {},
+    val onCancelCopy: () -> Unit = {},
+    /** M13: open "Tabs and pages". */
+    val onTabs: () -> Unit = {},
+)

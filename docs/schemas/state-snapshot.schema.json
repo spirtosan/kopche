@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/state-snapshot.schema.json",
+  "title": "state-snapshot",
+  "description": "A->D. Full state; replaces everything the deck knew.",
+  "type": "object",
+  "required": ["type", "v", "seq", "keys", "vars"],
+  "properties": {
+    "type": { "const": "state-snapshot" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "keys": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/keyState" } },
+    "vars": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/varValue" } },
+    "agent": {
+      "type": "object",
+      "properties": {
+        "dryRun": { "type": "boolean" },
+        "obs": { "enum": ["connected", "not-running", "disabled", "auth-failed"] },
+        "profileAuto": { "type": "boolean" },
+        "profileAutoBack": { "type": "boolean" }
+      }
+    }
+  }
+}

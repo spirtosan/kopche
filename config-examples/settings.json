@@ -1,0 +1,16 @@
+{
+  "$schema": "https://schemas.kopche.dev/v1/config/settings.schema.json",
+  "port": 48200,
+  "language": "auto",
+  "dryRun": false,
+  "testEndpoint": false,
+  "editor": { "enabled": true, "port": 0 },
+  "startAtLogin": true,
+  "autoAdbReverse": true,
+  "heartbeat": { "intervalMs": 3000, "timeoutMs": 2000 },
+  "plugins": { "enabled": { "keys.send": false, "text.type": false, "run": false } },
+  "obs": {
+    "enabled": true, "host": "127.0.0.1", "port": 4455, "password": null,
+    "roles": { "starting": "Starting soon", "main": "Main", "brb": "BRB", "ending": "Ending" }
+  }
+}

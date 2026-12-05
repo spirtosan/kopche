@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schemas.kopche.dev/v1/config/recipe-file.schema.json",
+  "recipes": {
+    "media-playpause": {
+      "label": { "en": "Play/Pause", "bg": "Пусни/Пауза", "ru": "Пуск/Пауза" },
+      "icon": "play_pause",
+      "state": "media.playing",
+      "looks": { "on": { "color": "green", "icon": "pause" } },
+      "dynamic": { "label": "media.title", "image": "media.art" },
+      "actions": [{ "do": "media.playpause" }]
+    },
+    "media-next": { "label": { "en": "Next", "bg": "Следваща", "ru": "Далее" }, "icon": "skip_next", "actions": [{ "do": "media.next" }] },
+    "media-previous": { "label": { "en": "Previous", "bg": "Предишна", "ru": "Назад" }, "icon": "skip_previous", "actions": [{ "do": "media.previous" }] }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/pong.schema.json",
+  "title": "pong",
+  "description": "A->D. Heartbeat reply. If stateSeq differs from the deck, a state-snapshot follows.",
+  "type": "object",
+  "required": ["type", "v", "id", "ts", "serverTime", "stateSeq"],
+  "properties": {
+    "type": { "const": "pong" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "id": { "$ref": "common.schema.json#/$defs/msgId" },
+    "ts": { "$ref": "common.schema.json#/$defs/epochMs", "description": "Echo of ping.ts, for RTT" },
+    "serverTime": { "$ref": "common.schema.json#/$defs/epochMs" },
+    "stateSeq": { "type": "integer", "minimum": 0 }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "kopche-schema-check",
+  "private": true,
+  "description": "Validates docs/schemas, examples, invalid fixtures and config-examples",
+  "scripts": { "check": "node validate.js ../.." },
+  "dependencies": { "ajv": "8.17.1" }
+}

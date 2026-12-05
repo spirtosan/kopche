@@ -1,0 +1,1 @@
+{"type":"editor","v":1,"id":"e-7","op":"add","profileId":"work","pageId":"p1","key":{"label":"Teams mic","icon":"mic","onColor":"red","action":{"do":"audio.mute","device":"mic","value":"toggle"}}}

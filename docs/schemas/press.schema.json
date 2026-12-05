@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/press.schema.json",
+  "title": "press",
+  "description": "D->A. A key was pressed.",
+  "type": "object",
+  "required": ["type", "v", "id", "keyId", "profileId", "pageId", "kind", "ts"],
+  "properties": {
+    "type": { "const": "press" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "id": { "$ref": "common.schema.json#/$defs/msgId" },
+    "keyId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "profileId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "pageId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "folderId": { "$ref": "common.schema.json#/$defs/entityId" },
+    "kind": { "enum": ["tap", "long"] },
+    "ts": { "$ref": "common.schema.json#/$defs/epochMs" }
+  }
+}

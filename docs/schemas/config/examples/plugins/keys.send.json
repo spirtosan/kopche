@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schemas.kopche.dev/v1/config/plugin-manifest.schema.json",
+  "id": "keys.send",
+  "version": "1.0.0",
+  "name": { "en": "Send hotkey", "bg": "Изпрати клавишна комбинация" },
+  "description": { "en": "Sends a key combination to the focused window. Games may ignore it; anti-cheat may flag it.", "bg": "Изпраща клавиши към активния прозорец. Игрите може да го игнорират; анти-чийт може да го засече." },
+  "icon": "keyboard",
+  "category": "input",
+  "safety": "focused-window",
+  "enabledByDefault": false,
+  "milestone": "M5",
+  "params": {
+    "type": "object",
+    "required": ["keys"],
+    "properties": {
+      "keys": { "type": "string", "title": { "en": "Keys", "bg": "Клавиши" }, "format": "hotkey", "examples": ["ctrl+shift+m"] },
+      "holdMs": { "type": "integer", "title": { "en": "Hold (ms)", "bg": "Задръж (ms)" }, "minimum": 0, "maximum": 5000, "default": 30 }
+    }
+  },
+  "errors": ["input.blocked"]
+}

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Kopche.Core</RootNamespace>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Kestrel + WebSockets. Cross-platform, so Core stays usable for a future Linux agent. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kopche.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PC editor page (M8) + the deck's icon font and icon names, served from the agent. -->
+    <EmbeddedResource Include="EditorPage\*.*" LogicalName="EditorPage/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\..\android\app\src\main\res\font\material_symbols_outlined.ttf" LogicalName="EditorPage/symbols.ttf" Link="EditorPage\symbols.ttf" />
+    <EmbeddedResource Include="..\..\..\android\app\src\main\assets\symbols.txt" LogicalName="EditorPage/symbols.txt" Link="EditorPage\symbols.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Makaretu.Dns.Multicast.New" Version="0.38.0" />
+  </ItemGroup>
+
+</Project>

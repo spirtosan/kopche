@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/layout.schema.json",
+  "title": "layout",
+  "description": "A->D. Full render-ready layout for this device.",
+  "type": "object",
+  "required": ["type", "v", "rev", "grid", "orientation", "profiles", "active"],
+  "properties": {
+    "type": { "const": "layout" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "rev": { "type": "integer", "minimum": 0 },
+    "grid": { "$ref": "common.schema.json#/$defs/grid" },
+    "orientation": { "$ref": "common.schema.json#/$defs/orientation" },
+    "profiles": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/profile" }, "minItems": 1 },
+    "profilesShown": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/entityId" }, "maxItems": 3, "description": "Profile ids shown as tabs on this deck; absent = the first 3. Hidden profiles stay reachable by navigation." },
+    "backPos": { "$ref": "common.schema.json#/$defs/pos", "description": "Fixed position of the back key on folder pages" },
+    "active": {
+      "type": "object",
+      "required": ["profileId", "pageId"],
+      "properties": {
+        "profileId": { "$ref": "common.schema.json#/$defs/entityId" },
+        "pageId": { "$ref": "common.schema.json#/$defs/entityId" }
+      }
+    }
+  }
+}

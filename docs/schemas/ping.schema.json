@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/ping.schema.json",
+  "title": "ping",
+  "description": "D->A. Heartbeat every heartbeat.intervalMs.",
+  "type": "object",
+  "required": ["type", "v", "id", "ts", "stateSeq"],
+  "properties": {
+    "type": { "const": "ping" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "id": { "$ref": "common.schema.json#/$defs/msgId" },
+    "ts": { "$ref": "common.schema.json#/$defs/epochMs" },
+    "stateSeq": { "type": "integer", "minimum": -1 }
+  }
+}

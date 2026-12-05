@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/config/audio-groups.schema.json",
+  "title": "Kopche audio app groups (%APPDATA%/Kopche/audio-groups.json)",
+  "type": "object",
+  "required": ["groups"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "groups": {
+      "type": "object",
+      "propertyNames": { "$ref": "config-common.schema.json#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["apps"],
+        "properties": {
+          "name": { "$ref": "config-common.schema.json#/$defs/localized" },
+          "apps": {
+            "description": "Process names, matched case-insensitively (e.g. Teams.exe)",
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[^\\\\/:*?\"<>|]+$" }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

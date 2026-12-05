@@ -1,0 +1,1 @@
+{"type":"state-snapshot","v":1,"seq":41,"keys":{"mic":{"look":"off"},"work_mode":{"look":"off"},"teams":{"look":"on","badge":null}},"vars":{"obs.scene":"Main"},"agent":{"dryRun":false,"obs":"not-running","profileAuto":true,"profileAutoBack":false}}

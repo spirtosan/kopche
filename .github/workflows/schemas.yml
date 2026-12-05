@@ -1,0 +1,22 @@
+name: schemas
+
+on:
+  push:
+    paths: ['docs/schemas/**', 'config-examples/**', 'tools/schema-check/**', '.github/workflows/schemas.yml']
+  pull_request:
+    paths: ['docs/schemas/**', 'config-examples/**', 'tools/schema-check/**', '.github/workflows/schemas.yml']
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/schema-check/package-lock.json
+      - run: npm ci
+        working-directory: tools/schema-check
+      - run: npm run check
+        working-directory: tools/schema-check

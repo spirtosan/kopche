@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/auth-ok.schema.json",
+  "title": "auth-ok",
+  "description": "A->D. Authentication accepted.",
+  "type": "object",
+  "required": ["type", "v", "deviceName", "sessionId", "heartbeat"],
+  "properties": {
+    "type": { "const": "auth-ok" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "deviceName": { "type": "string", "maxLength": 64 },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "heartbeat": {
+      "type": "object",
+      "required": ["intervalMs", "timeoutMs"],
+      "properties": {
+        "intervalMs": { "type": "integer", "minimum": 500, "maximum": 60000 },
+        "timeoutMs": { "type": "integer", "minimum": 500, "maximum": 60000 }
+      }
+    },
+    "dryRun": { "type": "boolean" }
+  }
+}

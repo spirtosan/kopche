@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kopche.Agent/Kopche.Agent.csproj" />
+    <Project Path="src/Kopche.Core/Kopche.Core.csproj" />
+    <Project Path="src/Kopche.Platform.Windows/Kopche.Platform.Windows.csproj" />
+    <Project Path="src/Kopche.Plugins.Builtin/Kopche.Plugins.Builtin.csproj" />
+    <Project Path="src/Kopche.Plugins.Obs/Kopche.Plugins.Obs.csproj" />
+    <Project Path="src/Kopche.Sensors/Kopche.Sensors.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kopche.Core.Tests/Kopche.Core.Tests.csproj" />
+  </Folder>
+</Solution>

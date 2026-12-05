@@ -1,0 +1,149 @@
+{
+  "$comment": "Manifests of the OBS actions (docs/plugins.md §1, §3 OBS).",
+  "manifests": [
+    {
+      "id": "obs.golive", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "sensors", "milestone": "M12",
+      "replacesTemplate": "go-live",
+      "name": { "en": "OBS: go live", "bg": "OBS: на живо", "ru": "OBS: в эфир" },
+      "description": { "en": "Tap: start the stream (on the scene you pick, mic on). Tap again: show the ending scene for a few seconds, then stop. A long press cancels the countdown. Scenes: Edit keys → OBS scenes.", "bg": "Натискане: пуска стрийма (на избраната сцена, с микрофон). Още веднъж: финалната сцена за няколко секунди, после спира. Задържане отменя отброяването. Сцени: Редактиране → OBS сцени.", "ru": "Нажатие: запускает трансляцию (на выбранной сцене, с микрофоном). Ещё раз: финальная сцена на несколько секунд, затем остановка. Удержание отменяет отсчёт. Сцены: Редактирование → OBS сцены." },
+      "params": { "type": "object", "properties": {
+        "start": { "type": "string", "title": { "en": "Start on", "bg": "Започни на", "ru": "Начать на" }, "optionsFrom": "obs.slots.stay", "default": "starting" },
+        "mic": { "type": "boolean", "title": { "en": "Turn the mic on", "bg": "Включи микрофона", "ru": "Включить микрофон" }, "default": true },
+        "end": { "type": "string", "title": { "en": "Before stopping, show", "bg": "Преди спиране покажи", "ru": "Перед остановкой показать" }, "optionsFrom": "obs.slots.stop", "default": "ending" },
+        "seconds": { "type": "integer", "title": { "en": "For seconds", "bg": "За секунди", "ru": "Секунд" }, "minimum": 0, "maximum": 600, "default": 10 } } },
+      "state": [ { "key": "obs.streaming", "type": "boolean" } ],
+      "suggestedState": "obs.streaming",
+      "suggestedDynamic": { "value": "obs.stream.time" },
+      "suggestedOnColor": "red",
+      "errors": ["obs.not-running", "obs.role-not-set"]
+    },
+    {
+      "id": "obs.brb", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "coffee", "milestone": "M12",
+      "replacesTemplate": "brb",
+      "name": { "en": "OBS: be right back", "bg": "OBS: връщам се", "ru": "OBS: скоро вернусь" },
+      "description": { "en": "Tap: switch to your BRB scene and mute the mic. Tap again: back to where you were (or a scene you pick), mic on. Scenes: Edit keys → OBS scenes.", "bg": "Натискане: BRB сцена и заглушен микрофон. Още веднъж: обратно където беше (или избрана сцена), микрофонът включен. Сцени: Редактиране → OBS сцени.", "ru": "Нажатие: сцена BRB и выключенный микрофон. Ещё раз: обратно, где были (или выбранная сцена), микрофон включён. Сцены: Редактирование → OBS сцены." },
+      "params": { "type": "object", "properties": {
+        "slot": { "type": "string", "title": { "en": "Scene", "bg": "Сцена", "ru": "Сцена" }, "optionsFrom": "obs.slots", "default": "brb" },
+        "mute": { "type": "boolean", "title": { "en": "Mute the mic meanwhile", "bg": "Заглуши микрофона междувременно", "ru": "Выключить микрофон на это время" }, "default": true },
+        "back": { "type": "string", "title": { "en": "Then go back to", "bg": "После се върни на", "ru": "Затем вернуться на" }, "optionsFrom": "obs.slots.back", "default": "back" } } },
+      "state": [ { "key": "obs.slot.live", "arg": "slot", "type": "boolean" } ],
+      "suggestedState": "obs.slot.live('$slot')",
+      "suggestedOnColor": "amber",
+      "errors": ["obs.not-running", "obs.role-not-set"]
+    },
+    {
+      "id": "obs.slot", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "live_tv", "milestone": "M12",
+      "name": { "en": "OBS: show a scene slot", "bg": "OBS: покажи слот", "ru": "OBS: показать слот" },
+      "description": { "en": "Switch to the scene chosen for a slot (Edit keys → OBS scenes). Amber while it is live. Change the scene there and every key follows.", "bg": "Превключва на сцената, избрана за слота (Редактиране → OBS сцени). Жълт, докато е активна. Смениш ли сцената там, всички бутони я следват.", "ru": "Переключает на сцену, выбранную для слота (Редактирование → OBS сцены). Жёлтая, пока активна. Смените сцену там, и все кнопки последуют." },
+      "params": { "type": "object", "required": ["slot"], "properties": {
+        "slot": { "type": "string", "title": { "en": "Slot", "bg": "Слот", "ru": "Слот" }, "optionsFrom": "obs.slots" } } },
+      "state": [ { "key": "obs.slot.live", "arg": "slot", "type": "boolean" } ],
+      "suggestedState": "obs.slot.live('$slot')",
+      "suggestedOnColor": "amber",
+      "errors": ["obs.not-running", "obs.role-not-set"]
+    },
+    {
+      "id": "obs.scene", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "videocam", "milestone": "M4",
+      "name": { "en": "OBS: show a scene", "bg": "OBS: покажи сцена", "ru": "OBS: показать сцену" },
+      "params": { "type": "object", "required": ["scene"], "properties": {
+        "scene": { "type": "string", "title": { "en": "Scene", "bg": "Сцена", "ru": "Сцена" }, "optionsFrom": "obs.scenes" } } },
+      "state": [ { "key": "obs.scene", "type": "string" } ],
+      "suggestedState": "obs.scene.live('$scene')",
+      "suggestedDynamic": { "badge": "obs.scene.warning('$scene')" },
+      "suggestedOnColor": "amber",
+      "errors": ["obs.not-running", "obs.scene-not-found"]
+    },
+    {
+      "id": "obs.stream", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "sensors", "milestone": "M4",
+      "name": { "en": "OBS: stream", "bg": "OBS: излъчване", "ru": "OBS: трансляция" },
+      "params": { "type": "object", "properties": {
+        "action": { "title": { "en": "Do", "bg": "Действие", "ru": "Действие" }, "enum": ["toggle", "start", "stop"], "default": "toggle" } } },
+      "state": [ { "key": "obs.streaming", "type": "boolean" } ],
+      "suggestedState": "obs.streaming",
+      "suggestedDynamic": { "value": "obs.stream.time" },
+      "errors": ["obs.not-running"]
+    },
+    {
+      "id": "obs.record", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "radio_button_checked", "milestone": "M4",
+      "name": { "en": "OBS: record", "bg": "OBS: запис", "ru": "OBS: запись" },
+      "params": { "type": "object", "properties": {
+        "action": { "title": { "en": "Do", "bg": "Действие", "ru": "Действие" }, "enum": ["toggle", "start", "stop", "pause", "resume"], "default": "toggle" } } },
+      "state": [ { "key": "obs.recording", "type": "boolean" } ],
+      "suggestedState": "obs.recording",
+      "suggestedDynamic": { "value": "obs.record.time" },
+      "errors": ["obs.not-running"]
+    },
+    {
+      "id": "obs.replay.save", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "replay", "milestone": "M4",
+      "name": { "en": "OBS: save replay", "bg": "OBS: запази повторение", "ru": "OBS: сохранить повтор" },
+      "params": { "type": "object", "properties": {} },
+      "errors": ["obs.not-running", "obs.not-configured"]
+    },
+    {
+      "id": "obs.virtualcam", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "video_camera_front", "milestone": "M4",
+      "name": { "en": "OBS: virtual camera", "bg": "OBS: виртуална камера", "ru": "OBS: виртуальная камера" },
+      "params": { "type": "object", "properties": {
+        "action": { "title": { "en": "Do", "bg": "Действие", "ru": "Действие" }, "enum": ["toggle", "start", "stop"], "default": "toggle" } } },
+      "state": [ { "key": "obs.virtualcam", "type": "boolean" } ],
+      "suggestedState": "obs.virtualcam",
+      "errors": ["obs.not-running"]
+    },
+    {
+      "id": "obs.source.mute", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "mic_off", "milestone": "M4",
+      "name": { "en": "OBS: mute a source", "bg": "OBS: заглуши източник", "ru": "OBS: выключить звук источника" },
+      "params": { "type": "object", "required": ["source"], "properties": {
+        "source": { "type": "string", "title": { "en": "Source", "bg": "Източник", "ru": "Источник" }, "optionsFrom": "obs.inputs" },
+        "value": { "title": { "en": "Mute", "bg": "Заглуши", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+      "state": [ { "key": "obs.source.muted", "arg": "source", "type": "boolean" } ],
+      "suggestedState": "obs.source.muted('$source')",
+      "errors": ["obs.not-running", "obs.not-found"]
+    },
+    {
+      "id": "obs.item.visible", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "visibility", "milestone": "M4",
+      "name": { "en": "OBS: show / hide in a scene", "bg": "OBS: покажи / скрий в сцена", "ru": "OBS: показать / скрыть в сцене" },
+      "params": { "type": "object", "required": ["scene", "item"], "properties": {
+        "scene": { "type": "string", "title": { "en": "Scene", "bg": "Сцена", "ru": "Сцена" }, "optionsFrom": "obs.scenes" },
+        "item": { "type": "string", "title": { "en": "Item", "bg": "Елемент", "ru": "Элемент" } },
+        "value": { "title": { "en": "Show", "bg": "Покажи", "ru": "Показать" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+      "state": [ { "key": "obs.item.visible", "arg": "scene/item", "type": "boolean" } ],
+      "suggestedState": "obs.item.visible('$scene/$item')",
+      "errors": ["obs.not-running", "obs.not-found"]
+    },
+    {
+      "id": "obs.filter", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "filter_alt", "milestone": "M4",
+      "name": { "en": "OBS: filter on / off", "bg": "OBS: филтър вкл. / изкл.", "ru": "OBS: фильтр вкл. / выкл." },
+      "params": { "type": "object", "required": ["source", "filter"], "properties": {
+        "source": { "type": "string", "title": { "en": "Source", "bg": "Източник", "ru": "Источник" }, "optionsFrom": "obs.inputs" },
+        "filter": { "type": "string", "title": { "en": "Filter", "bg": "Филтър", "ru": "Фильтр" } },
+        "value": { "title": { "en": "Turn on", "bg": "Включи", "ru": "Включить" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+      "state": [ { "key": "obs.filter.enabled", "arg": "source/filter", "type": "boolean" } ],
+      "suggestedState": "obs.filter.enabled('$source/$filter')",
+      "errors": ["obs.not-running", "obs.not-found"]
+    },
+    {
+      "id": "obs.text", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "title", "milestone": "M4",
+      "name": { "en": "OBS: set a text", "bg": "OBS: смени текст", "ru": "OBS: изменить текст" },
+      "params": { "type": "object", "required": ["source"], "properties": {
+        "source": { "type": "string", "title": { "en": "Text source", "bg": "Текстов източник", "ru": "Текстовый источник" }, "optionsFrom": "obs.inputs" },
+        "text": { "type": "string", "title": { "en": "Text", "bg": "Текст", "ru": "Текст" }, "format": "multiline" } } },
+      "errors": ["obs.not-running", "obs.not-found"]
+    },
+    {
+      "id": "obs.studio", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "splitscreen", "milestone": "M4",
+      "name": { "en": "OBS: studio mode", "bg": "OBS: студио режим", "ru": "OBS: режим студии" },
+      "params": { "type": "object", "properties": {
+        "value": { "title": { "en": "Turn on", "bg": "Включи", "ru": "Включить" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+      "state": [ { "key": "obs.studioMode", "type": "boolean" } ],
+      "suggestedState": "obs.studioMode",
+      "errors": ["obs.not-running"]
+    },
+    {
+      "id": "obs.transition", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "transition_fade", "milestone": "M4",
+      "name": { "en": "OBS: transition", "bg": "OBS: преход", "ru": "OBS: переход" },
+      "description": { "en": "In studio mode: send the preview live.", "bg": "В студио режим: пуска прегледа в ефир.", "ru": "В режиме студии: выводит предпросмотр в эфир." },
+      "params": { "type": "object", "properties": {
+        "transition": { "type": "string", "title": { "en": "Transition (optional)", "bg": "Преход (по избор)", "ru": "Переход (необязательно)" } } } },
+      "errors": ["obs.not-running"]
+    }
+  ]
+}

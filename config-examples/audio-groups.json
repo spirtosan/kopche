@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.kopche.dev/v1/config/audio-groups.schema.json",
+  "groups": {
+    "work": {
+      "name": { "en": "Work", "bg": "Работа", "ru": "Работа" },
+      "apps": ["Teams.exe", "ms-teams.exe", "Zoom.exe", "Outlook.exe"]
+    },
+    "games": {
+      "name": { "en": "Games", "bg": "Игри", "ru": "Игры" },
+      "apps": ["FortniteClient-Win64-Shipping.exe", "steam.exe", "EpicGamesLauncher.exe"]
+    },
+    "music": {
+      "name": { "en": "Music", "bg": "Музика", "ru": "Музыка" },
+      "apps": ["Spotify.exe"]
+    }
+  }
+}

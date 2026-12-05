@@ -1,0 +1,301 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Kopche.Core.Actions;
+using Kopche.Core.Config;
+using Kopche.Core.Devices;
+using Kopche.Core.Network;
+using Kopche.Core.Layout;
+using Kopche.Core.Protocol;
+using Kopche.Core.Platform;
+using Kopche.Core.Server;
+using Kopche.Core.State;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using System.Net;
+
+namespace Kopche.Core.Hosting;
+
+/// <summary>
+/// Builds and runs the agent's network side: the deck WebSocket server and (optionally) the
+/// localhost-only test endpoint. Used by the tray app and by integration tests.
+/// </summary>
+public sealed class AgentHost : IAsyncDisposable
+{
+    private readonly WebApplication _app;
+    private ConfigWatcher? _watcher;
+    private MdnsAdvertiser? _mdns;
+    private AdbWatcher? _adb;
+    private Timer? _safetyNet;
+
+    public DeckServer Server { get; }
+    public AgentOptions Options { get; }
+    public StateHub Hub => _app.Services.GetRequiredService<StateHub>();
+    public KeyLooks Looks => Server.Looks;
+    public IServiceProvider Services => _app.Services;
+
+    /// <summary>Actual deck port (useful when the options asked for port 0).</summary>
+    public int Port { get; private set; }
+    public int TestPort { get; private set; }
+
+    /// <summary>PC editor (M8): loopback port, 0 when off. Open <see cref="EditorUrl"/> in a browser.</summary>
+    public int EditorPort { get; private set; }
+    private readonly string _editorSecret = Editor.EditorWeb.NewSecret();
+    public string? EditorUrl => EditorPort != 0 ? $"http://127.0.0.1:{EditorPort}/edit{(Options.Language == "auto" ? "" : "?lang=" + Options.Language)}#{_editorSecret}" : null;
+
+    /// <summary>Raised by POST /test/quit; the app should run its normal Quit path.</summary>
+    public event Action? QuitRequested;
+
+    private AgentHost(WebApplication app, DeckServer server, AgentOptions options)
+    {
+        _app = app;
+        Server = server;
+        Options = options;
+    }
+
+    /// <param name="services">Composition hook: platform services (IAudioService…), state providers and action
+    /// plugins. Anything not registered falls back to <see cref="NullPlatform"/> (state "unavailable").</param>
+    public static AgentHost Create(AgentOptions options, Action<ILoggingBuilder>? logging = null, Action<IServiceCollection>? services = null)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        // The editor port is chosen now (not by Kestrel) so it is known before start; loopback only.
+        var editorPort = options.EditorWeb ? (options.EditorPort != 0 ? options.EditorPort : FreeLoopbackPort()) : 0;
+        builder.Logging.ClearProviders();
+        logging?.Invoke(builder.Logging);
+        builder.WebHost.ConfigureKestrel(k =>
+        {
+            k.Listen(IPAddress.Parse(options.BindAddress), options.Port);
+            if (options.TestEndpoint) k.Listen(IPAddress.Loopback, options.TestPort);
+            if (editorPort != 0) k.Listen(IPAddress.Loopback, editorPort);
+            k.AddServerHeader = false;
+        });
+
+        builder.Services.AddSingleton(options);
+        builder.Services.AddSingleton(sp => LayoutConfig.Load(options.ConfigDir, generators: sp.GetServices<IKeyGenerator>()));
+        builder.Services.AddSingleton(new DeviceRegistry(options.ConfigDir));
+        builder.Services.AddSingleton(new PairingService());
+        builder.Services.AddSingleton<DeckBatteries>();
+        builder.Services.AddSingleton<IStateProvider, PhoneStateProvider>();
+        builder.Services.AddSingleton<Actions.IOptionsSource, DecksOptions>();
+        services?.Invoke(builder.Services);
+        builder.Services.TryAddSingleton<IAudioService, NullPlatform.Audio>();
+        builder.Services.TryAddSingleton<IMediaService, NullPlatform.Media>();
+        builder.Services.TryAddSingleton<IProcessService, NullPlatform.Processes>();
+        builder.Services.TryAddSingleton<ISystemService, NullPlatform.SystemActions>();
+        builder.Services.TryAddSingleton<IInputService, NullPlatform.Input>();
+        builder.Services.TryAddSingleton<IForegroundWatcher, NullPlatform.NoForeground>();
+        builder.Services.AddSingleton<StateStore>();
+        builder.Services.AddSingleton<EventLog>();
+        builder.Services.AddSingleton<StateHub>();
+        builder.Services.AddSingleton<VarStore>();
+        builder.Services.AddSingleton<KeyLooks>();
+        builder.Services.AddSingleton<PluginRegistry>();
+        builder.Services.AddSingleton<RecipeRunner>();
+        builder.Services.AddSingleton<Editor.EditorService>();
+        builder.Services.AddSingleton<Editor.ILayoutStore>(sp => sp.GetRequiredService<Editor.EditorService>());
+        builder.Services.AddSingleton<DeckServer>();
+        // Quit must be quick: decks are told immediately (CloseAll), nothing should hold the process for 30 s.
+        builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(2));
+
+        var app = builder.Build();
+        app.Services.GetRequiredService<KeyLooks>().UseVars(app.Services.GetRequiredService<VarStore>());
+        var server = app.Services.GetRequiredService<DeckServer>();
+        var host = new AgentHost(app, server, options);
+        host.EditorPort = editorPort;
+
+        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
+        app.Map("/deck", async ctx =>
+        {
+            if (!IsDeckPort(ctx, host)) { ctx.Response.StatusCode = 404; return; }
+            if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
+            using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
+            var remote = $"{ctx.Connection.RemoteIpAddress}:{ctx.Connection.RemotePort}";
+            await server.RunSessionAsync(socket, remote, ctx.RequestAborted);
+        });
+
+        // Plain HTTP probe on the deck port: lets a deck check "is this my PC and is it reachable" before opening
+        // a WebSocket (used for USB-vs-Wi-Fi choice). No secrets in here.
+        app.MapGet("/info", (HttpContext ctx) => IsDeckPort(ctx, host)
+            ? Json(new JsonObject { ["agentId"] = server.AgentId, ["name"] = options.AgentName, ["version"] = DeckServer.AgentVersion, ["protocols"] = new JsonArray(ProtocolInfo.Version) })
+            : Results.NotFound());
+
+        // Custom key pictures (protocol §5.1): GET /img/<sha256> with "Authorization: Kopche <deviceId> <token>".
+        app.MapGet("/img/{hash}", (HttpContext ctx, string hash) =>
+        {
+            if (!IsDeckPort(ctx, host)) return Results.NotFound();
+            var auth = ctx.Request.Headers.Authorization.ToString().Split(' ');
+            if (auth is not ["Kopche", var id, var token] || server.Registry.Verify(id, token) != Devices.DeviceRegistry.Check.Ok) return Results.StatusCode(401);
+            var path = server.Editor?.ImagePath(hash);
+            if (path == null) return Results.NotFound();
+            ctx.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+            return Results.File(path, path.EndsWith(".png") ? "image/png" : "image/jpeg");
+        });
+
+        if (editorPort != 0) Editor.EditorWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, server, host._editorSecret);
+        if (options.TestEndpoint) MapTestEndpoints(app, host);
+        return host;
+    }
+
+    private static int FreeLoopbackPort()
+    {
+        var l = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        l.Start();
+        var port = ((IPEndPoint)l.LocalEndpoint).Port;
+        l.Stop();
+        return port;
+    }
+
+    private static bool IsDeckPort(HttpContext ctx, AgentHost host) => ctx.Connection.LocalPort == host.Port;
+    private static bool IsTestPort(HttpContext ctx, AgentHost host) => ctx.Connection.LocalPort == host.TestPort && IPAddress.IsLoopback(ctx.Connection.RemoteIpAddress!);
+
+    private static void MapTestEndpoints(WebApplication app, AgentHost host)
+    {
+        var server = host.Server;
+        var test = app.MapGroup("/test").AddEndpointFilter(async (ctx, next) =>
+            IsTestPort(ctx.HttpContext, host) ? await next(ctx) : Results.NotFound());
+
+        test.MapGet("/health", () => Json(new JsonObject
+        {
+            ["ok"] = true, ["version"] = DeckServer.AgentVersion, ["dryRun"] = host.Options.DryRun,
+            ["port"] = host.Port, ["stateSeq"] = server.State.Seq, ["lastEvent"] = server.Events.Last,
+        }));
+
+        test.MapGet("/sessions", () => Json(new JsonArray(server.Sessions.Select(s => (JsonNode)new JsonObject
+        {
+            ["sessionId"] = s.SessionId, ["deviceId"] = s.DeviceId, ["transport"] = s.Transport,
+            ["remote"] = s.Remote, ["lastPing"] = s.LastPing?.ToString("O"),
+        }).ToArray())));
+
+        test.MapGet("/events", (long? since) => Json(new JsonArray(server.Events.Since(since ?? 0).Select(e => (JsonNode)new JsonObject
+        {
+            ["n"] = e.N, ["time"] = e.Time.ToString("O"), ["ms"] = Math.Round(e.ElapsedMs, 3), ["kind"] = e.Kind, ["data"] = e.Data.DeepClone(),
+        }).ToArray())));
+
+        // Force a state value: {"key":"audio.mic.muted","value":true}; {"key":"…","clear":true}; {"clearAll":true}.
+        // The real source is ignored for that key until cleared. Key looks still go through KeyLooks (truth path).
+        test.MapPost("/state", async (HttpRequest req) =>
+        {
+            var body = await JsonNode.ParseAsync(req.Body) as JsonObject;
+            if (body?["clearAll"]?.GetValue<bool>() == true) { host.Hub.ClearOverrides(); return Json(new JsonObject { ["ok"] = true, ["seq"] = server.State.Seq }); }
+            var text = body?["key"]?.GetValue<string>();
+            if (text == null) return Results.BadRequest("need key (a state key like audio.mic.muted)");
+            StateRef r;
+            try { r = Expr.Parse(text) is var e && e.Refs().SingleOrDefault() is { Name: not null } one ? one : throw new ExprException("not a state key", 0); }
+            catch (ExprException e) { return Results.BadRequest(e.Message); }
+            if (body!["clear"]?.GetValue<bool>() == true) host.Hub.ClearOverride(r);
+            else host.Hub.SetOverride(r, ToValue(body["value"]));
+            return Json(new JsonObject { ["ok"] = true, ["seq"] = server.State.Seq });
+        });
+
+        // One state value read from the real source now, e.g. /read?key=pc.show('cpu').
+        test.MapGet("/read", (string key) =>
+        {
+            try
+            {
+                var r = Expr.Parse(key).Refs().Single();
+                return host.Hub.Check(r) is { } problem ? Results.BadRequest(problem) : Json(new JsonObject { ["key"] = key, ["value"] = FromValue(host.Hub.Read(r)) });
+            }
+            catch (Exception e) when (e is ExprException or InvalidOperationException) { return Results.BadRequest(e.Message); }
+        });
+
+        // Live values of every state key the layout uses (read from the real sources) + key looks.
+        test.MapGet("/values", () =>
+        {
+            var values = new JsonObject();
+            foreach (var r in host.Looks.UsedRefs().OrderBy(r => r.ToString()))
+                values[r.ToString()] = FromValue(host.Hub.Read(r));
+            var keys = new JsonObject();
+            foreach (var (id, st) in server.State.Snapshot().Keys) keys[id] = st.Look;
+            return Json(new JsonObject { ["values"] = values, ["keys"] = keys });
+        });
+
+        test.MapPost("/dry-run", (bool on) => { host.Options.DryRun = on; return Json(new JsonObject { ["dryRun"] = on }); });
+        // Pairing without a camera: e2e opens the returned URI on the phone with `am start -d`.
+        test.MapPost("/pairing", () => { var o = server.CreatePairingOffer(); return Json(new JsonObject { ["uri"] = o.Uri, ["expiresAt"] = o.ExpiresAt.ToString("O") }); });
+        test.MapGet("/devices", () => Json(new JsonArray(server.Registry.All.Select(d => (JsonNode)new JsonObject
+        {
+            ["deviceId"] = d.DeviceId, ["name"] = d.Name, ["model"] = d.Model, ["lastSeen"] = d.LastSeen?.ToString("O"),
+        }).ToArray())));
+        test.MapPost("/revoke", (string deviceId) => Json(new JsonObject { ["removed"] = server.Revoke(deviceId) }));
+        test.MapGet("/editor", () => Json(new JsonObject { ["url"] = host.EditorUrl }));
+        test.MapGet("/adb", () => Json(new JsonArray((host._adb?.ReversedSerials ?? []).Select(s => (JsonNode)s!).ToArray())));
+        test.MapPost("/quit", () => { _ = Task.Run(async () => { await Task.Delay(100); host.QuitRequested?.Invoke(); }); return Json(new JsonObject { ["ok"] = true }); });
+        test.MapPost("/reset", () => { server.Events.Clear(); return Json(new JsonObject { ["ok"] = true, ["lastEvent"] = server.Events.Last }); });
+    }
+
+    private static object? ToValue(JsonNode? n) => n switch
+    {
+        null => null,
+        JsonValue v when v.TryGetValue<bool>(out var b) => b,
+        JsonValue v when v.TryGetValue<double>(out var d) => d,
+        JsonValue v when v.TryGetValue<string>(out var s) => s == "unavailable" ? Unavailable.Value : s,
+        _ => n.ToJsonString(),
+    };
+
+    private static JsonNode? FromValue(object? v) => v switch
+    {
+        null => null,
+        Unavailable => JsonValue.Create("unavailable"),
+        bool b => JsonValue.Create(b),
+        double d => JsonValue.Create(d),
+        int i => JsonValue.Create(i),
+        _ => JsonValue.Create(v.ToString()),
+    };
+
+    private static IResult Json(JsonNode node) =>
+        Results.Text(node.ToJsonString(new JsonSerializerOptions { WriteIndented = false }), "application/json");
+
+    public async Task StartAsync(CancellationToken ct = default)
+    {
+        await _app.StartAsync(ct);
+        var addresses = _app.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.Server.IServer>()
+            .Features.Get<Microsoft.AspNetCore.Hosting.Server.Features.IServerAddressesFeature>()!.Addresses
+            .Select(a => new Uri(a.Replace("0.0.0.0", "localhost").Replace("[::]", "localhost"))).ToList();
+        Port = Options.Port != 0 ? Options.Port : addresses[0].Port;
+        TestPort = Options.TestEndpoint ? (Options.TestPort != 0 ? Options.TestPort : addresses.Select(a => a.Port).Last(p => p != Port && p != EditorPort)) : 0;
+
+        var log = _app.Services.GetRequiredService<ILogger<AgentHost>>();
+        if (Options.Mdns)
+        {
+            try { _mdns = new MdnsAdvertiser(Options.AgentId, Options.AgentName, Port, log); }
+            catch (Exception e) { log.LogWarning("mDNS advertising failed (decks can still connect by QR/IP): {Msg}", e.Message); }
+        }
+        if (Options.AutoAdbReverse) _adb = AdbWatcher.Start(Options.AdbPath, Port, log);
+        void Reload(string why)
+        {
+            try { Server.ReplaceLayout(LayoutConfig.Load(Options.ConfigDir, generators: _app.Services.GetServices<IKeyGenerator>())); }
+            catch (Exception e) { log.LogWarning("Layout reload ({Why}) failed, keeping the last good layout: {Msg}", why, e.Message); }
+        }
+        _watcher = new ConfigWatcher(Options.ConfigDir, () => Reload("config files changed"));
+        foreach (var g in _app.Services.GetServices<IKeyGenerator>()) g.Changed += () => Reload(g.Name + " changed");
+        // A generator may have changed between the first layout build and the subscription above.
+        if (_app.Services.GetServices<IKeyGenerator>().Any()) Reload("start");
+        // Safety net (architecture §3.4): sources are event-driven; a slow re-read catches any missed event.
+        _safetyNet = new Timer(_ => Hub.Poke(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        log.LogInformation("Kopche agent {Version} listening on {Bind}:{Port} (test endpoint: {Test}, PC editor: {Editor})",
+            DeckServer.AgentVersion, Options.BindAddress, Port, Options.TestEndpoint ? TestPort.ToString() : "off", EditorPort != 0 ? EditorPort.ToString() : "off");
+    }
+
+    public async Task StopAsync()
+    {
+        Server.CloseAll();
+        // Let the close frames go out before Kestrel tears the connections down.
+        var deadline = DateTime.UtcNow.AddMilliseconds(1500);
+        while (Server.Sessions.Count > 0 && DateTime.UtcNow < deadline) await Task.Delay(50);
+        await _app.StopAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _adb?.Dispose();
+        _mdns?.Dispose();
+        _watcher?.Dispose();
+        _safetyNet?.Dispose();
+        await _app.DisposeAsync();
+    }
+}

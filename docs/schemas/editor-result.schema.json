@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/editor-result.schema.json",
+  "title": "editor-result",
+  "description": "A->D. Answer to one editor request. data depends on the op (protocol §5.4); error when ok is false.",
+  "type": "object",
+  "required": ["type", "v", "id", "ok"],
+  "properties": {
+    "type": { "const": "editor-result" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "id": { "$ref": "common.schema.json#/$defs/msgId" },
+    "ok": { "type": "boolean" },
+    "data": {
+      "type": "object",
+      "properties": {
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } },
+        "source": { "type": "string" },
+        "options": {
+          "type": "array",
+          "items": { "type": "object", "required": ["value", "label"], "properties": { "value": { "type": "string" }, "label": { "type": "string" } }, "additionalProperties": false }
+        },
+        "keyId": { "type": ["string", "null"] },
+        "kind": { "enum": ["simple", "template", "recipe", "folder", "generated"] },
+        "label": { "type": ["string", "null"] },
+        "icon": { "type": ["string", "null"] },
+        "color": { "type": ["string", "null"] },
+        "onColor": { "type": ["string", "null"] },
+        "stateful": { "type": "boolean" },
+        "action": { "type": "object", "required": ["do"] },
+        "steps": { "type": "array", "items": { "type": "object", "required": ["do"] }, "description": "M13 op=key: the key's step list, present when a form may change it (not on/off keys, folders, OBS-made keys)" },
+        "connected": { "type": "boolean", "description": "M12 op=section obs.scenes: OBS is connected" },
+        "scenes": { "type": "array", "items": { "type": "string" }, "description": "M12 op=section obs.scenes: the OBS scenes now" },
+        "slots": { "type": "array", "description": "M12 op=section obs.scenes", "items": { "type": "object", "required": ["id", "name", "builtIn"],
+          "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "scene": { "type": ["string", "null"] }, "builtIn": { "type": "boolean" }, "found": { "type": "boolean" } } } },
+        "slot": { "type": "string", "description": "M12 section-change add: the new slot id" },
+        "needsSetup": { "type": "boolean", "description": "M12b op=section obs.scenes: OBS connected and no slot chosen yet (the editors show a dot)" },
+        "keys": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } }, "description": "M12b op=section obs.scenes: scene name → its scene keys on the deck" },
+        "missing": { "type": "array", "description": "M12b op=section obs.scenes: scene keys whose scene OBS no longer has", "items": { "type": "object", "required": ["keyId", "scene"], "properties": { "keyId": { "type": "string" }, "scene": { "type": "string" } } } },
+        "template": { "type": "string" },
+        "folder": { "type": "string" }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": { "code": { "type": "string" }, "message": { "type": "string" } },
+      "additionalProperties": false
+    }
+  },
+  "if": { "properties": { "ok": { "const": false } } },
+  "then": { "required": ["error"] },
+  "$defs": {
+    "action": {
+      "type": "object",
+      "required": ["id", "name", "category", "enabled", "params"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": ["string", "null"] },
+        "icon": { "type": ["string", "null"] },
+        "category": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "enabled": { "type": "boolean", "description": "false = turned off in settings.json (plugins.enabled)" },
+        "safety": { "enum": ["direct", "focused-window", "system"] },
+        "stateful": { "type": "boolean", "description": "the key will show live state (on/off colour)" },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "title", "kind", "required"],
+            "properties": {
+              "name": { "type": "string" },
+              "title": { "type": "string" },
+              "kind": { "enum": ["string", "integer", "number", "boolean", "choice", "array", "object"] },
+              "required": { "type": "boolean" },
+              "default": {},
+              "optionsFrom": { "type": "string" },
+              "format": { "type": "string" },
+              "min": { "type": "number" },
+              "max": { "type": "number" },
+              "hint": { "type": "string" },
+              "choices": { "type": "array", "items": { "type": "object", "required": ["value", "label"], "properties": { "value": {}, "label": { "type": "string" } } } }
+            }
+          }
+        }
+      }
+    }
+  }
+}
