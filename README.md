@@ -12,6 +12,11 @@ a physical button.
 
 Status: **M13 done** (editors on the PC and the phone, live tiles, OBS, sound and apps). Next: user guide (M14). See [docs/STATUS.md](docs/STATUS.md) and [docs/milestones.md](docs/milestones.md).
 
+## Get it
+
+Download the PC app (zip) and the phone app (APK) from [Releases](https://github.com/spirtosan/kopche/releases).
+The **[user guide](docs/guide/README.md)** (English, Български, Русский) explains everything step by step.
+
 ## Docs
 
 - [Architecture](docs/architecture.md) — components, platform interfaces, files on disk, security

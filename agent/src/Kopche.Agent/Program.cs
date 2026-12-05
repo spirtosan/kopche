@@ -3,6 +3,7 @@ using Kopche.Core.Hosting;
 using Kopche.Platform.Windows;
 using Kopche.Plugins.Builtin;
 using Kopche.Plugins.Obs;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
 
@@ -12,7 +13,7 @@ internal static class Program
 {
     /// <summary>
     /// Kopche agent (tray app).
-    /// Args: --config &lt;dir&gt;  --port &lt;n&gt;  --test (enable 127.0.0.1 test endpoint)  --dry-run  --no-tray (console-less headless run)  --no-adb (no automatic adb reverse)  --pair (open the pairing QR window at start)
+    /// Args: --config &lt;dir&gt;  --port &lt;n&gt;  --test (enable 127.0.0.1 test endpoint)  --demo (guide screenshots: fake media, no OBS, dry run)  --dry-run  --no-tray (console-less headless run)  --no-adb (no automatic adb reverse)  --pair (open the pairing QR window at start)
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -39,6 +40,13 @@ internal static class Program
         if (opts.test) options.TestEndpoint = true;
         if (opts.dryRun) options.DryRun = true;
         if (opts.noAdb) options.AutoAdbReverse = false;
+        if (opts.demo)
+        {
+            // Guide screenshots (tools/guide-shots.ps1): nothing personal on screen and nothing really runs.
+            options.DryRun = true;
+            options.AgentName = "My PC";
+            options.ObsPort = 1; // no OBS: scene keys show as "OBS is closed"
+        }
 
         Directory.CreateDirectory(options.LogsDir);
         Log.Logger = new LoggerConfiguration()
@@ -57,7 +65,11 @@ internal static class Program
             host = Task.Run(async () =>
             {
                 var h = AgentHost.Create(options, l => l.AddSerilog(dispose: false).SetMinimumLevel(LogLevel.Information),
-                    s => s.AddWindowsPlatform().AddBuiltinPlugins().AddObsPlugins());
+                    s =>
+                    {
+                        s.AddWindowsPlatform().AddBuiltinPlugins().AddObsPlugins();
+                        if (opts.demo) s.AddSingleton<Kopche.Core.Platform.IMediaService, DemoMedia>(); // last one wins
+                    });
                 await h.StartAsync();
                 return h;
             }).GetAwaiter().GetResult();
@@ -90,9 +102,9 @@ internal static class Program
         return 0;
     }
 
-    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair) ParseArgs(string[] args)
+    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair, bool demo) ParseArgs(string[] args)
     {
-        string? config = null; int? port = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false;
+        string? config = null; int? port = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false, demo = false;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -104,8 +116,9 @@ internal static class Program
                 case "--no-tray": noTray = true; break;
                 case "--no-adb": noAdb = true; break;
                 case "--pair": pair = true; break;
+                case "--demo": demo = true; break;
             }
         }
-        return (config, port, test, dry, noTray, noAdb, pair);
+        return (config, port, test, dry, noTray, noAdb, pair, demo);
     }
 }

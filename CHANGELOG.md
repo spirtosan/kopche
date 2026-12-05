@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
+- PC editor: the "Wait" step shows seconds in the page's language
 - OBS: when Kopche started while OBS was already open, the scene keys could stay missing until OBS's scenes changed
 - Saving keys no longer fails when another program (antivirus, cloud sync) reads the layout file at that moment
 - OBS: scenes picked in "OBS scenes" were lost when OBS's scene list changed (two features shared one file); slots
@@ -12,6 +13,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - PC editor: Ctrl+Z / Ctrl+S work on any keyboard layout (Ctrl+З on Bulgarian/Russian layouts did nothing)
 
 ### Added
+- M14: user guide in English, Bulgarian and Russian (docs/guide), with pictures; shipped with the PC app and opened
+  from the tray (**User guide**)
+- Releases on GitHub: the PC app as one program in a zip (no .NET install needed) and the signed phone app
+- PC app `--demo` (for the guide pictures: fake song, no OBS, nothing really runs)
 - Phone: the settings button is a gear; its hole is the connection dot (green / amber / red). Hold it to open Settings
 - GPL-3.0-or-later license and third-party notices
 - M13: edit the steps of a multi-step key in a form, on the PC and the phone: add actions or a wait, remove,

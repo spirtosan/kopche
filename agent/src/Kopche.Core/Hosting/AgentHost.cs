@@ -48,6 +48,11 @@ public sealed class AgentHost : IAsyncDisposable
     private readonly string _editorSecret = Editor.EditorWeb.NewSecret();
     public string? EditorUrl => EditorPort != 0 ? $"http://127.0.0.1:{EditorPort}/edit{(Options.Language == "auto" ? "" : "?lang=" + Options.Language)}#{_editorSecret}" : null;
 
+    /// <summary>The user guide in the PC's language (M14); null when the editor port is off.</summary>
+    public string? GuideUrl => EditorPort != 0
+        ? $"http://127.0.0.1:{EditorPort}/guide/{Editor.GuideWeb.LanguageFor(Options.Language == "auto" ? System.Globalization.CultureInfo.CurrentUICulture.Name : Options.Language)}/"
+        : null;
+
     /// <summary>Raised by POST /test/quit; the app should run its normal Quit path.</summary>
     public event Action? QuitRequested;
 
@@ -136,7 +141,11 @@ public sealed class AgentHost : IAsyncDisposable
             return Results.File(path, path.EndsWith(".png") ? "image/png" : "image/jpeg");
         });
 
-        if (editorPort != 0) Editor.EditorWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, server, host._editorSecret);
+        if (editorPort != 0)
+        {
+            Editor.EditorWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, server, host._editorSecret);
+            Editor.GuideWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, options.GuideDir);
+        }
         if (options.TestEndpoint) MapTestEndpoints(app, host);
         return host;
     }

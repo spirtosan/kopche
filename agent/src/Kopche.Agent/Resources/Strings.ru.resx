@@ -17,6 +17,7 @@
   <data name="StartFailed" xml:space="preserve"><value>Kopche не удалось запустить: {0}</value></data>
   <data name="BalloonStarted" xml:space="preserve"><value>Kopche работает. Пульты подключаются к {0}:{1}.</value></data>
   <data name="MenuEditKeys" xml:space="preserve"><value>Редактировать кнопки…</value></data>
+  <data name="MenuGuide" xml:space="preserve"><value>Руководство</value></data>
   <data name="MenuPair" xml:space="preserve"><value>Связать телефон…</value></data>
   <data name="MenuDevices" xml:space="preserve"><value>Связанные телефоны</value></data>
   <data name="MenuNoDevices" xml:space="preserve"><value>(пока нет)</value></data>

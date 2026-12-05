@@ -38,6 +38,7 @@ internal sealed class TrayApp : ApplicationContext
             menu.Items.Add(edit);
         }
         menu.Items.Add(Strings.Get("MenuPair"), null, (_, _) => ShowPairWindow());
+        if (host.GuideUrl is { } guideUrl) menu.Items.Add(Strings.Get("MenuGuide"), null, (_, _) => Open(guideUrl));
         _devices = new ToolStripMenuItem(Strings.Get("MenuDevices"));
         _devices.DropDownOpening += (_, _) => RebuildDevices();
         _devices.DropDownItems.Add(new ToolStripMenuItem(Strings.Get("MenuNoDevices")) { Enabled = false });

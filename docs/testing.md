@@ -127,3 +127,12 @@ Filled in by `tools/devices.ps1` as each phone gets connected.
 | Motorola Moto G60 ×2 | side decks (not in automated tests) | — | — | — | near-stock; never regress it |
 | Huawei P20 Pro | OLED deck (not in automated tests) | — | — | — | no Google services; EMUI app-launch settings |
 | Umidigi S5 Pro | spare / status (not in automated tests) | — | — | — | MediaTek DuraSpeed |
+
+## User guide (M14)
+
+- `GuideTests` (agent unit tests): the same pages and pictures in en/bg/ru; every picture, page link and `#heading`
+  link exists; pages render with working links.
+- `tools/guide-shots.ps1` retakes all guide screenshots from a clean demo setup (agent `--demo`: own settings folder,
+  fake song, no OBS, dry run, PC name "My PC"; tiles added through the editor API; phone in full screen; PC editor in a
+  hidden browser, the phone's model shown as "Phone"). Look at every picture before committing: nothing personal
+  (names, addresses, own keys) may show. The phone is paired with the normal agent again at the end.

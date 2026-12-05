@@ -30,6 +30,8 @@
   <ItemGroup>
     <!-- Example configs are copied into %APPDATA%\Kopche on first run. -->
     <None Include="..\..\..\config-examples\**\*.json" LinkBase="defaults" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The user guide (M14), shown by the PC app at /guide and from the tray. -->
+    <None Include="..\..\..\docs\guide\**\*" LinkBase="guide" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="CopySensors" AfterTargets="Build">

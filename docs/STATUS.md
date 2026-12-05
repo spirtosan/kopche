@@ -1,8 +1,8 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-05. M0–M13 done. Now: going public (GPL-3.0, GitHub Releases for the PC app and the phone app),
-then **M14 user guide** (en/bg/ru, shipped with the PC app as web pages). While working run
-`tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
+_Last updated: 2026-12-05. M0–M14 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
+run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
 ## Done
 
@@ -23,15 +23,15 @@ then **M14 user guide** (en/bg/ru, shipped with the PC app as web pages). While 
 | M12 | OBS scenes setup: scene slots (Starting, Main, BRB, Ending + own), Go live / BRB / slot actions with options |
 | M12b | Scene keys are normal keys; ticks per OBS scene; missing scenes shown |
 | M13 | Copy/paste keys, steps of multi-step keys in a form, clear a key's action, tabs and pages from the phone |
+| M14 | User guide en/bg/ru with automatic pictures from a demo setup, shown by the PC app (tray → User guide); public repo, releases |
 
 After M13: the settings button on the phone is a gear whose hole is the connection dot (long-press opens Settings).
 
 ## Next
 
-1. Public repo: GPL-3.0, third-party notices, GitHub Releases (PC zip + signed APK + guide).
-2. M14 user guide (docs/guide/, en/bg/ru, screenshots from a clean demo setup, shipped with the PC app and opened
-   from the tray). From then on every visible change updates the guide (CLAUDE.md).
-3. M15 span mode (optional). Ideas: IDEAS.md.
+1. M15 span mode (optional). Small ideas found while writing the guide (start with Windows, USB without adb, …): IDEAS.md.
+2. A new release: push a tag `vX.Y.Z` → GitHub builds the PC zip and the signed phone app (`.github/workflows/release.yml`).
+   The phone signing key is only in the private notes folder and in GitHub secrets.
 
 Waiting on hands-on checks: "Make this deck reliable" with a real phone restart; Russian wording by a native speaker.
 

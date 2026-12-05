@@ -17,6 +17,7 @@
   <data name="StartFailed" xml:space="preserve"><value>Kopche could not start: {0}</value></data>
   <data name="BalloonStarted" xml:space="preserve"><value>Kopche is running. Decks can connect to {0}:{1}.</value></data>
   <data name="MenuEditKeys" xml:space="preserve"><value>Edit keys…</value></data>
+  <data name="MenuGuide" xml:space="preserve"><value>User guide</value></data>
   <data name="MenuPair" xml:space="preserve"><value>Pair a phone…</value></data>
   <data name="MenuDevices" xml:space="preserve"><value>Paired phones</value></data>
   <data name="MenuNoDevices" xml:space="preserve"><value>(none yet)</value></data>

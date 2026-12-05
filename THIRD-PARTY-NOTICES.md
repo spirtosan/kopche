@@ -13,6 +13,7 @@ It uses these parts made by others. All of their licenses allow use in a GPL-3.0
 | Makaretu.Dns.Multicast.New | MIT | https://github.com/jdomnitz/net-mdns |
 | Serilog (Extensions.Logging, Sinks.File) | Apache-2.0 | https://github.com/serilog/serilog |
 | LibreHardwareMonitorLib (CPU temperature helper) | MPL-2.0 | https://github.com/LibreHardwareMonitor/LibreHardwareMonitor |
+| Markdig (user guide pages) | BSD-2-Clause | https://github.com/xoofx/markdig |
 | Material Symbols font and names (PC editor) | Apache-2.0 | https://github.com/google/material-design-icons |
 
 The CPU temperature helper downloads the signed PawnIO driver installer from its official release page when you agree
@@ -28,4 +29,4 @@ to set it up; PawnIO is not part of Kopche's files (https://github.com/namazso/P
 | ZXing Android Embedded and ZXing core (QR scanning) | Apache-2.0 | https://github.com/journeyapps/zxing-android-embedded |
 | Material Symbols font | Apache-2.0 | https://github.com/google/material-design-icons |
 
-Full license texts: MIT and Apache-2.0 and MPL-2.0 texts are at https://opensource.org/licenses and in each project above.
+Full license texts: MIT, Apache-2.0, BSD-2-Clause and MPL-2.0 texts are at https://opensource.org/licenses and in each project above.

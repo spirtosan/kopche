@@ -122,6 +122,8 @@ small helper `Kopche.Sensors` (LibreHardwareMonitorLib + the signed PawnIO drive
 - **Discovery** — mDNS/DNS-SD service `_kopche._tcp.local`, TXT: `id=<agentId>`, `v=1`, `name=<PC name>`.
 - **EditorWeb** (M8) — the PC editor page on a loopback-only port, opened from the tray ("Edit keys…" or a double-click
   on the icon). Same editor requests as the phone, plus undo ([protocol §5.5](protocol.md#55-pc-editor-m8--local-http-not-part-of-the-deck-protocol)).
+- **GuideWeb** (M14) — the user guide on the same loopback port: `/guide/<lang>/<page>` renders the Markdown of
+  `docs/guide` (shipped in `guide\` next to the exe) with Markdig; read-only, no secret. Tray → "User guide".
 - **TestEndpoint** — `http://127.0.0.1:48201/test/…`, enabled only with `--test` or `settings.testEndpoint=true`
   (see [testing §5](testing.md#5-agent-test-endpoint)).
 

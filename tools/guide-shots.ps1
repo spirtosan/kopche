@@ -1,0 +1,214 @@
+﻿<#
+.SYNOPSIS
+  Takes the user guide's screenshots (docs/guide/<lang>/img) from a clean demo setup, never from the person's own keys.
+  Windows PowerShell 5.1 compatible.
+
+  - Starts the debug agent with its own fresh settings folder and --demo (fake song, no OBS, PC name "My PC",
+    dry run: pressing keys changes nothing on this PC). Adds a few live tiles through the PC editor API.
+  - Phone (adb serial from -Serial or tools\e2e.local.json): app cleared, language set per guide language, paired with
+    the demo agent, full screen; screenshots of the deck, settings, edit mode, key form, tabs.
+  - PC editor in a hidden browser: overview + a key form with steps.
+  - At the end the phone is paired again with the normal agent (same as tools\e2e.ps1), which keeps running.
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File tools\guide-shots.ps1                 # en, bg, ru
+  powershell -ExecutionPolicy Bypass -File tools\guide-shots.ps1 -Lang en -SkipBuild
+#>
+param(
+    [string]$Serial = '',
+    [string[]]$Lang = @('en', 'bg', 'ru'),
+    [switch]$SkipBuild
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+if (-not $Serial) { $Serial = (Get-Content (Join-Path $PSScriptRoot 'e2e.local.json') -Raw | ConvertFrom-Json).serial }
+$agentDir = Join-Path $root 'agent\src\Kopche.Agent\bin\Debug\net10.0-windows10.0.19041.0'
+$agentExe = Join-Path $agentDir 'Kopche.Agent.exe'
+$apk = Join-Path $root 'android\app\build\outputs\apk\debug\app-debug.apk'
+$demoDir = Join-Path $root 'artifacts\guide-demo'
+$test = 'http://127.0.0.1:48201/test'
+$pkg = 'dev.kopche.deck'
+Add-Type -AssemblyName System.Drawing
+. (Join-Path $PSScriptRoot 'cdp.ps1')
+
+$adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
+if (-not $adb) { $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe' }
+function Invoke-Adb { $ErrorActionPreference = 'Continue'; & $adb -s $Serial @args 2>&1 | ForEach-Object { "$_" } }
+function Wait-Until([scriptblock]$cond, [int]$timeoutMs = 8000, [int]$stepMs = 250) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.ElapsedMilliseconds -lt $timeoutMs) { try { $r = & $cond; if ($r) { return $r } } catch { }; Start-Sleep -Milliseconds $stepMs }
+    $null
+}
+function Get-Node([string]$prefix) {
+    Invoke-Adb shell uiautomator dump /sdcard/kopche-ui.xml | Out-Null
+    [xml]$xml = (& $adb -s $Serial exec-out cat /sdcard/kopche-ui.xml) -join ''
+    $n = $xml.SelectNodes('//node') | Where-Object { $_.'content-desc' -like "$prefix*" -and $_.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]' -and [int]$Matches[3] -gt [int]$Matches[1] } | Select-Object -First 1
+    if (-not $n -or $n.bounds -notmatch '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') { return $null }
+    [pscustomobject]@{ X = [int](([int]$Matches[1] + [int]$Matches[3]) / 2); Y = [int](([int]$Matches[2] + [int]$Matches[4]) / 2) }
+}
+function Tap([string]$prefix, [int]$waitMs = 800) {
+    $n = Wait-Until { Get-Node $prefix } 6000
+    if (-not $n) { throw "not on screen: $prefix" }
+    Invoke-Adb shell input tap $n.X $n.Y | Out-Null; Start-Sleep -Milliseconds $waitMs
+}
+function Tap-Scroll([string]$prefix, [string]$container, [int]$waitMs = 800) {  # scrolls a list until the control shows
+    for ($i = 0; $i -lt 10; $i++) {
+        $n = Get-Node $prefix
+        if ($n) { Invoke-Adb shell input tap $n.X $n.Y | Out-Null; Start-Sleep -Milliseconds $waitMs; return }
+        $c = Get-Node $container
+        if ($c) { Invoke-Adb shell input swipe $c.X ($c.Y + 250) $c.X ($c.Y - 250) 300 | Out-Null }
+        Start-Sleep -Milliseconds 700
+    }
+    throw "not found: $prefix"
+}
+function Hold([string]$prefix) {
+    $n = Wait-Until { Get-Node $prefix } 6000
+    Invoke-Adb shell input swipe $n.X $n.Y $n.X $n.Y 900 | Out-Null; Start-Sleep -Milliseconds 900
+}
+
+# Phone screenshot → cropped (system bars, when given) and scaled to at most 1400 px wide.
+function Save-Phone([string]$file, [switch]$Pair) {
+    $raw = "$file.raw.png"
+    cmd /c "`"$adb`" -s $Serial exec-out screencap -p > `"$raw`""
+    $top = 0; $right = 0; $bottom = 0
+    if ($Pair) {  # status bar, nav bar and everything from the list of found PCs (it shows the network address) down
+        $i = [Drawing.Image]::FromFile($raw); $land = $i.Width -gt $i.Height; $i.Dispose()
+        if ($land) { $top = 130; $right = 380; $bottom = 430 } else { $top = 130; $bottom = 1500 }
+    }
+    Save-Scaled $raw $file $top $right $bottom
+    Remove-Item $raw
+}
+function Save-Scaled([string]$src, [string]$dest, [int]$top = 0, [int]$right = 0, [int]$bottom = 0) {
+    $img = [Drawing.Image]::FromFile($src)
+    try {
+        $w = $img.Width - $right; $h = $img.Height - $top - $bottom
+        $scale = [math]::Min(1.0, 1400.0 / $w)
+        $bmp = New-Object Drawing.Bitmap ([int]($w * $scale)), ([int]($h * $scale))
+        $g = [Drawing.Graphics]::FromImage($bmp)
+        $g.InterpolationMode = 'HighQualityBicubic'
+        $g.DrawImage($img, (New-Object Drawing.Rectangle 0, 0, $bmp.Width, $bmp.Height), (New-Object Drawing.Rectangle 0, $top, $w, $h), 'Pixel')
+        $g.Dispose(); $bmp.Save($dest, [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+    } finally { $img.Dispose() }
+}
+
+function Stop-Agent { Get-Process Kopche.Agent -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Milliseconds 800 }
+function Start-Agent([string[]]$extra) {
+    Start-Process -FilePath $agentExe -ArgumentList (@('--test') + $extra) -WorkingDirectory $agentDir | Out-Null
+    if (-not (Wait-Until { (Invoke-RestMethod "$test/health").ok } 20000)) { throw 'agent did not start' }
+}
+function Pair-Phone {
+    Invoke-Adb shell pm clear $pkg | Out-Null
+    Invoke-Adb shell am start -n "$pkg/.MainActivity" | Out-Null
+    [void](Wait-Until { Get-Node 'pair:scan' } 10000)
+    $uri = (Invoke-RestMethod "$test/pairing" -Method Post).uri
+    Invoke-Adb shell "am start -a android.intent.action.VIEW -d '$uri' $pkg" | Out-Null
+    if (-not (Wait-Until { Get-Node 'key:' } 20000)) { throw 'phone did not connect' }
+}
+function Invoke-Editor($url, [hashtable]$msg) {
+    $secret = $url.Split('#')[1]; $base = $url.Split('/')[0..2] -join '/'
+    $body = $msg + @{ type = 'editor'; v = 1; id = "g-$([guid]::NewGuid().ToString('N').Substring(0, 6))" } | ConvertTo-Json -Depth 8 -Compress
+    Invoke-RestMethod "$base/edit/api/editor" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json' -Headers @{ 'X-Kopche-Editor' = $secret }
+}
+
+# ---------- build + demo agent ----------
+Stop-Agent
+if (-not $SkipBuild) {
+    & dotnet build (Join-Path $root 'agent\src\Kopche.Agent') -c Debug --nologo -v q | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'agent build failed' }
+    if (-not $env:JAVA_HOME) { $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr' }
+    Push-Location (Join-Path $root 'android'); & .\gradlew.bat assembleDebug -q --console=plain; $code = $LASTEXITCODE; Pop-Location
+    if ($code -ne 0) { throw 'app build failed' }
+    Invoke-Adb install -r $apk | Out-Null
+}
+Remove-Item -Recurse -Force $demoDir -ErrorAction SilentlyContinue
+Start-Agent @('--config', "`"$demoDir`"", '--demo')
+$editorUrl = (Invoke-RestMethod "$test/editor").url
+# Live tiles in the free squares of the first page (the phone battery tile follows once the phone is paired).
+$tileIds = @{}
+$tileNames = @{  # the tile names in each guide language
+    bg = @{ Clock = 'Часовник'; Timer = 'Таймер'; Counter = 'Брояч'; CPU = 'Процесор'; Battery = 'Батерия' }
+    ru = @{ Clock = 'Часы'; Timer = 'Таймер'; Counter = 'Счётчик'; CPU = 'Процессор'; Battery = 'Батарея' }
+}
+foreach ($k in @(
+    @{ label = 'Clock'; icon = 'schedule'; action = @{ do = 'tile.clock' } },
+    @{ label = 'Timer'; icon = 'timer'; action = @{ do = 'timer.toggle'; minutes = 5 } },
+    @{ label = 'Counter'; icon = 'add_circle'; action = @{ do = 'counter.add' } },
+    @{ label = 'CPU'; icon = 'memory'; action = @{ do = 'tile.pc'; show = 'cpu' } })) {
+    $r = Invoke-Editor $editorUrl @{ op = 'add'; profileId = 'work'; pageId = 'p1'; key = $k }
+    if ($r.ok) { $tileIds[$k.label] = $r.data.keyId } else { Write-Warning "tile $($k.label): $($r.error.message)" }
+}
+$oldLocales = ((Invoke-Adb shell cmd locale get-app-locales $pkg) -join '') -replace '.*\[(.*)\].*', '$1'
+function Set-PhoneLanguage([string]$l) {
+    Invoke-Adb shell cmd locale set-app-locales $pkg --locales $l | Out-Null
+    Invoke-Adb shell am force-stop $pkg | Out-Null
+    Invoke-Adb shell input keyevent KEYCODE_WAKEUP | Out-Null
+    Invoke-Adb shell am start -n "$pkg/.MainActivity" | Out-Null
+}
+function Image-Dir([string]$l) { $d = Join-Path $root "docs\guide\$l\img"; New-Item -ItemType Directory -Force $d | Out-Null; $d }
+
+# ---- 1. the pairing screen in each language (unpaired app); cut above the PC's network address ----
+Invoke-Adb shell pm clear $pkg | Out-Null
+foreach ($l in $Lang) {
+    Set-PhoneLanguage $l
+    [void](Wait-Until { Get-Node 'pair:scan' } 10000); Start-Sleep 2
+    Save-Phone (Join-Path (Image-Dir $l) 'phone-pair.png') -Pair
+}
+
+# ---- 2. pair once, full screen (no system bars in the pictures), add the phone battery tile ----
+$uri = (Invoke-RestMethod "$test/pairing" -Method Post).uri
+Invoke-Adb shell "am start -a android.intent.action.VIEW -d '$uri' $pkg" | Out-Null
+if (-not (Wait-Until { Get-Node 'key:mic' } 20000)) { throw 'phone did not connect to the demo agent' }
+$deviceId = @(Invoke-RestMethod "$test/devices" | ForEach-Object { $_ })[-1].deviceId
+$r = Invoke-Editor $editorUrl @{ op = 'add'; profileId = 'work'; pageId = 'p1'; key = @{ label = 'Battery'; icon = 'battery_full'; action = @{ do = 'tile.battery'; phone = $deviceId } } }
+if ($r.ok) { $tileIds['Battery'] = $r.data.keyId } else { Write-Warning "battery tile: $($r.error.message)" }
+Hold 'status:'
+Tap-Scroll 'dedicated-full:false' 'settings'
+Invoke-Adb shell input keyevent 4 | Out-Null
+
+foreach ($l in $Lang) {
+    $img = Image-Dir $l
+    Write-Host "== $l"
+    foreach ($name in @($tileIds.Keys)) {
+        $label = if ($tileNames[$l]) { $tileNames[$l][$name] } else { $name }
+        [void](Invoke-Editor $editorUrl @{ op = 'update'; keyId = $tileIds[$name]; key = @{ label = $label } })
+    }
+    Set-PhoneLanguage $l
+    if (-not (Wait-Until { Get-Node 'key:mic' } 20000)) { throw "deck did not come back ($l)" }
+    Start-Sleep 2
+    Save-Phone (Join-Path $img 'phone-deck.png')
+    Hold 'status:'; Start-Sleep 1
+    Save-Phone (Join-Path $img 'phone-settings.png')
+    Tap-Scroll 'settings:edit' 'settings' 1200
+    Save-Phone (Join-Path $img 'phone-edit.png')
+    Tap 'key:mic ' 1500
+    Save-Phone (Join-Path $img 'phone-key-form.png')
+    Tap-Scroll 'edit:cancel' 'editor'
+    Tap 'edit:tabs' 1200
+    Save-Phone (Join-Path $img 'phone-tabs.png')
+    Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 800
+    Tap 'edit:done'
+
+    # ---- PC editor (the phone's model name is shown as just "Phone") ----
+    $url = $editorUrl -replace '/edit(\?lang=[a-z]+)?#', "/edit?lang=$l#"
+    $b = Start-Browser $url (Join-Path $env:TEMP 'kopche-guide-browser')
+    try {
+        $plain = 'for (let i = 0; i < 50 && !document.querySelector("#grid-view [data-key]"); i++) await new Promise(r => setTimeout(r, 200));' +
+            # The page redraws the list every second: keep renaming.
+            'const plain = () => document.querySelectorAll("select option").forEach(o => { if (!o.textContent.startsWith("Phone ")) o.textContent = o.textContent.replace(/^.*?(\(\d+×\d+\))/, "Phone $1"); });' +
+            'plain(); setInterval(plain, 20); await new Promise(r => setTimeout(r, 300)); return true;'
+        [void](Invoke-Js $b $plain)
+        Start-Sleep 1
+        Save-BrowserShot $b (Join-Path $img 'pc-editor.png')
+        [void](Invoke-Js $b 'document.querySelector("#grid-view [data-key=start_work]").click(); await new Promise(r => setTimeout(r, 1200)); return true;')
+        Save-BrowserShot $b (Join-Path $img 'pc-key-form.png')
+    } finally { Stop-Browser $b }
+}
+
+# ---------- back to normal: the person's own agent and pairing ----------
+Stop-Agent
+Invoke-Adb shell cmd locale set-app-locales $pkg --locales "$oldLocales" | Out-Null
+Start-Agent @()
+$model = ((Invoke-Adb shell getprop ro.product.model) -join '').Trim()
+$devs = Invoke-RestMethod "$test/devices"
+foreach ($d in $devs) { if ($d.model -like "*$model") { Invoke-RestMethod "$test/revoke?deviceId=$($d.deviceId)" -Method Post | Out-Null } }
+Pair-Phone
+Write-Host 'Done: screenshots in docs\guide\<lang>\img; the phone is paired with this PC again.'

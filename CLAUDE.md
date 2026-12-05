@@ -14,4 +14,5 @@
 - Resume point and current status: `docs/STATUS.md` (update it at the end of each milestone).
 - User guide (`docs/guide/`, en/bg/ru, from M14 on) is a living part of the project: any change people can see or
   use updates the guide pages (all three languages) and their screenshots in the same piece of work. Simple
-  language, short sentences, an example for every tricky part.
+  language, short sentences, an example for every tricky part. Screenshots: `tools/guide-shots.ps1` (clean demo setup);
+  `GuideTests` check that the three languages stay in step.

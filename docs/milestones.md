@@ -207,11 +207,18 @@ shifts every other key on the page. Users must manage their scenes alone. Decide
 
 ## M14 — User guide (English, Bulgarian, Russian)
 
-1. ☐ Guide pages: getting started (install, pair), keys and the phone editor, PC editor, live tiles, OBS, sound and
-   apps, troubleshooting / "make this deck reliable".
-2. ☐ Screenshots taken automatically from the phone and the PC editor, per language, from a clean demo setup (no
-   personal keys, scene names or media).
-3. ☐ Bulgarian and Russian versions (Russian checked by the user's native speaker together with the app).
+1. ☑ Guide pages in `docs/guide/<lang>/` (Markdown, readable on GitHub): install + pair, using the deck, phone editor, PC
+   editor, what a key can do (sound, media, apps, steps, live tiles), OBS, phone settings + "make this deck reliable",
+   problems and fixes. Shipped next to the PC app (`guide`) and shown by it at `/guide/<lang>/` (tray → **User guide**).
+2. ☑ Screenshots taken automatically (`tools/guide-shots.ps1`): the agent runs with `--demo` (own settings folder, fake
+   song, no OBS, dry run, PC name "My PC"), the phone in full screen, the PC editor in a hidden browser; per language.
+3. ☑ Bulgarian and Russian versions. ☐ Russian checked by the user's native speaker together with the app.
+4. ☑ `GuideTests`: same pages and pictures in all three languages; every picture, page link and heading link exists.
+5. ☑ Public repo, GPL-3.0-or-later, GitHub Releases (`tools/release.ps1`, `.github/workflows/release.yml`): one-file PC
+   app (no .NET install) + guide in a zip, signed phone app.
+
+**From now on** every change people can see updates the guide pages (all three languages) and their screenshots
+(rerun `tools/guide-shots.ps1`) in the same piece of work.
 
 ## M15 (optional) — Span mode
 

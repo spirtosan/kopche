@@ -32,8 +32,6 @@ Invoke-Checked { dotnet publish (Join-Path $root 'agent\src\Kopche.Agent') @sing
 Get-ChildItem $pc -Recurse -Filter *.pdb | Remove-Item
 Remove-Item (Join-Path $pc 'Kopche.Sensors.runtimeconfig.json') -ErrorAction SilentlyContinue  # left over from the agent build
 foreach ($f in 'LICENSE', 'THIRD-PARTY-NOTICES.md') { Copy-Item (Join-Path $root $f) $pc }
-$guide = Join-Path $root 'docs\guide'
-if (Test-Path $guide) { Copy-Item -Recurse $guide (Join-Path $pc 'guide') }
 $zip = Join-Path $out "Kopche-PC-$Version-win-x64.zip"
 Compress-Archive -Path $pc -DestinationPath $zip
 "PC:    $zip  ($([math]::Round((Get-Item $zip).Length / 1MB)) MB)"
