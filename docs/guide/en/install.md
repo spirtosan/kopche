@@ -38,6 +38,9 @@ Pairing happens once. After that the phone connects by itself.
 2. On the phone: tap **Scan QR code** and point the camera at the code.
 3. A moment later the phone shows its keys. Done.
 
+> **To open the phone's Settings, press and hold the gear** (top right) for about a second. A quick tap does
+> nothing, so nobody opens Settings by accident.
+
 The code is valid for a few minutes. If it expired, click **New code** in the window on the PC.
 
 **Example:** you have two phones. Pair the first one, then click **Pair a phone…** again and scan with the

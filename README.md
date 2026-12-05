@@ -17,6 +17,9 @@ Status: **M13 done** (editors on the PC and the phone, live tiles, OBS, sound an
 Download the PC app (zip) and the phone app (APK) from [Releases](https://github.com/spirtosan/kopche/releases).
 The **[user guide](docs/guide/README.md)** (English, Български, Русский) explains everything step by step.
 
+> **Settings on the phone open with a long press.** Press and hold the gear (top right) for about a second.
+> A quick tap does nothing, so nobody opens Settings by accident.
+
 ## Docs
 
 - [Architecture](docs/architecture.md) — components, platform interfaces, files on disk, security

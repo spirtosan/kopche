@@ -43,3 +43,10 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 - **USB without installing adb**: ship Google's `adb.exe` (Apache-2.0) with the PC app, so USB works out of the box.
 - **Which app opens which tab** (`autoSwitch`) editable in the PC editor's tab menu, not only in the layout file.
 - **OBS password and risky actions** set in the PC editor instead of editing settings.json by hand.
+
+## From the first tester (2026-12-05)
+
+- **"Hold the gear for Settings" hint on the deck.** The first tester could not find Settings: a quick tap on the gear
+  does nothing. Show a small hint next to the gear ("Hold for Settings", en/bg/ru) on every phone until that phone
+  opens Settings once; then never again (remember it per phone, also after app restarts). A quick tap on the gear could
+  also flash the hint. Update the guide (deck page + its screenshot) when built.
