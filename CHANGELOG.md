@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05 — first public release
+
 ### Fixed
 - PC editor: the "Wait" step shows seconds in the page's language
 - OBS: when Kopche started while OBS was already open, the scene keys could stay missing until OBS's scenes changed
