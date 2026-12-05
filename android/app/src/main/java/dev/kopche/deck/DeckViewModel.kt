@@ -193,6 +193,39 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
         if (sent) _state.update { DeckReducer.pressSent(it, key.id, id, now()) } else feedback.play(Fx.ERROR)
     }
 
+    /** Hold keys whose "up" could not be sent (no connection): sent as soon as the PC is back, so nothing stays muted. */
+    private val upsOwed = mutableSetOf<String>()
+    private val upsOwedPress = mutableMapOf<String, Press>()
+
+    /** A hold key ("Hold to mute"): down when the finger touches it, up when it lets go (or the touch is cancelled). */
+    fun hold(key: LayoutKey, down: Boolean) {
+        val s = _state.value
+        val loc = s.location ?: return
+        val profile = s.profile ?: return
+        val pageId = profile.pages.getOrNull(loc.pageIndex)?.id ?: return
+        val id = "p-${(deviceId ?: "x").takeLast(4)}-${++pressCounter}"
+        val kind = if (down) "down" else "up"
+        val press = Press(id, key.id, profile.id, pageId, kind, System.currentTimeMillis(), loc.folderId)
+        if (!s.live) {
+            if (down) feedback.play(Fx.BUSY) else { upsOwed += key.id; upsOwedPress[key.id] = press }
+            KLog.i("PRESS", "key" to key.id, "kind" to kind, "result" to "offline")
+            return
+        }
+        if (down) { upsOwed -= key.id; upsOwedPress -= key.id }
+        feedback.play(if (down) Fx.PRESS else Fx.TOGGLE_OFF)
+        val sent = connection.send(press)
+        KLog.i("PRESS", "id" to id, "key" to key.id, "kind" to kind, "sent" to sent)
+        if (!sent && !down) { upsOwed += key.id; upsOwedPress[key.id] = press }
+    }
+
+    private fun sendOwedUps() {
+        if (upsOwed.isEmpty()) return
+        for (k in upsOwed.toList()) {
+            val p = upsOwedPress[k] ?: continue
+            if (connection.send(p.copy(ts = System.currentTimeMillis()))) { upsOwed -= k; upsOwedPress -= k; KLog.i("PRESS", "key" to k, "kind" to "up", "owed" to true) }
+        }
+    }
+
     fun selectProfile(id: String) = _state.update { DeckReducer.selectProfile(it, id) }
     fun selectPage(index: Int) = _state.update { DeckReducer.selectPage(it, index) }
     fun openFolder(id: String) = _state.update { DeckReducer.openFolder(it, id) }
@@ -313,6 +346,7 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
             }
             is StateSnapshot -> {
                 _state.update { DeckReducer.snapshot(it, m) }
+                sendOwedUps()
                 KLog.i("STATE", "seq" to m.seq, "snapshot" to true, "keys" to m.keys.size)
                 logRender(before, _state.value)
             }

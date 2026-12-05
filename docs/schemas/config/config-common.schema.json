@@ -96,7 +96,9 @@
             "icon": { "$ref": "#/$defs/expression" },
             "image": { "$ref": "#/$defs/expression" },
             "badge": { "$ref": "#/$defs/expression" },
-            "value": { "$ref": "#/$defs/expression" }
+            "value": { "$ref": "#/$defs/expression" },
+            "pulse": { "$ref": "#/$defs/expression", "description": "M16: true = the key pulses gently (a reminder)" },
+            "chips": { "$ref": "#/$defs/expression", "description": "M16: small icons on the key, \"icon:1,icon:0\" (0 = crossed out)" }
           },
           "additionalProperties": false
         },

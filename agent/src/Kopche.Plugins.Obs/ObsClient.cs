@@ -55,6 +55,15 @@ public sealed class ObsClient : IDisposable
     public IReadOnlyList<ObsScene>? Scenes { get; private set; }
     /// <summary>The scene list changed (added, removed, renamed, reordered).</summary>
     public event Action? ScenesChanged;
+    /// <summary>OBS's sources (inputs), for the source slots. Null until the first list arrives.</summary>
+    public IReadOnlyList<ObsInput>? Inputs { get; private set; }
+    /// <summary>The source list changed (added, removed, renamed).</summary>
+    public event Action? InputsChanged;
+    /// <summary>OBS's global audio sources (Settings → Audio: Desktop Audio, Mic/Aux): heard in every scene.</summary>
+    public IReadOnlySet<string> GlobalAudio { get; private set; } = new HashSet<string>();
+    /// <summary>The items of the scene that is live now (top level), from OBS. Null while unknown.</summary>
+    public IReadOnlyList<ObsItem>? ProgramItems { get; private set; }
+
     public ConcurrentDictionary<string, bool> InputMuted { get; } = new(StringComparer.Ordinal);
     public ConcurrentDictionary<string, bool> ItemVisible { get; } = new(StringComparer.Ordinal);   // "scene/item"
     public ConcurrentDictionary<string, bool> FilterEnabled { get; } = new(StringComparer.Ordinal); // "source/filter"
@@ -161,6 +170,7 @@ public sealed class ObsClient : IDisposable
         _pending.Clear();
         InputMuted.Clear(); ItemVisible.Clear(); FilterEnabled.Clear(); _itemNames.Clear();
         Scene = null;
+        ProgramItems = null;
         if (Status == ObsStatus.Connected) _log.LogInformation("OBS disconnected");
         if (Status != ObsStatus.AuthFailed) SetStatus(ObsStatus.NotRunning);
         else Changed?.Invoke();
@@ -218,6 +228,63 @@ public sealed class ObsClient : IDisposable
         catch (ActionException) { VirtualCam = false; }
         StudioMode = (await RequestAsync("GetStudioModeEnabled", null, ct))?["studioModeEnabled"]?.GetValue<bool>() ?? false;
         await RefreshScenesAsync(ct);
+        await RefreshInputsAsync(ct);
+        await RefreshProgramItemsAsync(ct);
+    }
+
+    private async Task RefreshInputsAsync(CancellationToken ct)
+    {
+        try
+        {
+            var list = (await RequestAsync("GetInputList", null, ct))?["inputs"] as JsonArray ?? [];
+            var inputs = list.OfType<JsonObject>()
+                .Select(i => new ObsInput(i["inputName"]!.GetValue<string>(), i["inputUuid"]?.GetValue<string>() ?? i["inputName"]!.GetValue<string>(),
+                    i["unversionedInputKind"]?.GetValue<string>() ?? i["inputKind"]?.GetValue<string>() ?? ""))
+                .OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var special = (await RequestAsync("GetSpecialInputs", null, ct)) ?? [];
+            GlobalAudio = special.Select(p => p.Value?.GetValue<string?>()).OfType<string>().Where(n => n.Length > 0).ToHashSet(StringComparer.Ordinal);
+            var old = Inputs;
+            Inputs = inputs;
+            if (old == null || !old.SequenceEqual(inputs)) InputsChanged?.Invoke();
+        }
+        catch (Exception e) when (e is ActionException or OperationCanceledException) { _log.LogDebug("OBS source list: {Msg}", e.Message); }
+    }
+
+    /// <summary>The live scene's items (what is on the stream), read again when the scene or its items change.</summary>
+    private async Task RefreshProgramItemsAsync(CancellationToken ct)
+    {
+        try
+        {
+            var scene = Scene;
+            if (scene == null) { ProgramItems = null; return; }
+            var items = await SceneItemsAsync(scene, ct);
+            if (Scene == scene) ProgramItems = items;
+        }
+        catch (Exception e) when (e is ActionException or OperationCanceledException) { _log.LogDebug("OBS scene items: {Msg}", e.Message); }
+    }
+
+    /// <summary>The top-level items of a scene (OBS's own list).</summary>
+    public async Task<IReadOnlyList<ObsItem>> SceneItemsAsync(string scene, CancellationToken ct)
+    {
+        var list = (await RequestAsync("GetSceneItemList", new JsonObject { ["sceneName"] = scene }, ct))?["sceneItems"] as JsonArray ?? [];
+        return list.OfType<JsonObject>()
+            .Select(i => new ObsItem(i["sceneItemId"]!.GetValue<int>(), i["sourceName"]?.GetValue<string>() ?? "", i["sceneItemEnabled"]?.GetValue<bool>() ?? false))
+            .ToList();
+    }
+
+    /// <summary>Events that change the source list or the live scene's items: read them again from OBS, then tell.</summary>
+    private void OnListEvent(string? type, JsonObject? d)
+    {
+        var inputs = type is "InputCreated" or "InputRemoved" or "InputNameChanged";
+        var items = type is "CurrentProgramSceneChanged" or "SceneItemCreated" or "SceneItemRemoved" or "SceneItemListReindexed"
+            or "InputNameChanged" or "SceneNameChanged" or "SceneItemEnableStateChanged";
+        if (!inputs && !items) return;
+        _ = Task.Run(async () =>
+        {
+            if (inputs) await RefreshInputsAsync(_stop.Token);
+            if (items) await RefreshProgramItemsAsync(_stop.Token);
+            Changed?.Invoke();
+        });
     }
 
     /// <summary>
@@ -300,8 +367,9 @@ public sealed class ObsClient : IDisposable
                 _ = Task.Run(() => RefreshScenesAsync(_stop.Token));
                 break;
             case "ExitStarted": _log.LogInformation("OBS is closing"); break;
-            default: return;
+            default: OnListEvent(type, d); return;
         }
+        OnListEvent(type, d); // after the cache above is up to date (the live scene name)
         Changed?.Invoke();
     }
 
@@ -411,3 +479,9 @@ public sealed class ObsClient : IDisposable
 }
 
 public sealed record ObsScene(string Name, string Uuid);
+
+/// <summary>An OBS source with settings of its own (mic, desktop audio, a game capture, a camera, an image…).</summary>
+public sealed record ObsInput(string Name, string Uuid, string Kind);
+
+/// <summary>One item of a scene: which source it shows and whether it is visible (the eye in OBS).</summary>
+public sealed record ObsItem(int Id, string Source, bool Enabled);

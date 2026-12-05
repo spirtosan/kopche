@@ -55,7 +55,7 @@ public sealed class KeyLooks
             {
                 if (key.State != null) state = Expr.Parse(key.State);
                 foreach (var (field, node) in key.Dynamic ?? [])
-                    if (field is "label" or "icon" or "badge" or "value" or "image" && node?.GetValue<string>() is { } text)
+                    if (field is "label" or "icon" or "badge" or "value" or "image" or "pulse" or "chips" && node?.GetValue<string>() is { } text)
                         dyn[field] = Expr.Parse(text);
                 foreach (var r in (state?.Refs() ?? []).Concat(dyn.Values.SelectMany(d => d.Refs())))
                     if (_hub.Check(r) is { } problem) throw new ExprException(problem, 0);
@@ -133,6 +133,8 @@ public sealed class KeyLooks
                 Badge = Text(c.Dynamic.GetValueOrDefault("badge")),
                 Value = Text(c.Dynamic.GetValueOrDefault("value"), 16),
                 Image = Text(c.Dynamic.GetValueOrDefault("image"), 80) is { Length: 64 } img ? img : null,
+                Pulse = c.Dynamic.GetValueOrDefault("pulse") is { } p && p.Evaluate(_hub.Read, ReadVar) is not Unavailable and var pv && Expr.Truthy(pv) ? true : null,
+                Chips = Text(c.Dynamic.GetValueOrDefault("chips"), 120),
             };
         }
         if (_running.Contains(id)) state = state with { Running = true };

@@ -9,10 +9,12 @@ namespace Kopche.Plugins.Obs;
 /// <summary>obs.* state keys. Everything is "unavailable" (grey keys) while OBS is not connected.</summary>
 public sealed class ObsStateProvider : IStateProvider, IDisposable
 {
-    private static readonly HashSet<string> Plain = ["obs.scene", "obs.streaming", "obs.stream.time", "obs.recording", "obs.record.time", "obs.recording.paused", "obs.replay.active", "obs.virtualcam", "obs.studioMode", "obs.connected"];
-    private static readonly HashSet<string> WithArg = ["obs.source.muted", "obs.item.visible", "obs.filter.enabled", "obs.role", "obs.slot.live", "obs.scene.live", "obs.scene.warning"];
+    private static readonly HashSet<string> Plain = ["obs.scene", "obs.streaming", "obs.stream.time", "obs.recording", "obs.record.time", "obs.recording.paused", "obs.replay.active", "obs.virtualcam", "obs.studioMode", "obs.connected", "obs.stream.hears"];
+    private static readonly HashSet<string> WithArg = ["obs.source.muted", "obs.item.visible", "obs.filter.enabled", "obs.role", "obs.slot.live", "obs.scene.live", "obs.scene.warning", "obs.private", "obs.private.warning", "obs.private.long"];
     private readonly ObsClient _obs;
     private readonly ObsSlots _roles;
+    private readonly ObsPrivate? _private;
+    private readonly ObsSources? _sources;
     private readonly Timer _ticker;
 
     public void Dispose() => _ticker.Dispose();
@@ -20,15 +22,25 @@ public sealed class ObsStateProvider : IStateProvider, IDisposable
     /// <summary>"12:34" or "1:02:03"; null when not live (the key then looks like a normal key).</summary>
     private static string? Time(TimeSpan? t) => t is { } v ? (v.TotalHours >= 1 ? $"{(int)v.TotalHours}:{v.Minutes:00}:{v.Seconds:00}" : $"{v.Minutes}:{v.Seconds:00}") : null;
 
-    public ObsStateProvider(ObsClient obs, ObsSlots roles)
+    public ObsStateProvider(ObsClient obs, ObsSlots roles, ObsPrivate? privateModes = null, ObsSources? sources = null)
     {
         _obs = obs;
         _roles = roles;
+        _private = privateModes;
+        _sources = sources;
+        if (privateModes != null) privateModes.Changed += () => Changed?.Invoke();
+        if (sources != null) sources.Changed += () => Changed?.Invoke();
+        var tick = 0;
         obs.Changed += () => Changed?.Invoke();
         roles.Changed += () => Changed?.Invoke(); // a slot got another scene
         obs.ScenesChanged += () => Changed?.Invoke(); // a scene key's scene may be gone or back
         // The live / recording time ticks: refresh twice a second while OBS streams or records.
-        _ticker = new Timer(_ => { if (_obs.IsConnected && (_obs.Streaming || _obs.Recording)) Changed?.Invoke(); }, null, 500, 500);
+        // A private mode's reminder pulse starts after some minutes: checked every 15 s while one is on.
+        _ticker = new Timer(_ =>
+        {
+            if (_obs.IsConnected && (_obs.Streaming || _obs.Recording)) Changed?.Invoke();
+            else if (++tick % 30 == 0 && _private?.AnyOn == true) Changed?.Invoke();
+        }, null, 500, 500);
     }
 
     public string Root => "obs";
@@ -41,6 +53,10 @@ public sealed class ObsStateProvider : IStateProvider, IDisposable
         {
             if (r.Arg == null) return $"'{r.Name}' needs an argument";
             if (r.Name is "obs.role" or "obs.slot.live" or "obs.scene.live" or "obs.scene.warning") return null; // any slot id / scene name
+            if (r.Name is "obs.private" or "obs.private.warning")
+                return r.Arg is ObsPrivate.Chat or ObsPrivate.Call or "hold" ? null : $"'{r.Name}' takes chat, call or hold";
+            if (r.Name == "obs.private.long")
+                return r.Arg.Split('|') is [ObsPrivate.Chat or ObsPrivate.Call, var m] && int.TryParse(m, out _) ? null : $"'{r.Name}' takes 'chat|minutes' or 'call|minutes'";
             if (r.Name != "obs.source.muted" && !r.Arg.Contains('/')) return $"'{r.Name}' needs 'scene/item' or 'source/filter'";
             return null;
         }
@@ -50,6 +66,7 @@ public sealed class ObsStateProvider : IStateProvider, IDisposable
     public object? Read(StateRef r)
     {
         if (r.Name == "obs.connected") return _obs.IsConnected;
+        if (r.Name.StartsWith("obs.private", StringComparison.Ordinal) || r.Name == "obs.stream.hears") return ReadPrivate(r);
         if (r.Name == "obs.role") return _roles.Resolve(r.Arg!); // a setting, not OBS: never unavailable
         if (r.Name == "obs.slot.live") return _obs.IsConnected ? _roles.Resolve(r.Arg!) is { } sc && sc == _obs.Scene : Unavailable.Value;
         // M12b scene keys: live = that scene is on air (unavailable = OBS closed or OBS has no such scene: grey);
@@ -83,6 +100,32 @@ public sealed class ObsStateProvider : IStateProvider, IDisposable
                 return _obs.Lookup(_obs.FilterEnabled, r.Arg!, async ct =>
                     (await _obs.RequestAsync("GetSourceFilter", new JsonObject { ["sourceName"] = source, ["filterName"] = filter }, ct))!["filterEnabled"]!.GetValue<bool>()) ?? (object)Unavailable.Value;
             default: return Unavailable.Value;
+        }
+    }
+
+    /// <summary>
+    /// Private from stream. <c>obs.private(mode)</c>: the mode is on (hold: the key is held); grey while OBS is closed or a
+    /// slot the mode needs is not chosen. <c>obs.private.warning(mode)</c>: "!" then (the key's badge).
+    /// <c>obs.private.long('mode|minutes')</c>: on longer than that (the reminder pulse). <c>obs.stream.hears</c>: the
+    /// tile's chips, e.g. "mic:0,sports_esports:1" (1 = on the stream, 0 = not).
+    /// </summary>
+    private object? ReadPrivate(StateRef r)
+    {
+        if (_private == null || _sources == null) return Unavailable.Value;
+        switch (r.Name)
+        {
+            case "obs.private.warning":
+                return _obs.IsConnected && _private.MissingSlot(r.Arg!) != null ? "!" : null;
+            case "obs.private.long":
+                var parts = r.Arg!.Split('|');
+                return _private.OnLongerThan(parts[0], int.Parse(parts[1]));
+            case "obs.stream.hears":
+                if (!_obs.IsConnected) return Unavailable.Value;
+                var chips = _private.StreamHears();
+                return chips.Count == 0 ? null : string.Join(",", chips.Select(c => $"{c.icon}:{(c.on ? 1 : 0)}"));
+            default: // obs.private
+                if (!_obs.IsConnected || _private.MissingSlot(r.Arg!) != null) return Unavailable.Value;
+                return r.Arg == "hold" ? _private.Holding : _private.IsOn(r.Arg!);
         }
     }
 
@@ -318,6 +361,16 @@ public static class ObsPlugins
         s.AddSingleton<IActionPlugin, ObsTextPlugin>();
         s.AddSingleton<IActionPlugin, ObsStudioPlugin>();
         s.AddSingleton<IActionPlugin, ObsTransitionPlugin>();
+        s.AddSingleton<IActionPlugin, ObsStreamHearsPlugin>();
+        // Private from stream (M16)
+        HoldActions.Register("obs.private.hold");
+        s.AddSingleton<ObsSources>();
+        s.AddSingleton<Kopche.Core.Backup.IReloadAfterRestore>(sp => sp.GetRequiredService<ObsSources>());
+        s.AddSingleton<ObsPrivate>();
+        s.AddSingleton<IActionPlugin, ObsPrivateChatPlugin>();
+        s.AddSingleton<IActionPlugin, ObsPrivateCallPlugin>();
+        s.AddSingleton<IActionPlugin, ObsPrivateHoldPlugin>();
+        s.AddSingleton<Kopche.Core.Editor.IEditorSection, ObsSourcesSection>();
         s.AddSingleton<IOptionsSource, ObsScenesOptions>();
         s.AddSingleton<IOptionsSource, ObsInputsOptions>();
         s.AddSingleton<IOptionsSource>(sp => new ObsSlotsOptions(sp.GetRequiredService<ObsSlots>()));
@@ -358,3 +411,4 @@ public sealed class ObsInputsOptions(ObsClient obs) : IOptionsSource
         catch (ActionException) { return []; }
     }
 }
+

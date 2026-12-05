@@ -24,6 +24,10 @@ public sealed class FakeObsServer : IAsyncDisposable
     public bool Recording { get; private set; }
     public bool Streaming { get; private set; }
     public Dictionary<string, bool> Inputs { get; } = new() { ["Mic/Aux"] = false };
+    /// <summary>Global audio (Settings → Audio): heard in every scene.</summary>
+    public HashSet<string> Global { get; } = ["Mic/Aux"];
+    /// <summary>Scene items per scene: id, source, visible.</summary>
+    public Dictionary<string, List<(int Id, string Source, bool Enabled)>> Items { get; } = new();
     public ConcurrentQueue<string> Requests { get; } = new();
     public int Connections;
 
@@ -131,6 +135,26 @@ public sealed class FakeObsServer : IAsyncDisposable
                 if (!Inputs.ContainsKey(name)) return (false, 600, null, null);
                 var muted = req["inputMuted"]!.GetValue<bool>();
                 return (true, 100, null, () => SetInputMuteAsync(name, muted));
+            case "GetInputList":
+                return (true, 100, new JsonObject { ["inputs"] = new JsonArray(Inputs.Keys.Concat(Items.Values.SelectMany(v => v.Select(i => i.Source))).Distinct()
+                    .Where(n => !Scenes.Contains(n)).Select(n => (JsonNode)new JsonObject { ["inputName"] = n, ["inputUuid"] = InUuid(n), ["inputKind"] = "fake" }).ToArray()) }, null);
+            case "GetSpecialInputs":
+                var sp = new JsonObject { ["desktop1"] = null, ["desktop2"] = null, ["mic1"] = null };
+                var g = Global.ToList();
+                if (g.Count > 0) sp["mic1"] = g[0];
+                if (g.Count > 1) sp["desktop1"] = g[1];
+                return (true, 100, sp, null);
+            case "GetSceneItemList":
+                var sn = req!["sceneName"]!.GetValue<string>();
+                if (!Scenes.Contains(sn)) return (false, 600, null, null);
+                return (true, 100, new JsonObject { ["sceneItems"] = new JsonArray(Items.GetValueOrDefault(sn, []).Select(i =>
+                    (JsonNode)new JsonObject { ["sceneItemId"] = i.Id, ["sourceName"] = i.Source, ["sceneItemEnabled"] = i.Enabled }).ToArray()) }, null);
+            case "SetSceneItemEnabled":
+                var sc = req!["sceneName"]!.GetValue<string>();
+                var id = req["sceneItemId"]!.GetValue<int>();
+                var en = req["sceneItemEnabled"]!.GetValue<bool>();
+                if (!Items.TryGetValue(sc, out var its) || its.All(i => i.Id != id)) return (false, 600, null, null);
+                return (true, 100, null, () => SetItemAsync(sc, id, en));
             default: return (false, 204, null, null); // unknown request type
         }
     }
@@ -193,6 +217,34 @@ public sealed class FakeObsServer : IAsyncDisposable
     {
         Inputs[input] = muted;
         await EmitAsync("InputMuteStateChanged", new JsonObject { ["inputName"] = input, ["inputMuted"] = muted });
+    }
+
+    public string InUuid(string input) => _inUuids.TryGetValue(input, out var u) ? u : _inUuids[input] = "in-" + input;
+    private readonly Dictionary<string, string> _inUuids = new();
+
+    public void AddItem(string scene, string source, bool enabled = true)
+    {
+        var list = Items.TryGetValue(scene, out var l) ? l : Items[scene] = [];
+        list.Add((Items.Values.Sum(v => v.Count) + 1, source, enabled));
+    }
+
+    public bool ItemOn(string scene, string source) => Items[scene].First(i => i.Source == source).Enabled;
+
+    public async Task SetItemAsync(string scene, int id, bool enabled)
+    {
+        var list = Items[scene];
+        var i = list.FindIndex(x => x.Id == id);
+        list[i] = list[i] with { Enabled = enabled };
+        await EmitAsync("SceneItemEnableStateChanged", new JsonObject { ["sceneName"] = scene, ["sceneItemId"] = id, ["sceneItemEnabled"] = enabled });
+    }
+
+    public async Task RenameInputAsync(string from, string to)
+    {
+        _inUuids[to] = InUuid(from);
+        if (Inputs.Remove(from, out var m)) Inputs[to] = m;
+        foreach (var list in Items.Values)
+            for (var i = 0; i < list.Count; i++) if (list[i].Source == from) list[i] = list[i] with { Source = to };
+        await EmitAsync("InputNameChanged", new JsonObject { ["oldInputName"] = from, ["inputName"] = to, ["inputUuid"] = InUuid(to) });
     }
 
     private async Task EmitAsync(string type, JsonObject data)

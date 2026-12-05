@@ -142,6 +142,7 @@ public static class ErrorTexts
         ["obs.wrong-state"] = ("OBS is busy with that already", "OBS вече прави това", "OBS уже делает это"),
         ["obs.request-failed"] = ("OBS refused", "OBS отказа", "OBS отказал"),
         ["obs.role-not-set"] = ("No OBS scene chosen for this", "Не е избрана сцена в OBS за това", "Для этого не выбрана сцена в OBS"),
+        ["obs.source-not-set"] = ("No OBS source chosen for this (Edit keys → OBS sources)", "Не е избран източник в OBS за това (Редактиране → OBS източници)", "Для этого не выбран источник в OBS (Редактирование → OBS источники)"),
         ["app.not-found"] = ("Program not found", "Програмата не е намерена", "Программа не найдена"),
         ["app.launch-failed"] = ("Could not start the program", "Програмата не може да се пусне", "Не удалось запустить программу"),
         ["app.close-failed"] = ("The program did not close", "Програмата не се затвори", "Программа не закрылась"),
@@ -177,4 +178,21 @@ public static class ErrorTexts
 public interface IStepsAction
 {
     JsonArray Steps(StepContext ctx, JsonObject step);
+}
+
+/// <summary>
+/// An action that works while the key is held ("Hold to mute"): the deck sends press <c>down</c> when the finger
+/// touches the key and <c>up</c> when it lets go (layout key <c>hold: true</c>). Taps and long presses are not used.
+/// </summary>
+public interface IHoldAction
+{
+    Task<StepResult> HoldAsync(StepContext ctx, JsonObject step, bool down, CancellationToken ct);
+}
+
+/// <summary>Action ids that are hold actions (registered by their plugins), so layouts can mark those keys <c>hold</c>.</summary>
+public static class HoldActions
+{
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> Ids = new(StringComparer.Ordinal);
+    public static void Register(string id) => Ids[id] = 0;
+    public static bool Is(string? id) => id != null && Ids.ContainsKey(id);
 }

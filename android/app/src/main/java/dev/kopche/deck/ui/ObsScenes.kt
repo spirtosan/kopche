@@ -50,6 +50,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+/** M16 source slot: a job (mic, Discord, camera…) and the OBS source chosen for it. */
+private data class SourceSlot(val id: String, val name: String, val icon: String, val source: String?, val found: Boolean)
+
 private data class Slot(val id: String, val name: String, val scene: String?, val builtIn: Boolean, val found: Boolean)
 
 /**
@@ -65,7 +68,26 @@ fun ObsScenesDialog(vm: DeckViewModel, onClose: () -> Unit) {
     var picking by remember { mutableStateOf<Slot?>(null) }
     var naming by remember { mutableStateOf<Slot?>(null) } // Slot("", …) = a new one
     var deleting by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(reload) { vm.section("obs.scenes").let { if (it.ok) data = it.data } }
+    var srcData by remember { mutableStateOf<JsonObject?>(null) }
+    var pickingSource by remember { mutableStateOf<SourceSlot?>(null) }
+    LaunchedEffect(reload) {
+        vm.section("obs.scenes").let { if (it.ok) data = it.data }
+        vm.section("obs.sources").let { if (it.ok) srcData = it.data }
+    }
+
+    fun setSource(slot: String, source: String?) = scope.launch {
+        val c = JsonObject(mapOf("action" to JsonPrimitive("set"), "slot" to JsonPrimitive(slot), "source" to (source?.let { JsonPrimitive(it) } ?: JsonNull)))
+        val r = vm.sectionChange("obs.sources", c)
+        if (!r.ok) android.widget.Toast.makeText(context, r.error?.message ?: "?", android.widget.Toast.LENGTH_LONG).show()
+        reload++
+    }
+    val obsSources = srcData?.get("sources")?.jsonArray?.mapNotNull { it.jsonObject["name"]?.jsonPrimitive?.contentOrNull }.orEmpty()
+    val sourceSlots = srcData?.get("slots")?.jsonArray?.map { it.jsonObject }?.map {
+        SourceSlot(
+            it["id"]!!.jsonPrimitive.content, it["name"]?.jsonPrimitive?.contentOrNull.orEmpty(), it["icon"]?.jsonPrimitive?.contentOrNull ?: "help",
+            it["source"]?.jsonPrimitive?.contentOrNull, it["found"]?.jsonPrimitive?.booleanOrNull != false,
+        )
+    }.orEmpty()
 
     fun change(vararg fields: Pair<String, Any?>) = scope.launch {
         val c = JsonObject(fields.associate { (k, v) -> k to (if (v == null) JsonNull else JsonPrimitive(v.toString())) })
@@ -161,6 +183,32 @@ fun ObsScenesDialog(vm: DeckViewModel, onClose: () -> Unit) {
                             Text(name, color = KColors.Content, fontSize = 15.sp)
                         }
                     }
+                    // M16 "Private from stream": which OBS source is the mic, the game, Discord, the camera…
+                    if (sourceSlots.isNotEmpty()) item {
+                        Text(stringResource(R.string.obs_sources), color = KColors.Amber, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
+                        Text(stringResource(R.string.obs_sources_note), color = KColors.Muted, fontSize = 13.sp)
+                    }
+                    items(sourceSlots, key = { "src:${it.id}" }) { s ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable(enabled = obsSources.isNotEmpty()) { pickingSource = s }.padding(vertical = 6.dp)
+                                .semantics { contentDescription = "source-slot:${s.id}=${s.source ?: ""}" },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(s.icon, fontFamily = Symbols, fontSize = 22.sp, color = KColors.Muted, modifier = Modifier.padding(end = 10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(s.name, color = KColors.Content, fontSize = 16.sp)
+                                Text(
+                                    when {
+                                        s.source == null -> stringResource(R.string.obs_none)
+                                        !s.found -> stringResource(R.string.obs_source_missing, s.source)
+                                        else -> s.source
+                                    },
+                                    color = when { s.source == null -> KColors.Muted; !s.found -> KColors.Red; else -> KColors.Amber },
+                                    fontSize = 14.sp,
+                                )
+                            }
+                        }
+                    }
                     if (missing.isNotEmpty()) item {
                         Text(stringResource(R.string.obs_gone), color = KColors.Red, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
                     }
@@ -194,6 +242,25 @@ fun ObsScenesDialog(vm: DeckViewModel, onClose: () -> Unit) {
                     }
                 }
                 TextButton(onClick = { picking = null }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.edit_cancel)) }
+            }
+        }
+    }
+
+    pickingSource?.let { s ->
+        Dialog(onDismissRequest = { pickingSource = null }) {
+            Column(Modifier.background(KColors.Surface, RoundedCornerShape(20.dp)).padding(16.dp).semantics { contentDescription = "pick-source:${s.id}" }) {
+                Text(s.name, color = KColors.Content, fontSize = 18.sp)
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(listOf<String?>(null) + obsSources) { src ->
+                        Text(
+                            src ?: stringResource(R.string.obs_none),
+                            color = if (src == s.source) KColors.Amber else if (src == null) KColors.Muted else KColors.Content, fontSize = 16.sp,
+                            modifier = Modifier.fillMaxWidth().clickable { pickingSource = null; setSource(s.id, src) }
+                                .padding(vertical = 12.dp, horizontal = 4.dp).semantics { contentDescription = "source:${src ?: ""}" },
+                        )
+                    }
+                }
+                TextButton(onClick = { pickingSource = null }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.edit_cancel)) }
             }
         }
     }

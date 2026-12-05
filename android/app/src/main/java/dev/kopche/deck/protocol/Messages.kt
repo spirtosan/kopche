@@ -37,6 +37,8 @@ data class LayoutKey(
     val icon: String? = null,
     val looks: Map<String, Look>? = null,
     val hasLongPress: Boolean? = null,
+    /** M16: works while held ("Hold to mute"): press down when touched, up when let go. */
+    val hold: Boolean? = null,
     val folder: String? = null,
     val isBack: Boolean? = null,
 )
@@ -69,6 +71,10 @@ data class KeyState(
     /** Live tile value ("14:05", "62°"), drawn big (M11). */
     val value: String? = null,
     val running: Boolean? = null,
+    /** M16: pulse gently (a private mode has been on for a while). */
+    val pulse: Boolean? = null,
+    /** M16: small icons, "mic:0,videocam:1" (0 = crossed out: not on the stream). */
+    val chips: String? = null,
 )
 
 @Serializable

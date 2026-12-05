@@ -277,6 +277,7 @@ public static class LayoutBuilder
             Icon = IconOrNull(k.Icon),
             Looks = BuildLooks(k, locale),
             HasLongPress = k.LongPress is { Count: > 0 } ? true : null,
+            Hold = k.Actions is [JsonObject one] && Actions.HoldActions.Is(one["do"]?.GetValue<string>()) ? true : null,
             Folder = k.Folder,
         };
     }

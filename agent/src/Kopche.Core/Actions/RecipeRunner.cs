@@ -61,6 +61,7 @@ public sealed class RecipeRunner
     /// </summary>
     public Task StartAsync(string deviceId, string? locale, PressMessage press, ResolvedKey key, Action<ActionStatusMessage> send)
     {
+        if (press.Kind is "down" or "up") return HoldAsync(deviceId, locale, press, key, send);
         if (_runs.TryGetValue(key.Id, out var current))
         {
             if (press.Kind == "long")
@@ -76,6 +77,38 @@ public sealed class RecipeRunner
         var run = new Run(press.Id, new CancellationTokenSource());
         if (!_runs.TryAdd(key.Id, run)) { send(new ActionStatusMessage(press.Id, key.Id, "done")); return Task.CompletedTask; }
         return Task.Run(() => RunAsync(deviceId, locale, press, key, branch, steps, run, send));
+    }
+
+    /// <summary>
+    /// Press down / up on a hold key: its one action (an <see cref="IHoldAction"/>) runs right away, never queued behind
+    /// another run of the key (the "up" must not wait). Any other key ignores down / up.
+    /// </summary>
+    private async Task HoldAsync(string deviceId, string? locale, PressMessage press, ResolvedKey key, Action<ActionStatusMessage> send)
+    {
+        if (key.Actions is not [JsonObject step] || _plugins.Get(step["do"]?.GetValue<string>() ?? "") is not IHoldAction hold)
+        {
+            send(new ActionStatusMessage(press.Id, key.Id, "done"));
+            return;
+        }
+        var action = step["do"]!.GetValue<string>();
+        _events.Add("step-resolved", new JsonObject
+        {
+            ["pressId"] = press.Id, ["keyId"] = key.Id, ["branch"] = press.Kind, ["step"] = 1, ["steps"] = 1,
+            ["depth"] = 0, ["do"] = action, ["params"] = step.DeepClone(), ["dryRun"] = _options.DryRun,
+        });
+        StepResult result;
+        if (_options.DryRun) result = StepResult.Success;
+        else
+        {
+            var ctx = new StepContext { DeviceId = deviceId, KeyId = key.Id, Locale = locale, Log = _log };
+            try { result = await hold.HoldAsync(ctx, step, press.Kind == "down", CancellationToken.None); }
+            catch (ActionException e) { result = StepResult.Fail(e.Code, e.Message); }
+            catch (Exception e) { _log.LogError(e, "Hold {Key} crashed", key.Id); result = StepResult.Fail("internal", e.Message); }
+        }
+        _events.Add("step-result", new JsonObject { ["pressId"] = press.Id, ["keyId"] = key.Id, ["step"] = 1, ["depth"] = 0, ["do"] = action, ["ok"] = result.Ok, ["code"] = result.Code, ["message"] = result.Message });
+        _hub.Poke();
+        if (result.Ok) send(new ActionStatusMessage(press.Id, key.Id, "done"));
+        else send(new ActionStatusMessage(press.Id, key.Id, "error", Error: new ActionError(result.Code ?? "internal", Clip(ErrorTexts.Format(result.Code ?? "internal", result.Message ?? "", locale), 300), 1, action)));
     }
 
     internal (string branch, JsonArray steps) PickSteps(ResolvedKey key, string kind)

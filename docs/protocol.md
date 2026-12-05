@@ -126,7 +126,7 @@ Direction: **D→A** deck to agent, **A→D** agent to deck.
 | `state-snapshot` | A→D | full state | `seq`, `keys{}`, `vars{}`, `agent{}` |
 | `state-update` | A→D | changed keys/vars only | `seq`, `keys{}`, `vars{}` (value `null` = removed) |
 | `resync` | D→A | deck missed an update, wants a snapshot | `haveSeq` |
-| `press` | D→A | key pressed | `id`, `keyId`, `profileId`, `pageId`, `kind` (`tap`/`long`), `ts` |
+| `press` | D→A | key pressed | `id`, `keyId`, `profileId`, `pageId`, `kind` (`tap`/`long`; M16 `down`/`up` for `hold` keys), `ts` |
 | `action-status` | A→D | progress of the run started by a press | `pressId`, `keyId`, `status`, `step?`, `steps?`, `text?`, `error?` |
 | `ping` | D→A | heartbeat | `id`, `ts`, `stateSeq` |
 | `pong` | A→D | heartbeat reply | `id`, `ts` (echo), `serverTime`, `stateSeq` |
@@ -167,6 +167,11 @@ Direction: **D→A** deck to agent, **A→D** agent to deck.
 - `looks`: optional per-look overrides. Look names: `off`, `on`, `error`, `unavailable`. Colours are tokens
   (`neutral`, `red`, `green`, `amber`, `blue`, `purple`, `grey`) or `#RRGGBB` — see [ux §2](ux.md#2-colour-tokens).
 - `folder`: if set, tapping opens that folder locally (no `press` sent). Folder pages have a back key at a fixed position.
+- `hold` (M16, `[PROTOCOL CHANGE]`): the key works while held ("Hold to mute"). The deck sends `press` with
+  `kind: "down"` when the finger touches the key and `kind: "up"` when it lets go — also when the touch is cancelled
+  (finger slides off, app goes to the background, connection drops and comes back: the deck sends `up` then). No tap,
+  no long press, no editing gesture on a normal tap. Each gets its own `action-status` (`pending` → `done`/`error`).
+  An older deck that does not know `hold` sends a tap, which changes nothing.
 
 **Key state (in `state-snapshot` / `state-update`)**
 
@@ -179,6 +184,10 @@ Direction: **D→A** deck to agent, **A→D** agent to deck.
 - `value` (M11, ≤ 16 chars): a live tile value ("14:05", "62°", "4:59"). When set the deck draws it big, the icon small
   in a corner and the label below. Comes from the key's `dynamic.value` expression ([recipes §1](recipes.md)).
 - `running`: a recipe for this key is in progress (deck shows progress ring; long-press cancels).
+- `pulse` (M16): the key pulses gently — a reminder that a private mode ("Private chat", "Work call") has been on
+  for a while. From the key's `dynamic.pulse` expression (truthy = pulse).
+- `chips` (M16, ≤ 120 chars): small icons drawn on the key, `"mic:0,sports_esports:1,videocam:1"` — Material Symbols
+  names, `:1` = on the stream, `:0` = crossed out. Used by the "What the stream hears" tile (`dynamic.chips`).
 
 **`vars`** — variables and selected state values the deck may show (diagnostics, tiles):
 `{ "obs.scene": "Main", "prev": "Main" }`.
@@ -230,8 +239,8 @@ kept as `default.json.bak`); the agent's config watcher reloads it and **every**
 | `page-delete` (M9) | `profileId`, `pageId` | — keys nothing else uses go too; the last page can't go (`edit.last-one`) |
 | `folder-add` (M9) | `profileId`, `pageId` or `folderId` (where its key goes), `name`, `icon?` (default `folder`) | `folderId` (`f-xxxxxx`), `keyId` (the key that opens it) |
 | `paste` (M13) | `keyId` (the key to copy, any tab), `profileId`, `pageId` or `folderId` (where the copy goes) | `keyId` (new) — a full copy at the end of that page or folder; changing one never changes the other. A folder key gets its own copy of the folder (keys inside copied too) in the target tab |
-| `section` (M12) | `source` (a settings section a plugin adds: `obs.scenes`) | `obs.scenes`: `connected`, `needsSetup` (M12b: OBS connected, no slot chosen → dot on the button), `scenes[]` (OBS scenes now), `slots[]{id, name, scene, builtIn, found}` — names in the deck's language; M12b `keys{scene: [keyId]}` (scene keys on the deck), `missing[]{keyId, scene}` (scene gone from OBS) |
-| `section-change` (M12) | `source`, `change` — `obs.scenes`: `{action: set, slot, scene}` (scene `null` = empty) · `{action: add, name}` · `{action: rename, slot, name}` · `{action: delete, slot}` (not `starting`/`main`/`brb`/`ending`) · M12b `{action: key-on, scene, profileId, pageId?}` (a normal key in the next free square) · `{action: key-off, scene}` · `{action: remove-key, keyId}` (scene keys only) | `add`: `slot` (new id `s-xxxxxx`); `key-on`: `keyId` |
+| `section` (M12) | `source` (a settings section a plugin adds: `obs.scenes`; M16 `obs.sources`) | `obs.sources` (M16): `connected`, `sources[]{name, kind}` (OBS sources now), `slots[]{id, name, icon, audio, source?, found}` (mic, desktop, game, discord, music, camera, overlay) · `obs.scenes`: `connected`, `needsSetup` (M12b: OBS connected, no slot chosen → dot on the button), `scenes[]` (OBS scenes now), `slots[]{id, name, scene, builtIn, found}` — names in the deck's language; M12b `keys{scene: [keyId]}` (scene keys on the deck), `missing[]{keyId, scene}` (scene gone from OBS) |
+| `section-change` (M12) | `source`, `change` — M16 `obs.sources`: `{action: set, slot, source}` (source `null` = none) · `obs.scenes`: `{action: set, slot, scene}` (scene `null` = empty) · `{action: add, name}` · `{action: rename, slot, name}` · `{action: delete, slot}` (not `starting`/`main`/`brb`/`ending`) · M12b `{action: key-on, scene, profileId, pageId?}` (a normal key in the next free square) · `{action: key-off, scene}` · `{action: remove-key, keyId}` (scene keys only) | `add`: `slot` (new id `s-xxxxxx`); `key-on`: `keyId` |
 
 | `restore-point` (backups) | `name?` (none = an automatic label) | `id`, `label` — a restore point of all settings now (Settings → Save restore point); the list, restore, rename and delete are on the PC (Edit keys → Restore points) |
 

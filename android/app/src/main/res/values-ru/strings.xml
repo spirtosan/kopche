@@ -175,4 +175,7 @@
     <string name="restore_name">Название (необязательно)</string>
     <string name="restore_save_button">Сохранить</string>
     <string name="restore_saved">Точка восстановления сохранена на компьютере</string>
+    <string name="obs_sources">Источники (лично, не для стрима)</string>
+    <string name="obs_sources_note">Какой источник в OBS — микрофон, игра, Discord, камера… Их используют Личный разговор, Рабочий звонок, Удерживать для тишины и Что слышит стрим. Меняется только OBS: вы и друзья по-прежнему слышите друг друга.</string>
+    <string name="obs_source_missing">В OBS больше нет источника «%1$s»</string>
 </resources>

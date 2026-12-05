@@ -177,4 +177,7 @@
     <string name="restore_name">Name (optional)</string>
     <string name="restore_save_button">Save</string>
     <string name="restore_saved">Restore point saved on the PC</string>
+    <string name="obs_sources">Sources (Private from stream)</string>
+    <string name="obs_sources_note">Which OBS source is your mic, game, Discord, camera… Used by Private chat, Work call, Hold to mute and What the stream hears. Only OBS changes: you and your friends still hear each other.</string>
+    <string name="obs_source_missing">OBS has no source \"%1$s\" now</string>
 </resources>

@@ -66,6 +66,8 @@ fun KeyView(
     size: Dp,
     onTap: () -> Unit,
     onLong: () -> Unit,
+    /** M16 hold keys (not in edit mode): called with true when touched, false when let go or cancelled. */
+    onHold: ((Boolean) -> Unit)? = null,
 ) {
     val lookName = if (!live) "offline" else state?.look ?: "off"
     val look = key.looks?.get(lookName)
@@ -98,13 +100,22 @@ fun KeyView(
     // The gesture block below lives as long as the key; read the latest callbacks (edit mode swaps them).
     val tap by androidx.compose.runtime.rememberUpdatedState(onTap)
     val long by androidx.compose.runtime.rememberUpdatedState(onLong)
+    val hold by androidx.compose.runtime.rememberUpdatedState(onHold)
+    val holdKey = key.hold == true && onHold != null
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(70), label = "scale")
     val density = LocalDensity.current
     val progress = pending?.let { p -> if (p.step != null && p.steps != null && p.steps > 0) p.step to p.steps else null }
     val desc = "key:${key.id} look:$lookName pending:${pending != null}" +
         (progress?.let { " step:${it.first}/${it.second}" } ?: "") + (pending?.text?.let { " text:$it" } ?: "") +
-        (value?.let { " value:$it" } ?: "") + (state?.image?.let { " image:${it.take(8)}" } ?: "")
+        (value?.let { " value:$it" } ?: "") + (state?.image?.let { " image:${it.take(8)}" } ?: "") +
+        (if (state?.pulse == true) " pulse:true" else "") + (state?.chips?.let { " chips:$it" } ?: "")
+    val chips = state?.chips?.split(',')?.mapNotNull { c -> c.split(':').takeIf { it.size == 2 }?.let { it[0] to (it[1] == "1") } }.orEmpty()
+    // Reminder: a gentle breathing of the key's colour while a private mode has been on for a while.
+    val pulseAlpha = if (state?.pulse == true && live) {
+        val t = rememberInfiniteTransition(label = "pulse")
+        t.animateFloat(1f, 0.45f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulseAlpha").value
+    } else 1f
 
     Box(
         modifier = Modifier
@@ -113,7 +124,7 @@ fun KeyView(
             .scale(scale)
             .semantics { contentDescription = desc }
             .clip(KeyShape)
-            .background(bg)
+            .background(bg.copy(alpha = bg.alpha * pulseAlpha))
             .then(if (key.folder != null) Modifier.dashedBorder(KColors.Muted) else Modifier)
             .then(
                 when {
@@ -122,8 +133,15 @@ fun KeyView(
                     else -> Modifier
                 },
             )
-            .pointerInput(key.id) {
-                detectTapGestures(
+            .pointerInput(key.id, holdKey) {
+                if (holdKey) {
+                    // Hold key: down at the touch, up at the release — also when the touch is cancelled or the key leaves.
+                    detectTapGestures(onPress = {
+                        pressed = true
+                        hold?.invoke(true)
+                        try { tryAwaitRelease() } finally { pressed = false; hold?.invoke(false) }
+                    })
+                } else detectTapGestures(
                     onPress = { pressed = true; tryAwaitRelease(); pressed = false },
                     onTap = { tap() },
                     onLongPress = { long() },
@@ -149,6 +167,20 @@ fun KeyView(
             }
             state?.badge?.let {
                 Text(it, color = Color.White, fontSize = 11.sp, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp))
+            }
+            return@Box
+        }
+        if (chips.isNotEmpty() && progress == null) {
+            // "What the stream hears": a row of small icons, crossed out when not on the stream.
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(6.dp)) {
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                    val chipSize = size * (if (chips.size <= 2) 0.26f else if (chips.size == 3) 0.2f else 0.16f)
+                    for ((name, on) in chips) ChipIcon(name, on, chipSize, content)
+                }
+                if (label != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(label, color = content.copy(alpha = 0.8f), fontSize = if (size < 90.dp) 11.sp else 12.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             return@Box
         }
@@ -188,6 +220,21 @@ private fun Modifier.dashedBorder(color: Color) = drawWithContent {
         cornerRadius = CornerRadius(18.dp.toPx()),
         style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))),
     )
+}
+
+/** One chip of the stream tile: the icon, faded and crossed out with a red line when it is not on the stream. */
+@Composable
+private fun ChipIcon(name: String, on: Boolean, size: Dp, color: Color) {
+    val red = KColors.Red
+    Box(
+        Modifier.semantics { contentDescription = "chip:$name:${if (on) 1 else 0}" }.drawWithContent {
+            drawContent()
+            if (!on) {
+                val w = 2.5.dp.toPx()
+                drawLine(red, Offset(w, w), Offset(this.size.width - w, this.size.height - w), strokeWidth = w, cap = StrokeCap.Round)
+            }
+        },
+    ) { KeyIcon(name, size, if (on) color else color.copy(alpha = 0.45f)) }
 }
 
 /** Recipe progress: a faint full track plus an arc that fills step by step (step/steps). */

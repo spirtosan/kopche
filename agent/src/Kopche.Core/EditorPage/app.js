@@ -33,6 +33,7 @@ const TEXT = {
     obs: "OBS scenes", obsIntro: "Pick which OBS scene does each job. Go live, BRB and slot keys use these. Add your own slots (Gameplay, Just chatting…).", obsNone: "— not chosen —", obsClosed: "OBS is not connected: start OBS to pick from your scenes.", obsMissing: "OBS has no scene «{0}» now.", obsAdd: "Add slot", obsNewSlot: "New slot", obsRename: "Rename slot", obsConfirmDelete: "Delete the slot «{0}»? Keys using it will do nothing.", close: "Close",
     bk: "Restore points", bkIntro: "Kopche saves your keys and settings by itself before you change them, and again 30 minutes after you stop. Go back to any point with Restore — the state before the restore is saved too, so a restore can be undone.", bkName: "Name (optional)", bkSave: "Save restore point", bkSaved: "Restore point saved", bkExport: "Export settings…", bkExportPoints: "Include restore points", bkImport: "Import settings…", bkList: "Saved points", bkEmpty: "No restore points yet. One is made by itself the first time you change something.", bkRestore: "Restore", bkRename: "Rename", bkConfirmRestore: "Go back to «{0}»? Your keys now are saved first, so you can undo this.", bkConfirmDelete: "Delete the restore point «{0}»?", bkConfirmImport: "Import these settings? Your keys and settings now are replaced (saved first as a restore point, so you can undo it). Paired phones stay paired.\n\n{0}", bkImportPoints: "Also add the restore points in the file ({0})?", bkOther: "from other PC", bkKept: "kept", bkRestored: "Settings were restored: {0}.", bkImported: "Settings were imported.", bkUndo: "Undo", bkUndone: "Restore undone",
     obsSlots: "What each job uses", obsKeys: "Scene keys on the deck", obsKeysNote: "Tick a scene to put its key in the next free square of the tab you have open ({0}). Untick to remove it. You can move it like any key.", obsGone: "Keys for scenes OBS no longer has", remove: "Remove",
+    obsSrc: "Sources (Private from stream)", obsSrcIntro: "Which OBS source is your mic, your game, Discord, the camera… The keys Private chat, Work call and Hold to mute and the tile What the stream hears use them. They change OBS only: you and your friends still hear each other.", obsSrcMissing: "OBS has no source \"{0}\" now",
   },
   bg: {
     title: "Редактиране на бутони", screen: "Екран", undo: "Отмени", name: "Име", icon: "Икона", picture: "Картинка", noIcon: "Без",
@@ -60,6 +61,7 @@ const TEXT = {
     obs: "OBS сцени", obsIntro: "Избери коя OBS сцена за какво е. Бутоните На живо, BRB и бутоните за слотове ги ползват. Добави свои слотове (Игра, Разговор…).", obsNone: "— не е избрана —", obsClosed: "OBS не е свързан: пусни OBS, за да избереш от сцените си.", obsMissing: "В OBS вече няма сцена «{0}».", obsAdd: "Добави слот", obsNewSlot: "Нов слот", obsRename: "Преименувай слота", obsConfirmDelete: "Да изтрия слота «{0}»? Бутоните, които го ползват, няма да правят нищо.", close: "Затвори",
     bk: "Точки за връщане", bkIntro: "Kopche сам запазва бутоните и настройките преди да ги промените и пак 30 минути след като спрете. Върнете се към която и да е точка с „Върни“ — състоянието преди връщането също се запазва, така че връщането може да се отмени.", bkName: "Име (по желание)", bkSave: "Запази точка за връщане", bkSaved: "Точката за връщане е запазена", bkExport: "Изнеси настройките…", bkExportPoints: "С точките за връщане", bkImport: "Внеси настройки…", bkList: "Запазени точки", bkEmpty: "Още няма точки. Първата се прави сама, щом промените нещо.", bkRestore: "Върни", bkRename: "Преименувай", bkConfirmRestore: "Да се върна ли към «{0}»? Сегашните бутони се запазват първо, така че може да отмените.", bkConfirmDelete: "Да изтрия ли точката «{0}»?", bkConfirmImport: "Да внеса ли тези настройки? Сегашните бутони и настройки се заменят (първо се запазват като точка, така че може да отмените). Сдвоените телефони остават сдвоени.\n\n{0}", bkImportPoints: "Да добавя ли и точките за връщане от файла ({0})?", bkOther: "от друг компютър", bkKept: "пази се", bkRestored: "Настройките са възстановени: {0}.", bkImported: "Настройките са внесени.", bkUndo: "Отмени", bkUndone: "Връщането е отменено",
     obsSlots: "Коя сцена за какво", obsKeys: "Бутони за сцени", obsKeysNote: "Отметни сцена, за да сложиш бутона й на първото свободно място в отворения раздел ({0}). Махни отметката, за да го премахнеш. Местиш го като всеки бутон.", obsGone: "Бутони за сцени, които вече ги няма в OBS", remove: "Премахни",
+    obsSrc: "Източници (Лично, не за стрийма)", obsSrcIntro: "Кой източник в OBS е микрофонът, играта, Discord, камерата… Бутоните Личен разговор, Служебен разговор и Задръж за тишина и плочката Какво чува стриймът ги ползват. Променят само OBS: ти и приятелите ти продължавате да се чувате.", obsSrcMissing: "В OBS вече няма източник „{0}“",
   },
   ru: {
     title: "Редактирование кнопок", screen: "Экран", undo: "Отменить", name: "Название", icon: "Значок", picture: "Картинка", noIcon: "Без",
@@ -87,6 +89,7 @@ const TEXT = {
     obs: "OBS сцены", obsIntro: "Выберите, какая сцена OBS для чего. Их используют кнопки В эфир, BRB и кнопки слотов. Добавляйте свои слоты (Игра, Общение…).", obsNone: "— не выбрана —", obsClosed: "OBS не подключён: запустите OBS, чтобы выбрать из своих сцен.", obsMissing: "В OBS сейчас нет сцены «{0}».", obsAdd: "Добавить слот", obsNewSlot: "Новый слот", obsRename: "Переименовать слот", obsConfirmDelete: "Удалить слот «{0}»? Кнопки с ним перестанут что-либо делать.", close: "Закрыть",
     bk: "Точки восстановления", bkIntro: "Kopche сам сохраняет кнопки и настройки перед тем, как вы их меняете, и ещё раз через 30 минут после последнего изменения. Вернитесь к любой точке кнопкой «Вернуть» — состояние до возврата тоже сохраняется, так что возврат можно отменить.", bkName: "Название (необязательно)", bkSave: "Сохранить точку восстановления", bkSaved: "Точка восстановления сохранена", bkExport: "Экспорт настроек…", bkExportPoints: "С точками восстановления", bkImport: "Импорт настроек…", bkList: "Сохранённые точки", bkEmpty: "Точек пока нет. Первая появится сама, как только вы что-то измените.", bkRestore: "Вернуть", bkRename: "Переименовать", bkConfirmRestore: "Вернуться к «{0}»? Текущие кнопки сначала сохранятся, так что это можно отменить.", bkConfirmDelete: "Удалить точку «{0}»?", bkConfirmImport: "Импортировать эти настройки? Текущие кнопки и настройки будут заменены (сначала сохранятся как точка, так что можно отменить). Сопряжённые телефоны останутся сопряжёнными.\n\n{0}", bkImportPoints: "Добавить и точки восстановления из файла ({0})?", bkOther: "с другого ПК", bkKept: "хранится", bkRestored: "Настройки восстановлены: {0}.", bkImported: "Настройки импортированы.", bkUndo: "Отменить", bkUndone: "Возврат отменён",
     obsSlots: "Какая сцена для чего", obsKeys: "Кнопки сцен", obsKeysNote: "Отметьте сцену, чтобы её кнопка встала на первое свободное место открытой вкладки ({0}). Снимите отметку, чтобы убрать её. Перемещается как любая кнопка.", obsGone: "Кнопки сцен, которых больше нет в OBS", remove: "Убрать",
+    obsSrc: "Источники (лично, не для стрима)", obsSrcIntro: "Какой источник в OBS — ваш микрофон, игра, Discord, камера… Их используют кнопки Личный разговор, Рабочий звонок и Удерживать для тишины и плитка Что слышит стрим. Меняется только OBS: вы и друзья по-прежнему слышите друг друга.", obsSrcMissing: "В OBS больше нет источника «{0}»",
   },
 }[LANG];
 
@@ -818,6 +821,7 @@ async function drawObs() {
   $("obs-gone").replaceChildren(...(d.missing?.length ? [el("h3", { text: TEXT.obsGone })] : []),
     ...(d.missing || []).map((m) => el("div", { class: "gone" }, el("span", { text: m.scene }),
       el("button", { type: "button", class: "ghost", "data-remove": m.keyId, onclick: () => obsChange({ action: "remove-key", keyId: m.keyId }, true) }, TEXT.remove))));
+  drawObsSources();
   $("obs-slots").replaceChildren(...d.slots.map((s) => {
     // OBS's scenes; a chosen scene OBS doesn't have (now) stays in the list so the choice is visible.
     const names = [...d.scenes];
@@ -839,6 +843,27 @@ async function drawObs() {
       el("div", { class: "slot-head" }, el("b", { text: s.name }), ...own),
       sel,
       s.found ? null : el("p", { class: "error", text: TEXT.obsMissing.replace("{0}", s.scene) }));
+  }));
+}
+
+// M16 source slots: one drop-down of OBS's sources per job (mic, desktop audio, game, Discord, music, camera, overlay).
+async function drawObsSources() {
+  let d;
+  try { d = await editor("section", { source: "obs.sources" }); } catch (e) { $("obs-src").replaceChildren(); return; }
+  $("obs-src").replaceChildren(...d.slots.map((s) => {
+    const names = d.sources.map((x) => x.name);
+    if (s.source && !names.includes(s.source)) names.push(s.source);
+    const sel = el("select", { "data-source-slot": s.id, onchange: async () => {
+      try { await editor("section-change", { source: "obs.sources", change: { action: "set", slot: s.id, source: sel.value || null } }); toast(TEXT.saved); }
+      catch (e) { toast(e.message, true); }
+      await drawObsSources();
+    } }, el("option", { value: "", text: TEXT.obsNone }), ...names.map((n) => el("option", { value: n, text: n })));
+    sel.value = s.source || "";
+    sel.disabled = names.length === 0;
+    return el("div", { class: "slot" },
+      el("div", { class: "slot-head" }, sym(s.icon), el("b", { text: s.name })),
+      sel,
+      s.found ? null : el("p", { class: "error", text: TEXT.obsSrcMissing.replace("{0}", s.source) }));
   }));
 }
 
@@ -983,7 +1008,7 @@ function init() {
 
   if (!SECRET) { setBanner(TEXT.noSecret); return; }
 
-  t("t-obs", TEXT.obs); t("obs-title", TEXT.obs); t("obs-slots-title", TEXT.obsSlots); t("obs-keys-title", TEXT.obsKeys); t("obs-intro", TEXT.obsIntro); t("t-obs-add", TEXT.obsAdd); t("obs-close", TEXT.close);
+  t("t-obs", TEXT.obs); t("obs-title", TEXT.obs); t("obs-slots-title", TEXT.obsSlots); t("obs-keys-title", TEXT.obsKeys); t("obs-intro", TEXT.obsIntro); t("obs-src-title", TEXT.obsSrc); t("obs-src-intro", TEXT.obsSrcIntro); t("t-obs-add", TEXT.obsAdd); t("obs-close", TEXT.close);
   $("obs-btn").addEventListener("click", openObs);
   t("t-bk", TEXT.bk); t("bk-title", TEXT.bk); t("bk-intro", TEXT.bkIntro); t("bk-save", TEXT.bkSave); t("t-bk-export", TEXT.bkExport);
   t("t-bk-export-points", TEXT.bkExportPoints); t("t-bk-import", TEXT.bkImport); t("bk-list-title", TEXT.bkList); t("bk-close", TEXT.close); t("restored-undo", TEXT.bkUndo);

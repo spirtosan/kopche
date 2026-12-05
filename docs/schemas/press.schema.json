@@ -14,7 +14,7 @@
     "profileId": { "$ref": "common.schema.json#/$defs/entityId" },
     "pageId": { "$ref": "common.schema.json#/$defs/entityId" },
     "folderId": { "$ref": "common.schema.json#/$defs/entityId" },
-    "kind": { "enum": ["tap", "long"] },
+    "kind": { "enum": ["tap", "long", "down", "up"], "description": "down / up (M16) only for a key with hold: true" },
     "ts": { "$ref": "common.schema.json#/$defs/epochMs" }
   }
 }

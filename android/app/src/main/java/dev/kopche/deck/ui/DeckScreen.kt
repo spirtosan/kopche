@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 fun DeckScreen(
     state: DeckState,
     onPress: (LayoutKey, Boolean, android.view.View?) -> Unit,
+    onHold: (LayoutKey, Boolean) -> Unit = { _, _ -> },
     onSelectProfile: (String) -> Unit,
     onSelectPage: (Int) -> Unit,
     onOpenSettings: () -> Unit,
@@ -77,7 +78,7 @@ fun DeckScreen(
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when {
                 layout == null || profile == null -> Text(stringResource(R.string.waiting_layout), color = KColors.Muted)
-                state.location?.folderId != null -> KeyGrid(state.visibleKeys, layout.grid, state, view, onPress, edit)
+                state.location?.folderId != null -> KeyGrid(state.visibleKeys, layout.grid, state, view, onPress, onHold, edit)
                 else -> {
                     val pager = rememberPagerState(initialPage = state.location?.pageIndex ?: 0) { profile.pages.size }
                     LaunchedEffect(state.location?.pageIndex, profile.id) {
@@ -88,7 +89,7 @@ fun DeckScreen(
                         snapshotFlow { pager.currentPage }.collect { onSelectPage(it) }
                     }
                     HorizontalPager(pager, Modifier.fillMaxSize(), key = { profile.pages[it].id }) { index ->
-                        KeyGrid(profile.pages[index].keys, layout.grid, state, view, onPress, edit)
+                        KeyGrid(profile.pages[index].keys, layout.grid, state, view, onPress, onHold, edit)
                     }
                 }
             }
@@ -107,6 +108,7 @@ private fun KeyGrid(
     state: DeckState,
     view: android.view.View,
     onPress: (LayoutKey, Boolean, android.view.View?) -> Unit,
+    onHold: (LayoutKey, Boolean) -> Unit = { _, _ -> },
     edit: EditCallbacks? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
@@ -140,6 +142,7 @@ private fun KeyGrid(
                             }
                         },
                         onLong = { if (edit == null) onPress(k, true, view) else if (k.isBack != true) edit.onStartMove(k) },
+                        onHold = if (edit == null && k.hold == true) { down -> onHold(k, down) } else null,
                     )
                 }
             }

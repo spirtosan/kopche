@@ -144,6 +144,209 @@
       "params": { "type": "object", "properties": {
         "transition": { "type": "string", "title": { "en": "Transition (optional)", "bg": "Преход (по избор)", "ru": "Переход (необязательно)" } } } },
       "errors": ["obs.not-running"]
+    },
+    {
+      "id": "obs.private.chat",
+      "version": "1.0.0",
+      "category": "obs",
+      "safety": "direct",
+      "icon": "voice_over_off",
+      "milestone": "M16",
+      "name": {
+        "en": "Private chat",
+        "bg": "Личен разговор",
+        "ru": "Личный разговор"
+      },
+      "description": {
+        "en": "Tap: the stream stops hearing your mic and Discord, and shows your \"private\" picture. You and your friends still hear each other (only OBS is muted). Tap again: everything back as it was. Sources: Edit keys → OBS sources.",
+        "bg": "Докосни: стриймът спира да чува микрофона и Discord и показва табелата „Лично“. Ти и приятелите ти продължавате да се чувате (заглушено е само в OBS). Пак: всичко както беше. Източници: Редактиране → OBS източници.",
+        "ru": "Нажатие: стрим перестаёт слышать микрофон и Discord и показывает табличку «Лично». Вы и друзья по-прежнему слышите друг друга (выключено только в OBS). Ещё раз: всё как было. Источники: Редактирование → OBS источники."
+      },
+      "params": {
+        "type": "object",
+        "properties": {
+          "discord": {
+            "type": "boolean",
+            "title": {
+              "en": "Also mute Discord on the stream",
+              "bg": "Заглуши и Discord в стрийма",
+              "ru": "Выключить и Discord в стриме"
+            },
+            "default": true
+          },
+          "overlay": {
+            "type": "boolean",
+            "title": {
+              "en": "Show the private picture",
+              "bg": "Покажи табелата „Лично“",
+              "ru": "Показать табличку «Лично»"
+            },
+            "default": true
+          },
+          "remind": {
+            "type": "integer",
+            "title": {
+              "en": "Remind me after (minutes, 0 = never)",
+              "bg": "Напомни след (минути, 0 = никога)",
+              "ru": "Напомнить через (минут, 0 = никогда)"
+            },
+            "minimum": 0,
+            "maximum": 240,
+            "default": 5
+          }
+        }
+      },
+      "state": [
+        {
+          "key": "obs.private",
+          "arg": "mode",
+          "type": "boolean"
+        }
+      ],
+      "suggestedState": "obs.private('chat')",
+      "suggestedDynamic": {
+        "badge": "obs.private.warning('chat')",
+        "pulse": "obs.private.long('chat|$remind')"
+      },
+      "suggestedOnColor": "amber",
+      "errors": [
+        "obs.not-running",
+        "obs.source-not-set"
+      ]
+    },
+    {
+      "id": "obs.private.call",
+      "version": "1.0.0",
+      "category": "obs",
+      "safety": "direct",
+      "icon": "work",
+      "milestone": "M16",
+      "name": {
+        "en": "Work call",
+        "bg": "Служебен разговор",
+        "ru": "Рабочий звонок"
+      },
+      "description": {
+        "en": "Tap: the stream stops hearing your mic, switches to your BRB scene and hides the camera. Tap again: back to the scene you were on, mic and camera back. Only OBS changes.",
+        "bg": "Докосни: стриймът спира да чува микрофона, минава на BRB сцената и скрива камерата. Пак: обратно на сцената, където беше, микрофонът и камерата се връщат. Променя се само OBS.",
+        "ru": "Нажатие: стрим перестаёт слышать микрофон, переключается на сцену BRB и прячет камеру. Ещё раз: обратно на прежнюю сцену, микрофон и камера возвращаются. Меняется только OBS."
+      },
+      "params": {
+        "type": "object",
+        "properties": {
+          "brb": {
+            "type": "boolean",
+            "title": {
+              "en": "Switch to the BRB scene",
+              "bg": "Мини на BRB сцената",
+              "ru": "Переключить на сцену BRB"
+            },
+            "default": true
+          },
+          "camera": {
+            "type": "boolean",
+            "title": {
+              "en": "Hide the camera",
+              "bg": "Скрий камерата",
+              "ru": "Спрятать камеру"
+            },
+            "default": true
+          },
+          "remind": {
+            "type": "integer",
+            "title": {
+              "en": "Remind me after (minutes, 0 = never)",
+              "bg": "Напомни след (минути, 0 = никога)",
+              "ru": "Напомнить через (минут, 0 = никогда)"
+            },
+            "minimum": 0,
+            "maximum": 240,
+            "default": 5
+          }
+        }
+      },
+      "state": [
+        {
+          "key": "obs.private",
+          "arg": "mode",
+          "type": "boolean"
+        }
+      ],
+      "suggestedState": "obs.private('call')",
+      "suggestedDynamic": {
+        "badge": "obs.private.warning('call')",
+        "pulse": "obs.private.long('call|$remind')"
+      },
+      "suggestedOnColor": "amber",
+      "errors": [
+        "obs.not-running",
+        "obs.source-not-set",
+        "obs.role-not-set"
+      ]
+    },
+    {
+      "id": "obs.private.hold",
+      "version": "1.0.0",
+      "category": "obs",
+      "safety": "direct",
+      "icon": "front_hand",
+      "milestone": "M16",
+      "name": {
+        "en": "Hold to mute (cough key)",
+        "bg": "Задръж за тишина (за кашляне)",
+        "ru": "Удерживать для тишины (кашель)"
+      },
+      "description": {
+        "en": "Hold the key: the stream does not hear your mic. Let go: it hears you again. Friends in Discord still hear you.",
+        "bg": "Задръж бутона: стриймът не чува микрофона. Пуснеш ли: пак те чува. Приятелите в Discord продължават да те чуват.",
+        "ru": "Держите кнопку: стрим не слышит микрофон. Отпустите: снова слышит. Друзья в Discord по-прежнему вас слышат."
+      },
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "state": [
+        {
+          "key": "obs.private",
+          "arg": "mode",
+          "type": "boolean"
+        }
+      ],
+      "suggestedState": "obs.private('hold')",
+      "suggestedDynamic": {
+        "badge": "obs.private.warning('hold')"
+      },
+      "suggestedOnColor": "red",
+      "errors": [
+        "obs.not-running",
+        "obs.source-not-set"
+      ]
+    },
+    {
+      "id": "obs.stream.hears",
+      "version": "1.0.0",
+      "category": "obs",
+      "safety": "direct",
+      "icon": "hearing",
+      "milestone": "M16",
+      "name": {
+        "en": "What the stream hears",
+        "bg": "Какво чува стриймът",
+        "ru": "Что слышит стрим"
+      },
+      "description": {
+        "en": "Shows your mic, game, Discord and camera; crossed out = not on the stream right now. Read from OBS. A tap does nothing.",
+        "bg": "Показва микрофона, играта, Discord и камерата; задраскано = не е в стрийма в момента. Чете се от OBS. Докосването не прави нищо.",
+        "ru": "Показывает микрофон, игру, Discord и камеру; зачёркнуто = сейчас не в стриме. Берётся из OBS. Нажатие ничего не делает."
+      },
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "suggestedDynamic": {
+        "chips": "obs.stream.hears"
+      },
+      "errors": []
     }
   ]
 }

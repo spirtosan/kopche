@@ -37,6 +37,8 @@ public sealed record LayoutKey
     public string? Icon { get; init; }
     public Dictionary<string, Look>? Looks { get; init; }
     public bool? HasLongPress { get; init; }
+    /// <summary>(Private from stream) the key works while held: the deck sends press down / up instead of a tap.</summary>
+    public bool? Hold { get; init; }
     public string? Folder { get; init; }
     public bool? IsBack { get; init; }
 }
@@ -65,6 +67,10 @@ public sealed record KeyState
     /// <summary>Live tile value ("14:05", "62°", "4:59"), drawn big; null = a normal key.</summary>
     public string? Value { get; init; }
     public bool? Running { get; init; }
+    /// <summary>(M16) The key pulses gently: a reminder that a private mode has been on for a while.</summary>
+    public bool? Pulse { get; init; }
+    /// <summary>(M16) Small icons on the key, "icon:1" = on the stream, "icon:0" = crossed out; comma-separated.</summary>
+    public string? Chips { get; init; }
 }
 
 public sealed record Heartbeat(int IntervalMs, int TimeoutMs);

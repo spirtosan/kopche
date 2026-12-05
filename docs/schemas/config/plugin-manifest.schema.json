@@ -34,7 +34,7 @@
     "suggestedDynamic": {
       "type": "object",
       "description": "Live parts the editor pre-fills for a key that uses this action alone ($params filled), e.g. a tile value",
-      "propertyNames": { "enum": ["label", "icon", "image", "badge", "value"] },
+      "propertyNames": { "enum": ["label", "icon", "image", "badge", "value", "pulse", "chips"] },
       "additionalProperties": { "type": "string" }
     },
     "suggestedOnColor": { "type": "string", "description": "Colour of the on look the editor pre-fills when the person chose none (timer done = red)" },

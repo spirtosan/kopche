@@ -98,6 +98,7 @@
           "additionalProperties": { "$ref": "#/$defs/look" }
         },
         "hasLongPress": { "type": "boolean", "default": false },
+        "hold": { "type": "boolean", "default": false, "description": "M16: the key works while held; the deck sends press kind down when touched and up when let go (also when the touch is cancelled), no tap / long" },
         "folder": { "anyOf": [{ "$ref": "#/$defs/entityId" }, { "type": "null" }] },
         "isBack": { "type": "boolean", "default": false, "description": "Back key of a folder page" }
       }
@@ -140,7 +141,9 @@
         "image": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }] },
         "badge": { "type": ["string", "null"], "maxLength": 8 },
         "value": { "type": ["string", "null"], "maxLength": 16 },
-        "running": { "type": "boolean" }
+        "running": { "type": "boolean" },
+        "pulse": { "type": "boolean", "description": "M16: the key pulses gently (a private mode has been on for a while)" },
+        "chips": { "type": ["string", "null"], "maxLength": 120, "pattern": "^([a-z0-9_]+:[01])(,[a-z0-9_]+:[01])*$", "description": "M16: small icons on the key (Material Symbols names); :0 = crossed out (not on the stream)" }
       },
       "additionalProperties": false
     },

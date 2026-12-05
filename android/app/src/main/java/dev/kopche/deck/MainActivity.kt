@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
                         DeckScreen(
                             state = state,
                             onPress = vm::press,
+                            onHold = vm::hold,
                             onSelectProfile = vm::selectProfile,
                             onSelectPage = vm::selectPage,
                             onOpenSettings = { vm.settingsHint.settingsOpened(); showSettings = true },
