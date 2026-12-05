@@ -20,7 +20,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
       - run: dotnet test agent/tests/Kopche.Core.Tests --nologo
       - name: Signing key from secrets
         shell: pwsh
