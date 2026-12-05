@@ -33,4 +33,24 @@
   <data name="PairNoLan" xml:space="preserve"><value>No network found: connect the phone with a USB cable.</value></data>
   <data name="DeviceOnline" xml:space="preserve"><value>online</value></data>
   <data name="DeviceOffline" xml:space="preserve"><value>last seen {0}</value></data>
+  <data name="MenuBackups" xml:space="preserve"><value>Backups</value></data>
+  <data name="MenuSavePoint" xml:space="preserve"><value>Save restore point</value></data>
+  <data name="MenuRestorePoints" xml:space="preserve"><value>Restore points…</value></data>
+  <data name="MenuExport" xml:space="preserve"><value>Export settings…</value></data>
+  <data name="MenuImport" xml:space="preserve"><value>Import settings…</value></data>
+  <data name="PointSaved" xml:space="preserve"><value>Restore point saved.</value></data>
+  <data name="ExportHeading" xml:space="preserve"><value>Export your keys and settings</value></data>
+  <data name="ExportText" xml:space="preserve"><value>One zip file with your keys, steps, pictures and settings — to move to another PC or keep as a backup. Paired phones, passwords and logs are not included.</value></data>
+  <data name="ExportPoints" xml:space="preserve"><value>Include restore points</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Export…</value></data>
+  <data name="ExportDone" xml:space="preserve"><value>Settings exported: {0}</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Export failed: {0}</value></data>
+  <data name="ImportHeading" xml:space="preserve"><value>Import these settings?</value></data>
+  <data name="ImportText" xml:space="preserve"><value>{0}
+
+Your keys and settings now are replaced. They are saved first as a restore point, so you can undo this (Restore points…). Paired phones stay paired; phones update at once.</value></data>
+  <data name="ImportPoints" xml:space="preserve"><value>Also add the restore points in the file ({0})</value></data>
+  <data name="ImportButton" xml:space="preserve"><value>Import</value></data>
+  <data name="ImportDone" xml:space="preserve"><value>Settings were imported. To undo: Restore points… → "Before import".</value></data>
+  <data name="FileFilter" xml:space="preserve"><value>Kopche settings (*.zip)|*.zip</value></data>
 </root>

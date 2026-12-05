@@ -172,4 +172,9 @@
     <string name="obs_keys_note">Tick a scene to put its key in the next free square of the tab you have open (%1$s). Untick to remove it.</string>
     <string name="obs_gone">Keys for scenes OBS no longer has</string>
     <string name="obs_remove">Remove</string>
+    <string name="restore_save">Save restore point</string>
+    <string name="restore_hint">Saves all your keys and settings on the PC now. To go back to it later: on the PC, Kopche icon → Restore points…</string>
+    <string name="restore_name">Name (optional)</string>
+    <string name="restore_save_button">Save</string>
+    <string name="restore_saved">Restore point saved on the PC</string>
 </resources>

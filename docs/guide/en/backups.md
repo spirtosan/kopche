@@ -1,0 +1,102 @@
+# Move to another PC and backups
+
+Kopche keeps your keys safe in two ways:
+
+- **Restore points** — Kopche saves your keys and settings by itself, on this PC. If a change goes wrong, go back.
+- **Export / Import** — one file with everything. Use it to move to a new PC, or keep it somewhere safe.
+
+## Restore points
+
+### When Kopche saves one by itself
+
+| When | Name in the list |
+|---|---|
+| The first change after a quiet time (30 minutes without changes) | *Before editing · Gaming tab* |
+| A long editing session: at most one every 20 minutes | *While editing · Gaming tab* |
+| 30 minutes after your last change (the finished keys) | *Auto · 3 keys changed* |
+| Just before an import | *Before import* |
+| Just before you go back to a point | *Before restore · …* |
+
+It does not matter where you change things: on the phone, in the PC editor, or in the files by hand.
+
+**Example.** At 20:00 you start moving keys on the phone. Kopche saves *Before editing* (the keys as they were at
+19:59). You stop at 20:10. At 20:40 Kopche saves *Auto · 6 keys changed* (the keys as you left them).
+
+### Save one yourself
+
+Before a big change, save a point with a name you will recognise:
+
+- on the PC: right-click the Kopche icon → **Backups → Save restore point**, or
+  **Edit keys… → Restore points → Save restore point** (type a name first, if you like);
+- on the phone: hold the gear → **Save restore point**.
+
+![Save restore point on the phone](img/phone-restore-point.png)
+
+### See the list and go back
+
+Right-click the Kopche icon → **Backups → Restore points…**. The PC editor opens with the list:
+
+![The list of restore points](img/pc-restore-points.png)
+
+- **Restore** — go back to this point. Your phones change at once.
+- **Rename** — give it a name. A named point is kept until you delete it.
+- **Delete** — remove it.
+
+**Undo a restore.** Before every restore Kopche saves your keys as they were (*Before restore*). After a restore the
+editor shows **Undo** at the top. Clicked away? Restore the *Before restore* point from the list instead.
+
+If the phone was in edit mode, it closes edit mode and says *Settings were restored*. Nothing is left half-saved.
+
+### How many are kept
+
+- The last 50 automatic points, and one per day for the last 30 days.
+- Points you saved yourself or renamed: until you delete them.
+
+They live in `%APPDATA%\Kopche\backups` (tray → **Open config folder**).
+
+## Move to another PC (Export and Import)
+
+### On the old PC: Export
+
+1. Right-click the Kopche icon → **Backups → Export settings…**
+2. Tick **Include restore points** if you want them on the new PC too (the file gets bigger).
+3. Click **Export…** and save the file, e.g. `Kopche-settings-2026-12-06.zip`.
+4. Copy the file to the new PC (USB stick, cloud drive, e-mail to yourself).
+
+### On the new PC: Import
+
+1. Install Kopche and start it.
+2. Right-click the Kopche icon → **Backups → Import settings…** and pick the file.
+3. Kopche shows what is inside (tabs, keys, pictures, restore points). Click **Import**.
+4. Pair your phones with the new PC (tray → **Pair a phone…**). Phones paired with the new PC before stay paired.
+
+Your keys and settings on the new PC are replaced. They are saved as a *Before import* restore point first,
+so you can go back.
+
+The PC editor can do the same: **Restore points → Export settings… / Import settings…**.
+
+### What the file has, and what it doesn't
+
+| In the file | Not in the file |
+|---|---|
+| All tabs, pages, folders and keys | Paired phones (pair them again) |
+| Steps (recipes) | Passwords (e.g. the OBS password) |
+| Key pictures | This PC's own settings: port, *Start with Windows*, OBS address |
+| Sound groups, OBS scene and source slots | Logs |
+| Settings (language, which risky actions are on…) | Apps seen playing sound, what is muted right now |
+| Restore points — only if you ticked it | |
+
+**Example.** Your OBS needs a password. After the import, Kopche on the new PC still uses the new PC's own OBS
+settings. If OBS on the new PC has a password, see [OBS (streaming)](obs.md).
+
+### When an import is refused
+
+| Message | What to do |
+|---|---|
+| *This file is not a Kopche settings file, or it is damaged* | Export it again on the old PC and copy it again. |
+| *This file was made by a newer Kopche* | Update Kopche on this PC first. |
+| *A settings file is open in another program* | Close Notepad (or the program that has the file open) and try again. |
+
+In all of these cases **nothing was changed**.
+
+A zip made by an older Kopche, or your settings folder zipped by hand, is converted and imported.

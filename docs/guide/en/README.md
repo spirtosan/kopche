@@ -19,7 +19,8 @@ This guide is also inside the PC app: right-click the Kopche icon in the tray �
 5. [What a key can do](actions.md) — sound, music, apps, web pages, steps, live tiles
 6. [OBS (streaming)](obs.md)
 7. [Phone settings](settings.md) — size of the grid, screen, sound, "make this deck reliable"
-8. [Problems and fixes](help.md)
+8. [Move to another PC and backups](backups.md) — restore points, export, import
+9. [Problems and fixes](help.md)
 
 ## Words used in this guide
 

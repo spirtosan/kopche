@@ -33,6 +33,7 @@ import dev.kopche.deck.ui.PairScreen
 import dev.kopche.deck.ui.ScreenSaver
 import dev.kopche.deck.ui.ReliabilityDialog
 import dev.kopche.deck.ui.SettingsDialog
+import dev.kopche.deck.ui.RestorePointDialog
 
 class MainActivity : ComponentActivity() {
     private val vm: DeckViewModel by viewModels()
@@ -82,6 +83,14 @@ class MainActivity : ComponentActivity() {
                 var showTabs by remember { mutableStateOf(false) } // M13: tabs and pages from the phone
                 LaunchedEffect(editMode) { if (!editMode) copied = null }
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
+                var showRestorePoint by remember { mutableStateOf(false) }
+                // "Settings were restored" (PC): close any open edit window, then say so.
+                LaunchedEffect(Unit) {
+                    vm.notices.collect { n ->
+                        if (n.code == "settings-restored") { editing = null; moving = null; copied = null; showTabs = false; showObs = false }
+                        android.widget.Toast.makeText(this@MainActivity, n.text, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
 
                 // Orientation chosen for this screen (comes from the PC with the layout).
                 val orientation = state.layout?.orientation
@@ -158,6 +167,7 @@ class MainActivity : ComponentActivity() {
                             onReliable = { showSettings = false; showReliable = true },
                             onEdit = { showSettings = false; vm.setEditMode(true) },
                             onObsScenes = if (obsOffered) ({ showSettings = false; showObs = true }) else null,
+                            onRestorePoint = { showSettings = false; showRestorePoint = true },
                             obsDot = obsSetup,
                             layout = state.layout,
                             autoProfile = state.autoProfile,
@@ -177,6 +187,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 if (showReliable) ReliabilityDialog { showReliable = false }
+                if (showRestorePoint) RestorePointDialog(
+                    onSave = { name ->
+                        scope.launch {
+                            val r = vm.saveRestorePoint(name)
+                            android.widget.Toast.makeText(this@MainActivity,
+                                if (r.ok) getString(R.string.restore_saved) else r.error?.message ?: "?", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                        showRestorePoint = false
+                    },
+                    onClose = { showRestorePoint = false },
+                )
                 if (showObs) ObsScenesDialog(vm) { showObs = false }
                 if (showDiagnostics) DiagnosticsDialog(state, vm.deviceId, found.values.toList()) { showDiagnostics = false }
             }

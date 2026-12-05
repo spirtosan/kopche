@@ -170,4 +170,9 @@
     <string name="obs_keys_note">Отметни сцена, за да сложиш бутона й на първото свободно място в отворения раздел (%1$s). Махни отметката, за да го премахнеш.</string>
     <string name="obs_gone">Бутони за сцени, които вече ги няма в OBS</string>
     <string name="obs_remove">Премахни</string>
+    <string name="restore_save">Запази точка за връщане</string>
+    <string name="restore_hint">Запазва всички бутони и настройки на компютъра сега. За да се върнете към нея: на компютъра, иконата на Kopche → Точки за връщане…</string>
+    <string name="restore_name">Име (по желание)</string>
+    <string name="restore_save_button">Запази</string>
+    <string name="restore_saved">Точката за връщане е запазена на компютъра</string>
 </resources>

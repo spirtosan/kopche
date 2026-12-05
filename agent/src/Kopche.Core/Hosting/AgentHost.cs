@@ -101,6 +101,8 @@ public sealed class AgentHost : IAsyncDisposable
         builder.Services.AddSingleton<KeyLooks>();
         builder.Services.AddSingleton<PluginRegistry>();
         builder.Services.AddSingleton<RecipeRunner>();
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<Backup.BackupService>();
         builder.Services.AddSingleton<Editor.EditorService>();
         builder.Services.AddSingleton<Editor.ILayoutStore>(sp => sp.GetRequiredService<Editor.EditorService>());
         builder.Services.AddSingleton<DeckServer>();
@@ -144,6 +146,7 @@ public sealed class AgentHost : IAsyncDisposable
         if (editorPort != 0)
         {
             Editor.EditorWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, server, host._editorSecret);
+            Editor.BackupWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, app.Services.GetRequiredService<Backup.BackupService>(), host._editorSecret);
             Editor.GuideWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, options.GuideDir);
         }
         if (options.TestEndpoint) MapTestEndpoints(app, host);
@@ -240,6 +243,23 @@ public sealed class AgentHost : IAsyncDisposable
             a.Set(on);
             return Json(new JsonObject { ["on"] = a.IsOn });
         });
+        // Restore points (e2e): list, save, restore, export to / import from a file path on this PC.
+        var backups = app.Services.GetRequiredService<Backup.BackupService>();
+        test.MapGet("/backups", () => Json(new JsonObject { ["points"] = backups.List("en"), ["last"] = backups.LastRestore?.UndoPointId }));
+        test.MapPost("/backups/save", async (string? name) => { var p = await backups.SaveNowAsync(name); return Json(new JsonObject { ["id"] = p.Id }); });
+        test.MapPost("/backups/delete", (string id) => Json(new JsonObject { ["ok"] = backups.Delete(id) }));
+        test.MapPost("/backups/scan", () => { backups.Scan(); return Json(new JsonObject { ["ok"] = true }); });
+        test.MapPost("/backups/restore", async (string id) =>
+        {
+            try { var d = await backups.RestoreAsync(id, "en"); return Json(new JsonObject { ["ok"] = true, ["undo"] = d.UndoPointId }); }
+            catch (Backup.BackupException e) { return Json(new JsonObject { ["ok"] = false, ["code"] = e.Code, ["message"] = e.Message }); }
+        });
+        test.MapPost("/backups/export", (string path, bool? points) => { backups.ExportTo(path, points == true); return Json(new JsonObject { ["ok"] = true }); });
+        test.MapPost("/backups/import", async (string path) =>
+        {
+            try { var d = await backups.ImportAsync(Backup.BackupService.Open(File.ReadAllBytes(path))); return Json(new JsonObject { ["ok"] = true, ["undo"] = d.UndoPointId }); }
+            catch (Backup.BackupException e) { return Json(new JsonObject { ["ok"] = false, ["code"] = e.Code, ["message"] = e.Message }); }
+        });
         test.MapGet("/editor",() => Json(new JsonObject { ["url"] = host.EditorUrl }));
         test.MapGet("/adb", () => Json(new JsonArray((host._adb?.ReversedSerials ?? []).Select(s => (JsonNode)s!).ToArray())));
         test.MapPost("/quit", () => { _ = Task.Run(async () => { await Task.Delay(100); host.QuitRequested?.Invoke(); }); return Json(new JsonObject { ["ok"] = true }); });
@@ -290,6 +310,16 @@ public sealed class AgentHost : IAsyncDisposable
             catch (Exception e) { log.LogWarning("Layout reload ({Why}) failed, keeping the last good layout: {Msg}", why, e.Message); }
         }
         _watcher = new ConfigWatcher(Options.ConfigDir, () => Reload("config files changed"));
+        // Restore points (backups): watch the settings; a restore or import reloads everything at once and says so.
+        var backups = _app.Services.GetRequiredService<Backup.BackupService>();
+        backups.Restored += done =>
+        {
+            Options.ReloadPortableSettings();
+            Reload(done.Kind);
+            Server.Editor?.ClearUndo();
+            Server.Notice("settings-restored", ("Settings were restored", "Настройките са възстановени", "Настройки восстановлены"));
+        };
+        backups.Start();
         foreach (var g in _app.Services.GetServices<IKeyGenerator>()) g.Changed += () => Reload(g.Name + " changed");
         // A generator may have changed between the first layout build and the subscription above.
         if (_app.Services.GetServices<IKeyGenerator>().Any()) Reload("start");

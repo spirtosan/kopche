@@ -27,7 +27,7 @@ public sealed record ObsSlot(string Id, JsonNode? Name, string? Scene, string? S
 /// ending) always exist, maybe empty; people add their own. On first run the old settings.json <c>obs.roles</c> are
 /// imported. A scene renamed in OBS is followed by its uuid (also when it happened while Kopche was closed).
 /// </summary>
-public sealed class ObsSlots
+public sealed class ObsSlots : Kopche.Core.Backup.IReloadAfterRestore
 {
     public static readonly string[] BuiltIn = ["starting", "main", "brb", "ending"];
     private static readonly Dictionary<string, (string en, string bg, string ru)> BuiltInNames = new()
@@ -42,6 +42,7 @@ public sealed class ObsSlots
     private readonly ObsClient _obs;
     private readonly ILogger<ObsSlots> _log;
     private readonly string _file;
+    private readonly AgentOptions _options;
     private readonly Lock _gate = new();
     private List<ObsSlot> _slots;
 
@@ -52,9 +53,19 @@ public sealed class ObsSlots
         _obs = obs;
         _log = log;
         _file = Path.Combine(options.ConfigDir, "obs-slots.json");
+        _options = options;
         _slots = Load(options);
         obs.ScenesChanged += Learn;
         Learn();
+    }
+
+    /// <summary>A restore point or an import put another obs-slots.json in place.</summary>
+    public void ReloadFromDisk()
+    {
+        var slots = Load(_options);
+        lock (_gate) _slots = slots;
+        Learn();
+        Changed?.Invoke();
     }
 
     public IReadOnlyList<ObsSlot> All { get { lock (_gate) return _slots.ToList(); } }

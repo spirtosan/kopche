@@ -51,6 +51,25 @@ internal sealed class TrayApp : ApplicationContext
         _devices.DropDownOpening += (_, _) => RebuildDevices();
         _devices.DropDownItems.Add(new ToolStripMenuItem(Strings.Get("MenuNoDevices")) { Enabled = false });
         menu.Items.Add(_devices);
+        if (host.Services.GetService(typeof(Kopche.Core.Backup.BackupService)) is Kopche.Core.Backup.BackupService backups)
+        {
+            var bk = new ToolStripMenuItem(Strings.Get("MenuBackups"));
+            bk.DropDownItems.Add(Strings.Get("MenuSavePoint"), null, async (_, _) =>
+            {
+                try
+                {
+                    await Task.Run(() => backups.SaveNowAsync(null));
+                    _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("PointSaved"), ToolTipIcon.None);
+                }
+                catch (Exception e) { Serilog.Log.Warning(e, "Save restore point failed"); MessageBox.Show(e.Message, "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            });
+            if (host.EditorUrl is { } pointsUrl)
+                bk.DropDownItems.Add(Strings.Get("MenuRestorePoints"), null, (_, _) => Open(WithView(pointsUrl, "backups")));
+            bk.DropDownItems.Add(new ToolStripSeparator());
+            bk.DropDownItems.Add(Strings.Get("MenuExport"), null, (_, _) => Export(backups));
+            bk.DropDownItems.Add(Strings.Get("MenuImport"), null, (_, _) => Import(backups));
+            menu.Items.Add(bk);
+        }
         menu.Items.Add(new ToolStripSeparator());
         if (host.Services.GetService(typeof(StartAtLogin)) is StartAtLogin autoStart)
         {
@@ -89,6 +108,69 @@ internal sealed class TrayApp : ApplicationContext
                 _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("AlreadyRunning"), ToolTipIcon.None);
         }, null), null, Timeout.Infinite, executeOnlyOnce: false);
         if (showPairing) ShowPairWindow();
+    }
+
+    /// <summary>"…/edit?lang=bg#secret" → "…/edit?lang=bg&amp;view=backups#secret" (the secret stays in the hash).</summary>
+    internal static string WithView(string url, string view)
+    {
+        var hash = url.IndexOf('#');
+        var (head, tail) = hash < 0 ? (url, "") : (url[..hash], url[hash..]);
+        return head + (head.Contains('?') ? "&" : "?") + "view=" + view + tail;
+    }
+
+    private static string Locale => System.Globalization.CultureInfo.CurrentUICulture.Name;
+
+    private void Export(Kopche.Core.Backup.BackupService backups)
+    {
+        var page = new TaskDialogPage
+        {
+            Caption = "Kopche", Heading = Strings.Get("ExportHeading"), Text = Strings.Get("ExportText"),
+            Verification = new TaskDialogVerificationCheckBox(Strings.Get("ExportPoints")),
+            Buttons = { new TaskDialogButton(Strings.Get("ExportButton")), TaskDialogButton.Cancel },
+            AllowCancel = true,
+        };
+        if (TaskDialog.ShowDialog(page) == TaskDialogButton.Cancel) return;
+        using var save = new SaveFileDialog
+        {
+            FileName = Kopche.Core.Backup.BackupService.ExportFileName(DateTimeOffset.Now), Filter = Strings.Get("FileFilter"),
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), OverwritePrompt = true,
+        };
+        if (save.ShowDialog() != DialogResult.OK) return;
+        try
+        {
+            backups.ExportTo(save.FileName, page.Verification.Checked);
+            _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("ExportDone", Path.GetFileName(save.FileName)), ToolTipIcon.None);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(Strings.Get("ExportFailed", e.Message), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    private async void Import(Kopche.Core.Backup.BackupService backups)
+    {
+        using var pick = new OpenFileDialog { Filter = Strings.Get("FileFilter"), InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) };
+        if (pick.ShowDialog() != DialogResult.OK) return;
+        Kopche.Core.Backup.ArchiveContents contents;
+        try { contents = Kopche.Core.Backup.BackupService.Open(await File.ReadAllBytesAsync(pick.FileName)); }
+        catch (Kopche.Core.Backup.BackupException e) { MessageBox.Show(Kopche.Core.Backup.BackupService.ErrorText(e, Locale), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        catch (IOException e) { MessageBox.Show(e.Message, "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        var page = new TaskDialogPage
+        {
+            Caption = "Kopche", Heading = Strings.Get("ImportHeading"),
+            Text = Strings.Get("ImportText", Kopche.Core.Backup.BackupService.Describe(contents, Locale)),
+            Buttons = { new TaskDialogButton(Strings.Get("ImportButton")), TaskDialogButton.Cancel },
+            AllowCancel = true,
+        };
+        if (contents.Points.Count > 0) page.Verification = new TaskDialogVerificationCheckBox(Strings.Get("ImportPoints", contents.Points.Count)) { Checked = true };
+        if (TaskDialog.ShowDialog(page) == TaskDialogButton.Cancel) return;
+        try
+        {
+            var withPoints = page.Verification?.Checked == true;
+            await Task.Run(() => backups.ImportAsync(contents, withPoints));
+            _icon.ShowBalloonTip(4000, "Kopche", Strings.Get("ImportDone"), ToolTipIcon.None);
+        }
+        catch (Kopche.Core.Backup.BackupException e) { MessageBox.Show(Kopche.Core.Backup.BackupService.ErrorText(e, Locale), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
     private void ShowPairWindow()

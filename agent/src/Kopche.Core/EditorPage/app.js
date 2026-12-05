@@ -31,6 +31,7 @@ const TEXT = {
     colors: { neutral: "None", red: "Red", green: "Green", amber: "Amber", blue: "Blue", purple: "Purple" },
     choose: "— choose —", online: "connected", inFolder: "In folder",
     obs: "OBS scenes", obsIntro: "Pick which OBS scene does each job. Go live, BRB and slot keys use these. Add your own slots (Gameplay, Just chatting…).", obsNone: "— not chosen —", obsClosed: "OBS is not connected: start OBS to pick from your scenes.", obsMissing: "OBS has no scene «{0}» now.", obsAdd: "Add slot", obsNewSlot: "New slot", obsRename: "Rename slot", obsConfirmDelete: "Delete the slot «{0}»? Keys using it will do nothing.", close: "Close",
+    bk: "Restore points", bkIntro: "Kopche saves your keys and settings by itself before you change them, and again 30 minutes after you stop. Go back to any point with Restore — the state before the restore is saved too, so a restore can be undone.", bkName: "Name (optional)", bkSave: "Save restore point", bkSaved: "Restore point saved", bkExport: "Export settings…", bkExportPoints: "Include restore points", bkImport: "Import settings…", bkList: "Saved points", bkEmpty: "No restore points yet. One is made by itself the first time you change something.", bkRestore: "Restore", bkRename: "Rename", bkConfirmRestore: "Go back to «{0}»? Your keys now are saved first, so you can undo this.", bkConfirmDelete: "Delete the restore point «{0}»?", bkConfirmImport: "Import these settings? Your keys and settings now are replaced (saved first as a restore point, so you can undo it). Paired phones stay paired.\n\n{0}", bkImportPoints: "Also add the restore points in the file ({0})?", bkOther: "from other PC", bkKept: "kept", bkRestored: "Settings were restored: {0}.", bkImported: "Settings were imported.", bkUndo: "Undo", bkUndone: "Restore undone",
     obsSlots: "What each job uses", obsKeys: "Scene keys on the deck", obsKeysNote: "Tick a scene to put its key in the next free square of the tab you have open ({0}). Untick to remove it. You can move it like any key.", obsGone: "Keys for scenes OBS no longer has", remove: "Remove",
   },
   bg: {
@@ -57,6 +58,7 @@ const TEXT = {
     colors: { neutral: "Без", red: "Червен", green: "Зелен", amber: "Жълт", blue: "Син", purple: "Лилав" },
     choose: "— избери —", online: "свързан", inFolder: "В папка",
     obs: "OBS сцени", obsIntro: "Избери коя OBS сцена за какво е. Бутоните На живо, BRB и бутоните за слотове ги ползват. Добави свои слотове (Игра, Разговор…).", obsNone: "— не е избрана —", obsClosed: "OBS не е свързан: пусни OBS, за да избереш от сцените си.", obsMissing: "В OBS вече няма сцена «{0}».", obsAdd: "Добави слот", obsNewSlot: "Нов слот", obsRename: "Преименувай слота", obsConfirmDelete: "Да изтрия слота «{0}»? Бутоните, които го ползват, няма да правят нищо.", close: "Затвори",
+    bk: "Точки за връщане", bkIntro: "Kopche сам запазва бутоните и настройките преди да ги промените и пак 30 минути след като спрете. Върнете се към която и да е точка с „Върни“ — състоянието преди връщането също се запазва, така че връщането може да се отмени.", bkName: "Име (по желание)", bkSave: "Запази точка за връщане", bkSaved: "Точката за връщане е запазена", bkExport: "Изнеси настройките…", bkExportPoints: "С точките за връщане", bkImport: "Внеси настройки…", bkList: "Запазени точки", bkEmpty: "Още няма точки. Първата се прави сама, щом промените нещо.", bkRestore: "Върни", bkRename: "Преименувай", bkConfirmRestore: "Да се върна ли към «{0}»? Сегашните бутони се запазват първо, така че може да отмените.", bkConfirmDelete: "Да изтрия ли точката «{0}»?", bkConfirmImport: "Да внеса ли тези настройки? Сегашните бутони и настройки се заменят (първо се запазват като точка, така че може да отмените). Сдвоените телефони остават сдвоени.\n\n{0}", bkImportPoints: "Да добавя ли и точките за връщане от файла ({0})?", bkOther: "от друг компютър", bkKept: "пази се", bkRestored: "Настройките са възстановени: {0}.", bkImported: "Настройките са внесени.", bkUndo: "Отмени", bkUndone: "Връщането е отменено",
     obsSlots: "Коя сцена за какво", obsKeys: "Бутони за сцени", obsKeysNote: "Отметни сцена, за да сложиш бутона й на първото свободно място в отворения раздел ({0}). Махни отметката, за да го премахнеш. Местиш го като всеки бутон.", obsGone: "Бутони за сцени, които вече ги няма в OBS", remove: "Премахни",
   },
   ru: {
@@ -83,6 +85,7 @@ const TEXT = {
     colors: { neutral: "Без", red: "Красный", green: "Зелёный", amber: "Жёлтый", blue: "Синий", purple: "Фиолетовый" },
     choose: "— выберите —", online: "подключён", inFolder: "В папке",
     obs: "OBS сцены", obsIntro: "Выберите, какая сцена OBS для чего. Их используют кнопки В эфир, BRB и кнопки слотов. Добавляйте свои слоты (Игра, Общение…).", obsNone: "— не выбрана —", obsClosed: "OBS не подключён: запустите OBS, чтобы выбрать из своих сцен.", obsMissing: "В OBS сейчас нет сцены «{0}».", obsAdd: "Добавить слот", obsNewSlot: "Новый слот", obsRename: "Переименовать слот", obsConfirmDelete: "Удалить слот «{0}»? Кнопки с ним перестанут что-либо делать.", close: "Закрыть",
+    bk: "Точки восстановления", bkIntro: "Kopche сам сохраняет кнопки и настройки перед тем, как вы их меняете, и ещё раз через 30 минут после последнего изменения. Вернитесь к любой точке кнопкой «Вернуть» — состояние до возврата тоже сохраняется, так что возврат можно отменить.", bkName: "Название (необязательно)", bkSave: "Сохранить точку восстановления", bkSaved: "Точка восстановления сохранена", bkExport: "Экспорт настроек…", bkExportPoints: "С точками восстановления", bkImport: "Импорт настроек…", bkList: "Сохранённые точки", bkEmpty: "Точек пока нет. Первая появится сама, как только вы что-то измените.", bkRestore: "Вернуть", bkRename: "Переименовать", bkConfirmRestore: "Вернуться к «{0}»? Текущие кнопки сначала сохранятся, так что это можно отменить.", bkConfirmDelete: "Удалить точку «{0}»?", bkConfirmImport: "Импортировать эти настройки? Текущие кнопки и настройки будут заменены (сначала сохранятся как точка, так что можно отменить). Сопряжённые телефоны останутся сопряжёнными.\n\n{0}", bkImportPoints: "Добавить и точки восстановления из файла ({0})?", bkOther: "с другого ПК", bkKept: "хранится", bkRestored: "Настройки восстановлены: {0}.", bkImported: "Настройки импортированы.", bkUndo: "Отменить", bkUndone: "Возврат отменён",
     obsSlots: "Какая сцена для чего", obsKeys: "Кнопки сцен", obsKeysNote: "Отметьте сцену, чтобы её кнопка встала на первое свободное место открытой вкладки ({0}). Снимите отметку, чтобы убрать её. Перемещается как любая кнопка.", obsGone: "Кнопки сцен, которых больше нет в OBS", remove: "Убрать",
   },
 }[LANG];
@@ -502,7 +505,7 @@ async function loadIcons() {
 
 async function openForm(keyId) {
   hideMenu();
-  closeObs();
+  closeObs(); closeBackups();
   S.selected = keyId;
   render();
   const f = { keyId, kind: "simple", label: "", icon: "", color: "neutral", onColor: "red", stateful: false, action: null, detail: null, steps: null, stepsMode: false, stepSel: null, container: container() };
@@ -787,7 +790,7 @@ async function usePicture(file) {
 // ---------- OBS scenes (M12): which OBS scene does each job (a plugin settings section) ----------
 
 async function openObs() {
-  closeForm();
+  closeForm(); closeBackups();
   $("obs-panel").hidden = false;
   await drawObs();
 }
@@ -853,6 +856,118 @@ async function addSlot() {
   if (r?.name) await obsChange({ action: "add", name: r.name });
 }
 
+// ---------- Restore points (backups) ----------
+
+async function bkApi(path, body) {
+  const r = await api(`/edit/api/backups${path}${path.includes("?") ? "&" : "?"}locale=${LANG}`, body === undefined ? {} : { method: "POST", body: JSON.stringify(body) });
+  if (r.ok === false) throw new Error(r.message || r.code);
+  return r;
+}
+
+async function openBackups() {
+  closeForm(); closeObs();
+  $("bk-panel").hidden = false;
+  await drawBackups();
+}
+
+function closeBackups() { $("bk-panel").hidden = true; }
+
+function when(iso) {
+  return new Date(iso).toLocaleString(LANG, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+async function drawBackups() {
+  let d;
+  try { d = await bkApi(""); } catch (e) { toast(e.message, true); return; }
+  const list = d.points || [];
+  $("bk-list").replaceChildren(...(list.length ? list.map((p) => el("div", { class: "point", "data-point": p.id },
+    el("div", { class: "point-head" }, el("b", { text: p.label }),
+      p.fromOtherPc ? el("span", { class: "badge other", text: TEXT.bkOther + (p.pc ? " · " + p.pc : "") }) : null,
+      p.kept ? el("span", { class: "badge", text: TEXT.bkKept }) : null),
+    el("div", { class: "point-when", text: when(p.created) }),
+    el("div", { class: "point-buttons" },
+      el("button", { type: "button", class: "primary", "data-restore": p.id, onclick: () => restorePoint(p) }, TEXT.bkRestore),
+      el("button", { type: "button", class: "ghost", onclick: async () => {
+        const r = await askName({ title: TEXT.bkRename, name: p.named ? p.label : "", optional: true });
+        if (r) { try { await bkApi("/rename", { id: p.id, name: r.name }); } catch (e) { toast(e.message, true); } drawBackups(); }
+      } }, TEXT.bkRename),
+      el("button", { type: "button", class: "ghost", onclick: async () => {
+        if (!confirm(TEXT.bkConfirmDelete.replace("{0}", p.label))) return;
+        try { await bkApi("/delete", { id: p.id }); } catch (e) { toast(e.message, true); }
+        drawBackups();
+      } }, TEXT.delete)))) : [el("p", { class: "muted", text: TEXT.bkEmpty })]));
+}
+
+async function restorePoint(p) {
+  if (!confirm(TEXT.bkConfirmRestore.replace("{0}", p.label))) return;
+  try { await bkApi("/restore", { id: p.id }); } catch (e) { toast(e.message, true); return; }
+  await afterRestore();
+}
+
+// A restore or import (from here, the tray or another window): reload everything, then say so with an Undo button.
+let lastRestoreSeen = null;
+async function afterRestore() {
+  closeForm();
+  S.rev = -1;
+  await refresh(true);
+  await checkRestored();
+  if (!$("bk-panel").hidden) drawBackups();
+}
+
+async function checkRestored() {
+  let d;
+  try { d = await bkApi(""); } catch { return; }
+  const last = d.last;
+  if (!last || last.at === lastRestoreSeen) return;
+  const first = lastRestoreSeen === null && !sessionStorage.getItem("kopche.seenRestore");
+  lastRestoreSeen = last.at;
+  // A restore made before this page was opened is old news.
+  if (first && Date.now() - new Date(last.at).getTime() > 60000) return;
+  sessionStorage.setItem("kopche.seenRestore", "1");
+  closeForm();
+  S.rev = -1; await refresh(true);
+  $("restored-text").textContent = last.kind === "import" ? TEXT.bkImported : TEXT.bkRestored.replace("{0}", last.what);
+  $("restored").hidden = false;
+  $("restored-undo").onclick = async () => {
+    $("restored").hidden = true;
+    try { await bkApi("/restore", { id: last.undo }); toast(TEXT.bkUndone); } catch (e) { toast(e.message, true); }
+    await afterRestore();
+  };
+  if (!$("bk-panel").hidden) drawBackups();
+}
+
+async function savePoint() {
+  try {
+    await bkApi("/save", { name: $("bk-name").value.trim() || null });
+    $("bk-name").value = "";
+    toast(TEXT.bkSaved);
+  } catch (e) { toast(e.message, true); }
+  drawBackups();
+}
+
+async function exportSettings() {
+  try {
+    const r = await fetch(`/edit/api/backups/export?points=${$("bk-export-points").checked}`, { method: "POST", headers: { "X-Kopche-Editor": SECRET } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const name = (r.headers.get("Content-Disposition") || "").match(/filename="?([^";]+)/)?.[1] || "Kopche-settings.zip";
+    const a = el("a", { href: URL.createObjectURL(await r.blob()), download: name });
+    document.body.append(a); a.click(); a.remove();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function importSettings(file) {
+  if (!file) return;
+  try {
+    const r = await fetch(`/edit/api/backups/open?locale=${LANG}`, { method: "POST", headers: { "X-Kopche-Editor": SECRET }, body: await file.arrayBuffer() });
+    const d = await r.json();
+    if (d.ok === false) throw new Error(d.message || d.code);
+    if (!confirm(TEXT.bkConfirmImport.replace("{0}", d.text))) return;
+    const points = d.points > 0 ? confirm(TEXT.bkImportPoints.replace("{0}", d.points)) : false;
+    await bkApi(`/import?token=${d.token}&points=${points}`, {});
+  } catch (e) { toast(e.message, true); return; }
+  await afterRestore();
+}
+
 // ---------- wiring ----------
 
 function init() {
@@ -870,6 +985,20 @@ function init() {
 
   t("t-obs", TEXT.obs); t("obs-title", TEXT.obs); t("obs-slots-title", TEXT.obsSlots); t("obs-keys-title", TEXT.obsKeys); t("obs-intro", TEXT.obsIntro); t("t-obs-add", TEXT.obsAdd); t("obs-close", TEXT.close);
   $("obs-btn").addEventListener("click", openObs);
+  t("t-bk", TEXT.bk); t("bk-title", TEXT.bk); t("bk-intro", TEXT.bkIntro); t("bk-save", TEXT.bkSave); t("t-bk-export", TEXT.bkExport);
+  t("t-bk-export-points", TEXT.bkExportPoints); t("t-bk-import", TEXT.bkImport); t("bk-list-title", TEXT.bkList); t("bk-close", TEXT.close); t("restored-undo", TEXT.bkUndo);
+  $("bk-name").placeholder = TEXT.bkName;
+  $("bk-btn").addEventListener("click", openBackups);
+  $("bk-close").addEventListener("click", closeBackups);
+  $("bk-save").addEventListener("click", savePoint);
+  $("bk-name").addEventListener("keydown", (e) => { if (e.key === "Enter") savePoint(); });
+  $("bk-export").addEventListener("click", exportSettings);
+  $("bk-import").addEventListener("click", () => $("bk-file").click());
+  $("bk-file").addEventListener("change", () => { importSettings($("bk-file").files[0]); $("bk-file").value = ""; });
+  $("restored-close").addEventListener("click", () => ($("restored").hidden = true));
+  checkRestored(); setInterval(checkRestored, 2000);
+  // The tray's "Restore points…" opens this page with ?view=backups.
+  if (new URLSearchParams(location.search).get("view") === "backups") openBackups();
   $("obs-close").addEventListener("click", closeObs);
   $("obs-add").addEventListener("click", addSlot);
   // The button shows only when the OBS plugin is there (it offers the section).
@@ -933,7 +1062,7 @@ function init() {
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
     if ((e.ctrlKey || e.metaKey) && is("z") && !typing) { e.preventDefault(); undo(); }
     else if ((e.ctrlKey || e.metaKey) && is("s") && S.form) { e.preventDefault(); save(); }
-    else if (e.key === "Escape") { hideMenu(); closeForm(); closeObs(); }
+    else if (e.key === "Escape") { hideMenu(); closeForm(); closeObs(); closeBackups(); }
     else if (e.key === "Delete" && !typing && S.selected) { e.preventDefault(); deleteKey(S.selected); }
   });
 

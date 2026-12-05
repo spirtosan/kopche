@@ -170,4 +170,9 @@
     <string name="obs_keys_note">Отметьте сцену, чтобы её кнопка встала на первое свободное место открытой вкладки (%1$s). Снимите отметку, чтобы убрать её.</string>
     <string name="obs_gone">Кнопки сцен, которых больше нет в OBS</string>
     <string name="obs_remove">Убрать</string>
+    <string name="restore_save">Сохранить точку восстановления</string>
+    <string name="restore_hint">Сохраняет все кнопки и настройки на компьютере сейчас. Чтобы вернуться к ней: на компьютере, значок Kopche → Точки восстановления…</string>
+    <string name="restore_name">Название (необязательно)</string>
+    <string name="restore_save_button">Сохранить</string>
+    <string name="restore_saved">Точка восстановления сохранена на компьютере</string>
 </resources>

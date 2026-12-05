@@ -23,6 +23,7 @@
     { "$ref": "pong.schema.json" },
     { "$ref": "device-settings.schema.json" },
     { "$ref": "device-status.schema.json" },
+    { "$ref": "notice.schema.json" },
     { "$ref": "editor.schema.json" },
     { "$ref": "editor-result.schema.json" },
     { "$ref": "error.schema.json" }

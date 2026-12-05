@@ -49,3 +49,8 @@ your calendar. Kopche skips programs that are already open.
 
 Kopche on the PC was closed or restarted. Start it again; if the page says it has expired, open it again
 from the tray (**Edit keys…**).
+
+## Restore points
+
+The **Restore points** button at the top shows the saved points of your keys: go back, rename, delete, export, import.
+See [Move to another PC and backups](backups.md).

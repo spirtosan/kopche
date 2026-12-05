@@ -244,3 +244,13 @@ public sealed record EditorResultMessage(string Id, bool Ok, System.Text.Json.No
 {
     public override string Type => "editor-result";
 }
+
+/// <summary>
+/// A→D (backups): something happened that the person should see on the deck. <c>code</c> is stable
+/// (<c>settings-restored</c>: a restore point or an import was put back — a deck in edit mode leaves it and reloads);
+/// <c>text</c> is in the deck's language.
+/// </summary>
+public sealed record NoticeMessage(string Code, string Text) : Message
+{
+    public override string Type => "notice";
+}

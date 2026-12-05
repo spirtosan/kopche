@@ -93,6 +93,24 @@ public sealed class AgentOptions
         }
     }
 
+    /// <summary>
+    /// After a restore or import: the settings that can change while running (which risky actions are on, which
+    /// devices "speakers" / "mic" mean). The rest (language, port…) takes effect at the next start.
+    /// </summary>
+    public void ReloadPortableSettings()
+    {
+        var file = Path.Combine(ConfigDir, "settings.json");
+        JsonObject? o = null;
+        try { if (File.Exists(file)) o = JsonNode.Parse(File.ReadAllText(file), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject; }
+        catch (JsonException) { return; }
+        PluginsEnabled.Clear();
+        if (o?["plugins"]?["enabled"] is JsonObject enabled)
+            foreach (var (id, v) in enabled)
+                if (v is JsonValue jv && jv.TryGetValue<bool>(out var on)) PluginsEnabled[id] = on;
+        SpeakerDevices = o?["audio"]?["speakers"] is JsonArray sp ? sp.Select(n => n!.GetValue<string>()).ToList() : null;
+        MicDevices = o?["audio"]?["mic"] is JsonArray mc ? mc.Select(n => n!.GetValue<string>()).ToList() : null;
+    }
+
     /// <summary>Copies example configs into an empty config folder (first run).</summary>
     public void SeedDefaults(string defaultsDir)
     {

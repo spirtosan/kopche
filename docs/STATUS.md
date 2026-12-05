@@ -56,6 +56,23 @@ for source slots.
 
 ### Decisions made overnight
 
+- Milestone "Backups and stream privacy" is **M16** in docs/milestones.md (M15 span mode keeps its number).
+- Restore points list = a panel in the PC editor (button "Restore points" at the top); tray → Backups → Restore points…
+  opens the editor with it. Export / Import are in the tray (Windows dialogs) and in that panel too.
+- Restore points don't carry key pictures (pictures are stored by content and never change or get deleted); exports do.
+- `obs-scenes.json` (a cache of OBS's scene list) is not carried; `state.json` (what is muted right now) neither.
+- settings.json in every zip has no secrets (anything named password/token/secret/apiKey) and no this-PC-only values
+  (port, test endpoint, Start with Windows, adb, editor port, backup folder, OBS host/port/password/enabled). When a zip
+  is put back, these are kept from this PC — so restoring an old point never turns Start with Windows back on, and an
+  import never loses this PC's OBS password.
+- Changing only this-PC-only settings (e.g. the Start with Windows tick) makes no restore point.
+- After a restore, settings that can change while running are read again (risky actions on/off, speaker/mic devices);
+  language and port take effect at the next start.
+- Labels are stored as a reason + detail and shown in the reader's language; a name the person typed is shown as is.
+- On quit, an open editing session gets its finished ("Auto") point at once (the 30-minute timer would be lost).
+- "Undo the restore" = restore the "Before restore" point; the PC editor shows an Undo bar for it after a restore.
+- Older format: a zip without a manifest (an older Kopche, or the settings folder zipped by hand) is converted.
+
 ### Needs you in the morning
 
 ## Next

@@ -41,3 +41,11 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 - **USB without installing adb**: ship Google's `adb.exe` (Apache-2.0) with the PC app, so USB works out of the box.
 - **Which app opens which tab** (`autoSwitch`) editable in the PC editor's tab menu, not only in the layout file.
 - **OBS password and risky actions** set in the PC editor instead of editing settings.json by hand.
+
+## From the overnight brief (2026-12-06) — add, don't build
+
+- **Windows "Do not disturb" from a key** (Focus assist on/off, so Teams and Windows pop-ups stay off the stream).
+- **Kopche creates the OBS audio sources for you** (one button: Application Audio Capture for the game, Discord and
+  music; Desktop Audio off) instead of the step-by-step guide.
+- **Import: merge instead of replace** (take only some tabs or keys from a file).
+- **Read temperatures from MSI Afterburner / HWiNFO / GPU-Z shared memory** (no admin helper needed when one of them runs).

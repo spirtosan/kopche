@@ -33,4 +33,24 @@
   <data name="PairNoLan" xml:space="preserve"><value>Няма мрежа: свържи телефона с USB кабел.</value></data>
   <data name="DeviceOnline" xml:space="preserve"><value>на линия</value></data>
   <data name="DeviceOffline" xml:space="preserve"><value>последно: {0}</value></data>
+  <data name="MenuBackups" xml:space="preserve"><value>Резервни копия</value></data>
+  <data name="MenuSavePoint" xml:space="preserve"><value>Запази точка за връщане</value></data>
+  <data name="MenuRestorePoints" xml:space="preserve"><value>Точки за връщане…</value></data>
+  <data name="MenuExport" xml:space="preserve"><value>Изнеси настройките…</value></data>
+  <data name="MenuImport" xml:space="preserve"><value>Внеси настройки…</value></data>
+  <data name="PointSaved" xml:space="preserve"><value>Точката за връщане е запазена.</value></data>
+  <data name="ExportHeading" xml:space="preserve"><value>Изнасяне на бутоните и настройките</value></data>
+  <data name="ExportText" xml:space="preserve"><value>Един zip файл с бутоните, стъпките, картинките и настройките — за преместване на друг компютър или за резервно копие. Сдвоените телефони, паролите и дневниците не влизат.</value></data>
+  <data name="ExportPoints" xml:space="preserve"><value>С точките за връщане</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Изнеси…</value></data>
+  <data name="ExportDone" xml:space="preserve"><value>Настройките са изнесени: {0}</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Изнасянето не успя: {0}</value></data>
+  <data name="ImportHeading" xml:space="preserve"><value>Да се внесат ли тези настройки?</value></data>
+  <data name="ImportText" xml:space="preserve"><value>{0}
+
+Сегашните бутони и настройки се заменят. Първо се запазват като точка за връщане, така че може да отмените (Точки за връщане…). Сдвоените телефони остават сдвоени и се обновяват веднага.</value></data>
+  <data name="ImportPoints" xml:space="preserve"><value>Добави и точките за връщане от файла ({0})</value></data>
+  <data name="ImportButton" xml:space="preserve"><value>Внеси</value></data>
+  <data name="ImportDone" xml:space="preserve"><value>Настройките са внесени. За отмяна: Точки за връщане… → „Преди внасяне“.</value></data>
+  <data name="FileFilter" xml:space="preserve"><value>Настройки на Kopche (*.zip)|*.zip</value></data>
 </root>

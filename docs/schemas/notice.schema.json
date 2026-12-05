@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/notice.schema.json",
+  "title": "notice",
+  "description": "A->D (backups). Something the person should see on the deck. code settings-restored: a restore point or an import was put back on the PC; a deck in edit mode leaves it (the new layout follows). Unknown codes: show the text.",
+  "type": "object",
+  "required": ["type", "v", "code", "text"],
+  "properties": {
+    "type": { "const": "notice" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "code": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,40}$", "description": "Stable: settings-restored" },
+    "text": { "type": "string", "maxLength": 200, "description": "In the deck's language (auth.locale)" }
+  }
+}

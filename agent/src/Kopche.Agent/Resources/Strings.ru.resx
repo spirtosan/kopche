@@ -33,4 +33,24 @@
   <data name="PairNoLan" xml:space="preserve"><value>Сеть не найдена: подключите телефон USB-кабелем.</value></data>
   <data name="DeviceOnline" xml:space="preserve"><value>в сети</value></data>
   <data name="DeviceOffline" xml:space="preserve"><value>последний раз: {0}</value></data>
+  <data name="MenuBackups" xml:space="preserve"><value>Резервные копии</value></data>
+  <data name="MenuSavePoint" xml:space="preserve"><value>Сохранить точку восстановления</value></data>
+  <data name="MenuRestorePoints" xml:space="preserve"><value>Точки восстановления…</value></data>
+  <data name="MenuExport" xml:space="preserve"><value>Экспорт настроек…</value></data>
+  <data name="MenuImport" xml:space="preserve"><value>Импорт настроек…</value></data>
+  <data name="PointSaved" xml:space="preserve"><value>Точка восстановления сохранена.</value></data>
+  <data name="ExportHeading" xml:space="preserve"><value>Экспорт кнопок и настроек</value></data>
+  <data name="ExportText" xml:space="preserve"><value>Один zip-файл с кнопками, шагами, картинками и настройками — чтобы перенести на другой ПК или хранить как резервную копию. Сопряжённые телефоны, пароли и журналы не входят.</value></data>
+  <data name="ExportPoints" xml:space="preserve"><value>С точками восстановления</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Экспорт…</value></data>
+  <data name="ExportDone" xml:space="preserve"><value>Настройки экспортированы: {0}</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Экспорт не удался: {0}</value></data>
+  <data name="ImportHeading" xml:space="preserve"><value>Импортировать эти настройки?</value></data>
+  <data name="ImportText" xml:space="preserve"><value>{0}
+
+Текущие кнопки и настройки будут заменены. Сначала они сохраняются как точка восстановления, так что это можно отменить (Точки восстановления…). Сопряжённые телефоны остаются сопряжёнными и сразу обновятся.</value></data>
+  <data name="ImportPoints" xml:space="preserve"><value>Добавить и точки восстановления из файла ({0})</value></data>
+  <data name="ImportButton" xml:space="preserve"><value>Импорт</value></data>
+  <data name="ImportDone" xml:space="preserve"><value>Настройки импортированы. Чтобы отменить: Точки восстановления… → «Перед импортом».</value></data>
+  <data name="FileFilter" xml:space="preserve"><value>Настройки Kopche (*.zip)|*.zip</value></data>
 </root>

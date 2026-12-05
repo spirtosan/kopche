@@ -23,14 +23,18 @@ public sealed class EditorService : ILayoutStore
     private readonly Dictionary<string, IOptionsSource> _sources;
     private readonly AgentOptions _options;
     private readonly ILogger _log;
-    private readonly SemaphoreSlim _write = new(1, 1);
+    private readonly SemaphoreSlim _write;
+    private readonly Backup.BackupService? _backups;
 
     public ManifestCatalog Catalog { get; }
     private readonly Dictionary<string, IEditorSection> _sections;
 
     public EditorService(PluginRegistry plugins, IEnumerable<IOptionsSource> sources, AgentOptions options, ILogger<EditorService> log,
-        IEnumerable<IEditorSection>? sections = null)
+        IEnumerable<IEditorSection>? sections = null, Backup.BackupService? backups = null)
     {
+        // One lock for every settings write: the editors, the OBS sections and restore / import (Backup).
+        _backups = backups;
+        _write = backups?.WriteLock ?? new SemaphoreSlim(1, 1);
         _plugins = plugins;
         // Same id twice (a platform list and a built-in fallback): the first registered wins.
         _sources = sources.GroupBy(s => s.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
@@ -53,7 +57,8 @@ public sealed class EditorService : ILayoutStore
                 "catalog" => BuildCatalog(locale),
                 "options" => await OptionsAsync(m.Source ?? throw Missing("source"), locale, ct),
                 "section" => Section(m.Source).Get(locale, this),
-                "section-change" => await Section(m.Source).ChangeAsync(m.Change ?? throw Missing("change"), locale, this) ?? new JsonObject(),
+                "section-change" => await SectionChange(m, locale),
+                "restore-point" => await SaveRestorePointAsync(m.Name, locale),
                 "key" => KeyDetail(m.KeyId ?? throw Missing("keyId"), layout, locale),
                 "add" or "update" or "delete" or "move" or "profile-add" or "profile-update" or "profile-delete"
                     or "page-add" or "page-update" or "page-delete" or "folder-add" or "paste" => await ChangeAsync(m, layout, locale, undoable),
@@ -162,6 +167,21 @@ public sealed class EditorService : ILayoutStore
         return new JsonObject { ["actions"] = actions };
     }
 
+    private async Task<JsonObject> SectionChange(EditorMessage m, string? locale)
+    {
+        var section = Section(m.Source);
+        _backups?.Hint("section:" + section.Id);
+        return await section.ChangeAsync(m.Change ?? throw Missing("change"), locale, this) ?? new JsonObject();
+    }
+
+    /// <summary>"Save restore point" from an editor (phone Settings, PC editor): <c>name</c> optional.</summary>
+    private async Task<JsonObject> SaveRestorePointAsync(string? name, string? locale)
+    {
+        if (_backups == null) throw new EditException("edit.unavailable", "no restore points on this PC");
+        var p = await _backups.SaveNowAsync(name);
+        return new JsonObject { ["id"] = p.Id, ["label"] = Backup.BackupService.Label(p.Manifest, locale) };
+    }
+
     private IEditorSection Section(string? id) =>
         _sections.TryGetValue(id ?? throw Missing("source"), out var s) ? s : throw new EditException("edit.not-found", $"section '{id}'");
 
@@ -215,6 +235,7 @@ public sealed class EditorService : ILayoutStore
             var before = File.ReadAllText(LayoutFile);
             var root = ReadLayout(before);
             string? keyId = m.KeyId;
+            _backups?.Hint(TabHint(root, m.ProfileId, locale));
             var result = new JsonObject();
             switch (m.Op)
             {
@@ -293,6 +314,18 @@ public sealed class EditorService : ILayoutStore
         }
         finally { _write.Release(); }
     }
+
+    /// <summary>"tab:Gaming" for the restore point label (the tab being changed).</summary>
+    private static string? TabHint(JsonObject root, string? profileId, string? locale)
+    {
+        if (profileId == null) return null;
+        var p = (root["profiles"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(x => x["id"]?.GetValue<string>() == profileId);
+        var name = LayoutBuilder.Localize(p?["name"], locale);
+        return name is { Length: > 0 } ? "tab:" + name : null;
+    }
+
+    /// <summary>After a restore or import: the old undo steps would put the replaced keys back, so they go.</summary>
+    public void ClearUndo() { _write.Wait(); try { _undo.Clear(); } finally { _write.Release(); } }
 
     private static readonly JsonDocumentOptions DocOptions = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };

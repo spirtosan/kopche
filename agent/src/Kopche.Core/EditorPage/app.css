@@ -120,3 +120,24 @@ dialog#ask .buttons { position: static; padding: 12px 0 0; background: none; }
 #f-step-edit .field { margin: 10px 0 0; }
 #f-step-edit label.check { flex-direction: row; align-items: center; gap: 8px; }
 #f-step-edit label.check input { width: auto; }
+
+/* Restore points (backups) */
+#bk-panel { width: 460px; background: var(--surface); border-left: 1px solid #2a2d34; overflow: auto; padding: 16px 18px; }
+#bk-panel h2 { margin: 0 0 12px; font-size: 18px; }
+#bk-panel h3 { margin: 18px 0 4px; font-size: 15px; color: var(--amber); }
+.bk-save { display: flex; gap: 8px; }
+.bk-save input { flex: 1; }
+.bk-move { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.bk-tick { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.bk-tick input { width: auto; margin: 0; }
+.point { padding: 8px 0; border-bottom: 1px solid #2a2d34; }
+.point-head { display: flex; gap: 8px; align-items: baseline; }
+.point-head b { flex: 1; }
+.point-when { font-size: 12px; color: var(--muted); }
+.point .badge { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #2a2d34; margin-left: 4px; }
+.point .badge.other { background: #3b2f12; color: var(--amber); }
+.point-buttons { display: flex; gap: 6px; margin-top: 4px; }
+.point-buttons button { padding: 2px 8px; font-size: 13px; }
+#restored { background: #173a26; color: #d7f5e2; padding: 8px 16px; display: flex; align-items: center; gap: 10px; }
+#restored[hidden] { display: none; }
+#restored-text { flex: 1; }

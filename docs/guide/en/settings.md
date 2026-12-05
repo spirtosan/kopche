@@ -8,6 +8,7 @@ Hold the gear (top right) to open Settings. Each phone or tablet has its own set
 
 - **Edit keys** — see [Change keys on the phone](edit-phone.md).
 - **OBS scenes** — see [OBS](obs.md).
+- **Save restore point** — saves all your keys and settings on the PC now; see [Backups](backups.md).
 
 ## Feel and sound
 

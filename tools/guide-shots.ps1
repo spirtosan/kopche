@@ -6,8 +6,8 @@
   - Starts the debug agent with its own fresh settings folder and --demo (fake song, no OBS, PC name "My PC",
     dry run: pressing keys changes nothing on this PC). Adds a few live tiles through the PC editor API.
   - Phone (adb serial from -Serial or tools\e2e.local.json): app cleared, language set per guide language, paired with
-    the demo agent, full screen; screenshots of the "Hold for Settings" hint, the deck, settings, edit mode, key form, tabs.
-  - PC editor in a hidden browser: overview + a key form with steps.
+    the demo agent, full screen; screenshots of the "Hold for Settings" hint, the deck, settings, edit mode, key form, tabs, Save restore point.
+  - PC editor in a hidden browser: overview + a key form with steps + the Restore points list.
   - At the end the phone is paired again with the normal agent (same as tools\e2e.ps1), which keeps running.
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\guide-shots.ps1                 # en, bg, ru
@@ -164,6 +164,14 @@ if (-not (Wait-Until { Get-Node 'key:mic' } 20000)) { throw 'phone did not conne
 $deviceId = @(Invoke-RestMethod "$test/devices" | ForEach-Object { $_ })[-1].deviceId
 $r = Invoke-Editor $editorUrl @{ op = 'add'; profileId = 'work'; pageId = 'p1'; key = @{ label = 'Battery'; icon = 'battery_full'; action = @{ do = 'tile.battery'; phone = $deviceId } } }
 if ($r.ok) { $tileIds['Battery'] = $r.data.keyId } else { Write-Warning "battery tile: $($r.error.message)" }
+# Restore points for the backups page: the tile changes above made an automatic "Before editing" point; add a named one.
+function Invoke-Backups($url, [string]$path, $body) {
+    $secret = $url.Split('#')[1]; $base = $url.Split('/')[0..2] -join '/'
+    Invoke-RestMethod "$base/edit/api/backups$path" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Compress))) -ContentType 'application/json' -Headers @{ 'X-Kopche-Editor' = $secret }
+}
+Start-Sleep 3   # the automatic point is made 1.5 s after the last change
+$namedPoint = (Invoke-Backups $editorUrl '/save' @{ name = 'Before the tournament' }).id
+$pointNames = @{ en = 'Before the tournament'; bg = 'Преди турнира'; ru = 'Перед турниром' }
 # "Hold for Settings" shows until Settings opens once: picture it in each language first. The Hold below opens
 # Settings, so every other deck picture is without it (as people see it from then on).
 foreach ($l in $Lang) {
@@ -198,6 +206,12 @@ foreach ($l in $Lang) {
     Save-Phone (Join-Path $img 'phone-tabs.png')
     Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 800
     Tap 'edit:done'
+    # Settings -> Save restore point (the dialog with its optional name)
+    Hold 'status:'; Start-Sleep 1
+    Tap-Scroll 'settings:restore-point' 'settings' 1200
+    Save-Phone (Join-Path $img 'phone-restore-point.png')
+    Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 800
+    [void](Invoke-Backups $editorUrl '/rename' @{ id = $namedPoint; name = $pointNames[$l] })
 
     # ---- PC editor (the phone's model name is shown as just "Phone") ----
     $url = $editorUrl -replace '/edit(\?lang=[a-z]+)?#', "/edit?lang=$l#"
@@ -212,6 +226,8 @@ foreach ($l in $Lang) {
         Save-BrowserShot $b (Join-Path $img 'pc-editor.png')
         [void](Invoke-Js $b 'document.querySelector("#grid-view [data-key=start_work]").click(); await new Promise(r => setTimeout(r, 1200)); return true;')
         Save-BrowserShot $b (Join-Path $img 'pc-key-form.png')
+        [void](Invoke-Js $b 'document.querySelector("#cancel").click(); document.querySelector("#bk-btn").click(); for (let i = 0; i < 30 && !document.querySelector("#bk-list .point"); i++) await new Promise(r => setTimeout(r, 200)); await new Promise(r => setTimeout(r, 400)); return true;')
+        Save-BrowserShot $b (Join-Path $img 'pc-restore-points.png')
     } finally { Stop-Browser $b }
 }
 

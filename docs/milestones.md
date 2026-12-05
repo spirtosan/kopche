@@ -220,6 +220,39 @@ shifts every other key on the page. Users must manage their scenes alone. Decide
 **From now on** every change people can see updates the guide pages (all three languages) and their screenshots
 (rerun `tools/guide-shots.ps1`) in the same piece of work.
 
+## M16 — Backups and stream privacy (overnight job, 2026-12-06)
+
+Part 1 — restore points, Export, Import (PC side; phones update by themselves):
+1. ☑ Automatic restore points (`%APPDATA%Kopcheackups`, zip + manifest): before the first change after 30 quiet
+   minutes, at most one every 20 minutes while editing, the finished state 30 minutes after the last change; before
+   every import and restore. Any source counts (PC editor, phone, a file by hand).
+2. ☑ "Save restore point": tray, PC editor, phone Settings (`[PROTOCOL CHANGE]` editor op `restore-point`). Rename,
+   delete; clean-up keeps the last 50 automatic + one per day for 30 days; named points stay.
+3. ☑ Restore points list in the PC editor (tray → Backups → Restore points…); restore saves the state before, so it can
+   be undone (Undo bar in the editor).
+4. ☑ Export / Import (tray and PC editor): no secrets, no paired phones; optional restore points ("from other PC");
+   checked before anything changes (newer format refused, broken zip refused, older converted); all-or-nothing swap.
+5. ☑ Phone in edit mode / PC editor open during a restore: both reload and say "Settings were restored"
+   (`[PROTOCOL CHANGE]` message `notice`).
+6. ☑ Tests (unit with a fake clock + e2e part `backup`), guide page "Move to another PC and backups" (en/bg/ru).
+
+Part 2 — "Private from stream" (mute in OBS only, Windows audio untouched):
+1. ☐ OBS source slots (Mic, Desktop audio, Game, Discord, Music, Camera, Private overlay), picked once, followed by uuid.
+2. ☐ Keys: Private chat, Work call, Hold to mute (`[PROTOCOL CHANGE]` press down/up); reminder pulse after 5 min;
+   grey with a reason when OBS is closed or a slot is not chosen.
+3. ☐ "What the stream hears" tile (state only from OBS).
+4. ☐ Tests, guide page "Keep things off stream" (en/bg/ru).
+
+Part 3 (bonus) — weekly automatic export:
+1. ☐ Setting + tray item "Automatic backup copy" (off / weekly, a folder; Google Drive / OneDrive suggested), the
+   last 8 copies kept, missed weeks retried, a tray notice after 2 missed weeks.
+
+**Definition of done:** every ☐ above ticked; unit tests and the full e2e pass on the Redmi; guide pages and pictures
+in en/bg/ru; docs (protocol, schemas, architecture, CHANGELOG, STATUS) updated; nothing pushed.
+
+**Visible:** tray → Backups; the Restore points list in the PC editor; Save restore point on the phone; "Settings were
+restored" on the phone after a restore.
+
 ## M15 (optional) — Span mode
 
 One layout across two phones side by side (each shows its half; tab/page changes on both).

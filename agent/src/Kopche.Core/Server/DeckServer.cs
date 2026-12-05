@@ -105,6 +105,17 @@ public sealed class DeckServer
         _log.LogInformation("Layout reloaded (rev {Rev})", _layoutRev);
     }
 
+    /// <summary>Tells every connected deck something in its own language (e.g. "Settings were restored").</summary>
+    public void Notice(string code, (string en, string bg, string ru) text)
+    {
+        foreach (var session in _sessions.Values.Where(x => x.Authenticated))
+        {
+            var locale = _devices.TryGetValue(session.DeviceId!, out var d) ? d.Locale : null;
+            session.Send(new NoticeMessage(code, Lang.Pick(locale, text)));
+        }
+        Events.Add("notice", new JsonObject { ["code"] = code });
+    }
+
     /// <summary>Creates a fresh pairing QR payload (invalidates the previous one).</summary>
     public PairingOffer CreatePairingOffer() =>
         Pairing.CreateOffer(AgentId, _options.AgentName, Network.NetworkInfo.LanAddresses(), _options.Port);

@@ -333,6 +333,12 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
                 }
             }
             is Navigate -> _state.update { DeckReducer.navigate(it, m) }
+            is dev.kopche.deck.protocol.Notice -> {
+                KLog.i("NOTICE", "code" to m.code)
+                // Settings were restored on the PC: a half-made edit would be about keys that changed; leave edit mode cleanly.
+                if (m.code == "settings-restored") setEditMode(false)
+                _notices.tryEmit(m)
+            }
             else -> KLog.d("PROTO", "unhandled" to m.javaClass.simpleName)
         }
     }
@@ -395,6 +401,13 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
     )
 
     // ---------- M7: editor (docs/protocol.md §5.4) ----------
+
+    private val _notices = kotlinx.coroutines.flow.MutableSharedFlow<dev.kopche.deck.protocol.Notice>(extraBufferCapacity = 4)
+    /** Notices from the PC ("Settings were restored"), shown as a toast. */
+    val notices: kotlinx.coroutines.flow.SharedFlow<dev.kopche.deck.protocol.Notice> = _notices
+
+    /** Settings → Save restore point (a point of all settings on the PC; name optional). */
+    suspend fun saveRestorePoint(name: String?): EditorResult = editor(Editor("", "restore-point", name = name?.trim()?.takeIf { it.isNotEmpty() }))
 
     private val _editMode = MutableStateFlow(false)
     /** Edit mode: taps open the key form instead of pressing keys. */

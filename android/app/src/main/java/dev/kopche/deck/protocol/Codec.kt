@@ -43,6 +43,7 @@ object Codec {
         Entry("editor", Editor.serializer(), Editor::class.java),
         Entry("editor-result", EditorResult.serializer(), EditorResult::class.java),
         Entry("error", ErrorMsg.serializer(), ErrorMsg::class.java),
+        Entry("notice", Notice.serializer(), Notice::class.java),
     )
     private val byType = entries.associateBy { it.type }
     private val byClass = entries.associateBy { it.cls }

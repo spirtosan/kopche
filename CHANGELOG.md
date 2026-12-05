@@ -9,6 +9,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   instead of showing a message; started by hand, the running copy shows a tray balloon
 - Phone: a small "Hold for Settings" hint next to the gear until Settings is opened once on that phone; a quick tap
   on the gear shakes it
+- Restore points: Kopche saves your keys and settings by itself before you change them (any way: phone, PC editor, a
+  file), at most every 20 minutes while you edit, and 30 minutes after the last change. Save one by hand from the tray,
+  the PC editor or the phone (Settings → Save restore point). List, restore, rename, delete in the PC editor
+  (tray → Backups → Restore points…); every restore saves the state before it, so it can be undone. Clean-up keeps the
+  last 50 automatic points and one per day for 30 days; named points stay
+- Export / Import (tray → Backups, or the PC editor): one zip with keys, steps, pictures and settings (no passwords,
+  no paired phones), optionally with the restore points; import checks the file, shows what is inside, saves a restore
+  point first and updates the phones at once. `[PROTOCOL CHANGE]` new message `notice` (settings restored: the
+  phone leaves edit mode and says so) and editor op `restore-point`
 
 ## [0.1.0] - 2026-12-05 — first public release
 

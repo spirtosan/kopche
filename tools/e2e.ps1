@@ -12,6 +12,7 @@
     editor    : Settings -> Edit keys -> new key (action + device from the PC) -> on the deck, real state, press, delete; layout file unchanged
     PC editor : hidden browser on the PC editor page -> new key -> on the phone; drag swaps; undo x2; layout file unchanged
     M9        : PC editor makes a tab (moved to the front, shown on the phone), a page, a folder; Move to… into the folder; delete tab
+    backup    : export, change a key, import -> old key on the phone; undo; restore in edit mode; Save restore point on the phone
     restart   : app restarted -> reconnects by itself with the stored pairing
     wifi      : no USB route -> deck finds the PC over Wi-Fi; mDNS sees the PC
     usb back  : USB route returns -> deck switches to USB within ~10 s
@@ -29,12 +30,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -963,6 +964,64 @@ try {
 Start-Sleep -Milliseconds 1500
 Add-Result 'layout file is back as it was (scene ticks)' ([IO.File]::ReadAllText($layoutFile) -eq $layoutBefore)
 
+}
+
+if (Want 'backup') {
+# ---------- Backups: export, change a key, import -> the phone shows the old key; undo the import; restore a point while
+#            the phone is in edit mode -> it leaves edit mode and says so; Settings -> Save restore point ----------
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+$exportFile = Join-Path $out 'e2e-export.zip'
+$pointsBefore = @((Invoke-RestMethod "$test/backups").points | ForEach-Object { $_.id })
+function Edit-Pc([hashtable]$fields) {
+    $u = (Invoke-RestMethod "$test/editor").url; $base = $u.Substring(0, $u.IndexOf('/edit')); $secret = $u.Substring($u.IndexOf('#') + 1)
+    $body = (@{ type = 'editor'; v = 1; id = 'e2e-bk' } + $fields) | ConvertTo-Json -Compress -Depth 6
+    Invoke-RestMethod "$base/edit/api/editor?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $secret } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+}
+function Wait-Text([string]$text, [int]$ms = 8000) { Wait-Until { Get-UiNodes | Where-Object { $_.text -eq $text } | Select-Object -First 1 } $ms 400 }
+try {
+    $mic = Edit-Pc @{ op = 'update'; keyId = 'mic'; key = @{ label = 'E2E Before' } }
+    Add-Result 'backup: the key gets a test name' ([bool]($mic.ok -and (Wait-Text 'E2E Before')))
+    Invoke-RestMethod "$test/backups/export?path=$([uri]::EscapeDataString($exportFile))&points=false" -Method Post | Out-Null
+    $zipText = if (Test-Path $exportFile) { Add-Type -AssemblyName System.IO.Compression.FileSystem; $z = [IO.Compression.ZipFile]::OpenRead($exportFile); try { ($z.Entries | ForEach-Object { $_.FullName }) -join ',' } finally { $z.Dispose() } }
+    Add-Result 'backup: Export writes a zip with the keys and no paired phones' ([bool]($zipText -match 'settings/layouts/default.json' -and $zipText -notmatch 'devices.json')) $zipText
+    [void](Edit-Pc @{ op = 'update'; keyId = 'mic'; key = @{ label = 'E2E After' } })
+    Add-Result 'backup: the key is changed after the export' ([bool](Wait-Text 'E2E After'))
+    Invoke-Adb logcat -c
+    $imp = Invoke-RestMethod "$test/backups/import?path=$([uri]::EscapeDataString($exportFile))" -Method Post
+    Add-Result 'backup: Import -> the phone shows the old key again' ([bool]($imp.ok -and (Wait-Text 'E2E Before'))) $imp.message
+    Add-Result 'backup: the phone is told "Settings were restored"' ([bool](Wait-Until { (Get-Logcat) -match 'NOTICE code=settings-restored' } 5000))
+    Save-Screenshot 'backup-imported.png'
+    $undo = Invoke-RestMethod "$test/backups/restore?id=$($imp.undo)" -Method Post
+    Add-Result 'backup: undo the import ("Before import" point) -> the changed key is back' ([bool]($undo.ok -and (Wait-Text 'E2E After')))
+    # Restore while the phone is in edit mode: it leaves edit mode cleanly.
+    [void](Open-Settings)
+    $editing = (Tap-Node 'settings:edit') -and (Wait-Until { Get-Node 'edit:banner' } 5000)
+    Invoke-Adb logcat -c
+    $back = Invoke-RestMethod "$test/backups/restore?id=$($undo.undo)" -Method Post   # the point made before the undo = "E2E Before"
+    $left = Wait-Until { -not (Get-Node 'edit:banner') } 6000
+    Add-Result 'backup: a restore during phone edit mode -> edit mode closes, the new keys show' ([bool]($editing -and $back.ok -and $left -and (Wait-Text 'E2E Before')))
+    # Settings -> Save restore point (name typed on the phone).
+    [void](Open-Settings)
+    $dlg = (Tap-Node 'settings:restore-point') -and (Wait-Until { Get-Node 'restore-point:name' } 4000)
+    if ($dlg) {
+        $n = Get-Node 'restore-point:name'; Invoke-Adb shell input tap $n.X $n.Y | Out-Null
+        Invoke-Adb shell input text 'E2E%spoint' | Out-Null; Start-Sleep -Milliseconds 400
+        Save-Screenshot 'backup-save-point.png'
+        Invoke-Adb shell input keyevent 66 | Out-Null   # the keyboard's Done (Enter) saves
+    }
+    $saved = Wait-Until { (Invoke-RestMethod "$test/backups").points | Where-Object { $_.label -eq 'E2E point' } } 6000
+    Add-Result 'backup: "Save restore point" on the phone saves a named point on the PC' ([bool]$saved)
+} catch {
+    Add-Result 'backup check ran' $false $_.Exception.Message
+} finally {
+    if (Get-Node 'edit:done') { $d = Get-Node 'edit:done'; Invoke-Adb shell input tap $d.X $d.Y | Out-Null }
+    [IO.File]::WriteAllText($layoutFile, $layoutCopy)
+    Start-Sleep -Milliseconds 3000
+    # The test's own points go; the person's stay.
+    foreach ($p in @((Invoke-RestMethod "$test/backups").points)) { if ($pointsBefore -notcontains $p.id) { Invoke-RestMethod "$test/backups/delete?id=$($p.id)" -Method Post | Out-Null } }
+    Remove-Item $exportFile -ErrorAction SilentlyContinue
+}
+Add-Result 'backup: layout file is back as it was' ([IO.File]::ReadAllText($layoutFile) -eq $layoutCopy)
 }
 
 if (Want 'network') {

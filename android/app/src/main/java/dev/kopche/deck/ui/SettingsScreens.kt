@@ -69,6 +69,7 @@ fun SettingsDialog(
     onReliable: () -> Unit,
     onEdit: () -> Unit,
     onObsScenes: (() -> Unit)?,
+    onRestorePoint: (() -> Unit)? = null,
     obsDot: Boolean = false,
     layout: Layout?,
     autoProfile: Boolean?,
@@ -104,6 +105,13 @@ fun SettingsDialog(
                         Spacer(Modifier.width(8.dp))
                         Box(Modifier.size(9.dp).background(KColors.Amber, CircleShape).semantics { contentDescription = "obs:needs-setup" })
                     }
+                }
+            }
+            if (layout != null && onRestorePoint != null) {
+                TextButton(onClick = onRestorePoint, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "settings:restore-point" }) {
+                    Text("history", fontFamily = Symbols, fontSize = 18.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.restore_save))
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -299,5 +307,33 @@ private fun Line(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(label, color = KColors.Muted, fontSize = 14.sp, modifier = Modifier.width(140.dp))
         Text(value, color = KColors.Content, fontSize = 14.sp)
+    }
+}
+
+/** Settings → Save restore point: an optional name; the PC keeps the point (list and restore: PC → Edit keys → Restore points). */
+@Composable
+fun RestorePointDialog(onSave: (String) -> Unit, onClose: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier.background(KColors.Surface, RoundedCornerShape(20.dp)).verticalScroll(rememberScrollState()).padding(20.dp).semantics { contentDescription = "restore-point" },
+        ) {
+            Text(stringResource(R.string.restore_save), color = KColors.Content, fontSize = 20.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.restore_hint), color = KColors.Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.material3.OutlinedTextField(
+                value = name, onValueChange = { name = it.take(40) }, singleLine = true,
+                label = { Text(stringResource(R.string.restore_name)) },
+                // The keyboard's ✓ saves too (in landscape the keyboard covers the Save button).
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onSave(name) }),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "restore-point:name" },
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onClose) { Text(stringResource(R.string.settings_close)) }
+                Button(onClick = { onSave(name) }, modifier = Modifier.semantics { contentDescription = "restore-point:save" }) { Text(stringResource(R.string.restore_save_button)) }
+            }
+        }
     }
 }

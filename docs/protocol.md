@@ -134,6 +134,7 @@ Direction: **D→A** deck to agent, **A→D** agent to deck.
 | `device-status` | D→A | the deck's battery (M11), after `auth-ok` and on every change; shown on battery tiles | `battery` (0–100), `charging` |
 | `editor` | D→A | edit mode request (§5.4) | `id`, `op`, `source?`, `keyId?`, `toKeyId?`, `profileId?`, `pageId?`, `folderId?`, `key?`, `data?` |
 | `editor-result` | A→D | answer to one `editor` request | `id`, `ok`, `data?`, `error?` |
+| `notice` | A→D | (backups) something to show on the deck: `settings-restored` = a restore point or an import was put back on the PC — the deck shows the text and leaves edit mode (the new `layout` follows as usual) | `code`, `text` (deck's language) |
 | `error` | A→D / D→A | generic protocol error (malformed message, unknown key …) | `code`, `message`, `refId?` |
 
 ### 5.1 Shared objects
@@ -232,6 +233,8 @@ kept as `default.json.bak`); the agent's config watcher reloads it and **every**
 | `section` (M12) | `source` (a settings section a plugin adds: `obs.scenes`) | `obs.scenes`: `connected`, `needsSetup` (M12b: OBS connected, no slot chosen → dot on the button), `scenes[]` (OBS scenes now), `slots[]{id, name, scene, builtIn, found}` — names in the deck's language; M12b `keys{scene: [keyId]}` (scene keys on the deck), `missing[]{keyId, scene}` (scene gone from OBS) |
 | `section-change` (M12) | `source`, `change` — `obs.scenes`: `{action: set, slot, scene}` (scene `null` = empty) · `{action: add, name}` · `{action: rename, slot, name}` · `{action: delete, slot}` (not `starting`/`main`/`brb`/`ending`) · M12b `{action: key-on, scene, profileId, pageId?}` (a normal key in the next free square) · `{action: key-off, scene}` · `{action: remove-key, keyId}` (scene keys only) | `add`: `slot` (new id `s-xxxxxx`); `key-on`: `keyId` |
 
+| `restore-point` (backups) | `name?` (none = an automatic label) | `id`, `label` — a restore point of all settings now (Settings → Save restore point); the list, restore, rename and delete are on the PC (Edit keys → Restore points) |
+
 Renaming a folder key renames its folder; deleting it removes the folder and the keys only that folder had.
 The M9 requests are sent by the PC editor (§5.5); a deck may send them too (same rules).
 
@@ -256,6 +259,10 @@ deck gets the new `layout` the same way.
 | `POST /edit/api/editor?locale=` with an `editor` message as the body | its `editor-result` |
 | `POST /edit/api/undo?locale=` | an `editor-result`: `data{undone: <op>, undoLeft}`; errors `edit.nothing-to-undo`, `edit.changed-elsewhere` (the layout file changed since — a phone, a hand edit — so the history is dropped rather than lose that change) |
 | `GET /edit/img/<sha256>?k=<secret>` | a key picture (for `<img>`, which can't send headers) |
+| `GET /edit/api/backups?locale=` | (backups) `points[]{id, created, label, reason, named, kept, fromOtherPc, pc, version}` (newest first), `last{at, kind, what, undo}` (the last restore or import of this run: `undo` = the point made just before it) |
+| `POST /edit/api/backups/save` `{name?}` · `/rename` `{id, name}` · `/delete` `{id}` · `/restore` `{id}` | `{ok, …}` or `{ok: false, code, message}` (`backup.not-found`, `backup.locked`, `backup.write-failed`); restore answers `undo` |
+| `POST /edit/api/backups/export?points=true|false` | the Export zip (`Kopche-settings-YYYY-MM-DD.zip`) |
+| `POST /edit/api/backups/open` (body: a zip) → `POST /edit/api/backups/import?token=&points=` | open checks the file and says what is inside (`token`, `text`, `points`, `converted`; refused: `backup.broken`, `backup.newer`); import puts it back (a "Before import" point first) |
 
 Every `/edit/api/*` call needs the header `X-Kopche-Editor: <secret>` (401 otherwise); a custom header also keeps
 other web pages in the browser from calling it. Only changes made in the page can be undone (last 50).

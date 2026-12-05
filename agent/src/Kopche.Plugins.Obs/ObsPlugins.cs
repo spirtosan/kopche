@@ -298,6 +298,7 @@ public static class ObsPlugins
     {
         s.AddSingleton<ObsClient>();
         s.AddSingleton<ObsSlots>();
+        s.AddSingleton<Kopche.Core.Backup.IReloadAfterRestore>(sp => sp.GetRequiredService<ObsSlots>());
         s.AddSingleton<IStateProvider, ObsStateProvider>();
         s.AddSingleton<ObsSceneKeys>();
         s.AddSingleton<Kopche.Core.Layout.IKeyGenerator>(sp => sp.GetRequiredService<ObsSceneKeys>());

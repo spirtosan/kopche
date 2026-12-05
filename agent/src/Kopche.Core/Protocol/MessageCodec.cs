@@ -42,6 +42,7 @@ public static class MessageCodec
         ["editor"] = typeof(EditorMessage),
         ["editor-result"] = typeof(EditorResultMessage),
         ["error"] = typeof(ErrorMessage),
+        ["notice"] = typeof(NoticeMessage),
     };
 
     public static IReadOnlyCollection<string> KnownTypes => Types.Keys;

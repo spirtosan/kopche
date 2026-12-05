@@ -146,7 +146,17 @@ small helper `Kopche.Sensors` (LibreHardwareMonitorLib + the signed PawnIO drive
 | `recipes/<name>.json` | reusable named recipes | yes |
 | `audio-groups.json` | named app groups (`work`, `games`, `music`) | yes |
 | `apps-seen.json` | apps that ever played sound (agent-owned) | no |
+| `obs-slots.json` | OBS scene slots (M12) | read again after a restore |
+| `backups/<id>.zip` + `<id>.json` | restore points (zip of the settings files + its manifest: date, reason, name, version, "from other PC") | — |
 | `logs/agent-YYYYMMDD.log` | structured logs, 7 files kept, 10 MB each | — |
+
+**Restore points, Export, Import** (`Core/Backup`): a settings zip = `kopche-backup.json` (format 1) + `settings/…`
+(+ `images/…` and `backups/…` in exports). Carried: settings.json (without secrets and this-PC-only values: port, OBS
+connection, start with Windows…), layouts, recipes, audio-groups.json, obs-slots.json, obs-sources.json, key pictures.
+Never: devices.json, agent.json, logs, apps-seen.json, state.json, obs-scenes.json (a cache of OBS), passwords. A zip
+without a manifest (a settings folder zipped by hand) is converted; a newer format is refused. Putting a zip back is
+all-or-nothing (write next to the folder, move the old files aside, move the new ones in, roll back on any error),
+under the same lock as the editors; then layouts reload and decks get `notice` `settings-restored`.
 
 Example files live in [`/config-examples`](../config-examples). On first run, the agent copies them in if the folder is empty.
 

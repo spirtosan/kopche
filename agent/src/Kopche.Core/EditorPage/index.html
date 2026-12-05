@@ -14,10 +14,12 @@
       <select id="grid"></select>
     </label>
     <button id="obs-btn" hidden><span class="sym">videocam</span> <span id="t-obs"></span><span id="obs-dot" class="dot" hidden></span></button>
+    <button id="bk-btn"><span class="sym">history</span> <span id="t-bk"></span></button>
     <button id="undo" disabled><span class="sym">undo</span> <span id="t-undo"></span></button>
   </div>
 </header>
 <div id="banner" hidden></div>
+<div id="restored" hidden><span id="restored-text"></span> <button type="button" id="restored-undo" class="ghost"></button> <button type="button" id="restored-close" class="ghost"><span class="sym">close</span></button></div>
 <main>
   <section id="board">
     <nav id="profiles" class="tabs"></nav>
@@ -84,6 +86,23 @@
     <div class="buttons">
       <button type="button" id="obs-close" class="ghost"></button>
     </div>
+  </aside>
+  <aside id="bk-panel" hidden>
+    <h2 id="bk-title"></h2>
+    <p id="bk-intro" class="muted"></p>
+    <div class="bk-save">
+      <input id="bk-name" maxlength="40">
+      <button type="button" id="bk-save" class="primary"></button>
+    </div>
+    <div class="bk-move">
+      <button type="button" id="bk-export" class="ghost"><span class="sym">download</span> <span id="t-bk-export"></span></button>
+      <label class="bk-tick"><input type="checkbox" id="bk-export-points"> <span id="t-bk-export-points"></span></label>
+      <button type="button" id="bk-import" class="ghost"><span class="sym">upload</span> <span id="t-bk-import"></span></button>
+      <input id="bk-file" type="file" accept=".zip,application/zip" hidden>
+    </div>
+    <h3 id="bk-list-title"></h3>
+    <div id="bk-list"></div>
+    <div class="buttons"><button type="button" id="bk-close" class="ghost"></button></div>
   </aside>
 </main>
 <div id="menu" class="menu" hidden></div>

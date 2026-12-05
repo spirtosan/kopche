@@ -338,3 +338,11 @@ data class DeviceStatus(
     val charging: Boolean? = null,
     override val v: Int = PROTOCOL_VERSION,
 ) : Message
+
+/** A→D (backups): something to show on the deck. code settings-restored: settings were restored on the PC (leave edit mode). */
+@Serializable
+data class Notice(
+    val code: String,
+    val text: String,
+    override val v: Int = PROTOCOL_VERSION,
+) : Message

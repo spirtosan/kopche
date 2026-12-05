@@ -12,7 +12,7 @@
     "id": { "$ref": "common.schema.json#/$defs/msgId" },
     "op": { "enum": ["catalog", "options", "key", "add", "update", "delete", "move", "image",
       "profile-add", "profile-update", "profile-delete", "page-add", "page-update", "page-delete", "folder-add", "paste",
-      "section", "section-change"] },
+      "section", "section-change", "restore-point"] },
     "source": { "type": "string", "pattern": "^[a-z]+\\.[a-zA-Z.]+$", "description": "op=options: a choice list (optionsFrom); M12 op=section / section-change: a settings section, e.g. obs.scenes" },
     "change": { "type": "object", "required": ["action"], "description": "M12 op=section-change: what to change; fields depend on the section (obs.scenes: action set|add|rename|delete|key-on|key-off|remove-key, slot, scene, name, profileId, pageId, keyId)",
       "properties": { "action": { "type": "string", "maxLength": 20 }, "slot": { "type": "string", "maxLength": 40 }, "scene": { "type": ["string", "null"], "maxLength": 256 }, "name": { "type": "string", "maxLength": 40 },
@@ -47,7 +47,7 @@
       "additionalProperties": false
     },
     "data": { "type": "string", "maxLength": 700000, "description": "op=image: base64 PNG or JPEG, at most 512 KB" },
-    "name": { "type": "string", "maxLength": 40, "description": "M9 profile-add/-update, page-add/-update, folder-add: the name (\"\" on page-update = no name)" },
+    "name": { "type": "string", "maxLength": 40, "description": "M9 profile-add/-update, page-add/-update, folder-add: the name (\"\" on page-update = no name); restore-point: the point's name (optional; none = an automatic label)" },
     "icon": { "anyOf": [ { "const": "" }, { "$ref": "common.schema.json#/$defs/icon" } ], "description": "M9 profile-add/-update, folder-add (\"\" on profile-update = no icon)" },
     "index": { "type": "integer", "minimum": 0, "description": "M9 profile-update/page-update: new place among the tabs/pages" },
     "toProfileId": { "$ref": "common.schema.json#/$defs/entityId", "description": "M9 op=move: move the key to the end of another page/folder (with toPageId or toFolderId)" },
