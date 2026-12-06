@@ -268,6 +268,17 @@ public sealed class ObsClient : IDisposable
                 .Select(i => new ObsInput(i["inputName"]!.GetValue<string>(), i["inputUuid"]?.GetValue<string>() ?? i["inputName"]!.GetValue<string>(),
                     i["unversionedInputKind"]?.GetValue<string>() ?? i["inputKind"]?.GetValue<string>() ?? ""))
                 .OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            // M23: which program each "Application Audio Capture" listens to (its .exe).
+            for (var n = 0; n < inputs.Count; n++)
+            {
+                if (!inputs[n].Kind.StartsWith(AppCapture.Kind, StringComparison.Ordinal)) continue;
+                try
+                {
+                    var settings = (await RequestAsync("GetInputSettings", new JsonObject { ["inputName"] = inputs[n].Name }, ct))?["inputSettings"] as JsonObject;
+                    inputs[n] = inputs[n] with { Exe = AppCapture.ExeOf(settings?["window"]?.GetValue<string>()) };
+                }
+                catch (ActionException) { }
+            }
             var special = (await RequestAsync("GetSpecialInputs", null, ct)) ?? [];
             GlobalAudio = special.Select(p => p.Value?.GetValue<string?>()).OfType<string>().Where(n => n.Length > 0).ToHashSet(StringComparer.Ordinal);
             var old = Inputs;
@@ -302,7 +313,7 @@ public sealed class ObsClient : IDisposable
     /// <summary>Events that change the source list or the live scene's items: read them again from OBS, then tell.</summary>
     private void OnListEvent(string? type, JsonObject? d)
     {
-        var inputs = type is "InputCreated" or "InputRemoved" or "InputNameChanged";
+        var inputs = type is "InputCreated" or "InputRemoved" or "InputNameChanged" or "InputSettingsChanged";
         var items = type is "CurrentProgramSceneChanged" or "SceneItemCreated" or "SceneItemRemoved" or "SceneItemListReindexed"
             or "InputNameChanged" or "SceneNameChanged" or "SceneItemEnableStateChanged";
         if (!inputs && !items) return;
@@ -311,6 +322,13 @@ public sealed class ObsClient : IDisposable
             if (inputs) await RefreshInputsAsync(_stop.Token);
             if (items) await RefreshProgramItemsAsync(_stop.Token);
             Changed?.Invoke();
+            // Real OBS may still list a source for a moment after InputRemoved: read the list once more.
+            if (type == "InputRemoved")
+            {
+                try { await Task.Delay(700, _stop.Token); } catch (OperationCanceledException) { return; }
+                await RefreshInputsAsync(_stop.Token);
+                Changed?.Invoke();
+            }
         });
     }
 
@@ -522,7 +540,7 @@ public sealed class ObsClient : IDisposable
 public sealed record ObsScene(string Name, string Uuid);
 
 /// <summary>An OBS source with settings of its own (mic, desktop audio, a game capture, a camera, an image…).</summary>
-public sealed record ObsInput(string Name, string Uuid, string Kind);
+public sealed record ObsInput(string Name, string Uuid, string Kind, string? Exe = null);
 
 /// <summary>One item of a scene: which source it shows and whether it is visible (the eye in OBS).</summary>
 public sealed record ObsItem(int Id, string Source, bool Enabled);

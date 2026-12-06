@@ -58,6 +58,11 @@ internal static class Program
         {
             // Guide screenshots (tools/guide-shots.ps1): nothing personal on screen and nothing really runs.
             options.AgentName = "My PC";
+            Kopche.Plugins.Obs.ObsAppAudio.DemoRunning =
+            [
+                new("Discord.exe", "Discord", "headset_mic"), new("FortniteClient-Win64-Shipping.exe", "Fortnite", "sports_esports"),
+                new("chrome.exe", "Google Chrome", "public"),
+            ];
             if (!opts.demoObs)
             {
                 options.DryRun = true;

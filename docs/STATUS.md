@@ -158,15 +158,25 @@ start it again at the end of a session.
 - M22 ✅ USB helper (Google's adb downloaded on request, signature-checked), Settings "USB cable", tray item,
   phone "Connected over Wi-Fi" note, guide usb.md (incl. HyperOS), e2e checks in part `network`, pictures
 - M24 ✅ guide tip Game/Window Capture (keep-off-stream.md, en/bg/ru)
-- [ ] M23 (next): probe OBS app capture for a not-running app, then build · [ ] full e2e · M25
+- M23 ✅ "Mute on stream" key (obs.app.mute, state obs.app.muted) + "Create OBS audio sources for me" (section
+  obs.appaudio, PC editor + phone dialog, confirm, Desktop Audio muted not deleted, Undo) + e2e part `appaudio` with
+  the real OBS test collection + guide (keep-off-stream, actions) + pictures pc-obs-apps / phone-app-sounds
+- [ ] full e2e (all parts) · [ ] M25 text sheet
 
-**Next step:** M23: run the probe (scratchpad probe.mjs idea: create wasapi_process_output_capture for wmplayer.exe
-while not running on the "Kopche test" collection, start it, check volume meters). If it works → build "Mute on
-stream" + "Create OBS audio sources"; if not → ask the user. Then full e2e, then M25.
+**Next step:** full e2e of every part, then M25 (the en/bg/ru .xlsx, outside git). At the very end: put
+%APPDATA%\Kopche back from %APPDATA%\Kopche-backup-m18 (keep the fresh devices.json), restart the user's Kopche.
 
 
 ### Decisions made
 
+- M23: probe first: a source made for a program that is not running catches its sound once it starts (window
+  "::<exe>", priority "match by program"). Sources are named "<Program> (app sound)" (bg/ru translated). "Mute
+  Desktop Audio" mutes every whole-PC capture (Settings → Audio Desktop Audio and Audio Output Capture sources).
+- M23: OBS 32 (canvases) answers RemoveInput with OK but keeps a source that is still in a scene, so Undo removes the
+  scene items first (the last one going removes the source). The fake OBS in the tests now acts the same way.
+- M23: on the phone, programs are typed (the PC's files can't be browsed from the phone); the PC editor has Browse
+  (only the file's name is used). The "running now" list never reads window titles. The guide pictures use a fixed
+  demo list (--demo), not this PC's programs.
 - M18: recipe files are rescued too (a broken recipe stops the layout from loading). A layout that is valid JSON but
   can't be used (e.g. no profiles) counts as broken and has no line number in the message. A broken recipe with no
   last good copy and no built-in one is just moved aside ("started without it").

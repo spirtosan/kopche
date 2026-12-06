@@ -5,6 +5,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- **Mute on stream** key for one program (Discord, Spotify, a browser…): the stream stops hearing it, you still hear
+  it; the key shows OBS's real state. **Create OBS audio sources for me** (OBS scenes, on the PC and the phone): tick
+  programs (running now, often used, or type/browse an .exe; it need not be running), Kopche says what it will do,
+  then adds one Application Audio Capture per program in every scene and mutes Desktop Audio (never deletes it).
+  **Undo** takes it all back
 - Guide tip in "Keep things off stream": use Game Capture or Window Capture instead of Display Capture, so Teams,
   Discord and Windows pop-ups stay off the stream while you still see them
 - USB cable without installing anything by hand: Settings → **USB cable** → "Get Google's adb" downloads Google's

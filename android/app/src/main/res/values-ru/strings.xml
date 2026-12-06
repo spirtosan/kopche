@@ -181,4 +181,21 @@
     <string name="usb_note">Подключено по Wi-Fi. Нужен кабель? Включите отладку по USB.</string>
     <string name="usb_note_how">Как?</string>
     <string name="usb_note_never">Больше не показывать</string>
+    <string name="app_sounds_title">Звук программ для стрима</string>
+    <string name="app_sounds_short">Отдельный источник OBS для каждой программы, чтобы кнопка «Выключить звук в стриме» убирала её из стрима, а вы её слышали.</string>
+    <string name="app_sounds_open">Создать аудиоисточники в OBS…</string>
+    <string name="app_sounds_note">Отметьте программы. Им не обязательно быть запущенными. Kopche добавит по источнику OBS для каждой программы в каждую сцену, затем выключит звук Desktop Audio (не удаляя его).</string>
+    <string name="app_sounds_closed">Сначала откройте OBS на компьютере.</string>
+    <string name="app_sounds_running">Запущены сейчас</string>
+    <string name="app_sounds_ready">Часто используемые</string>
+    <string name="app_sounds_other">Другие программы</string>
+    <string name="app_sounds_has">есть источник</string>
+    <string name="app_sounds_type">Имя программы, напр. Telegram.exe</string>
+    <string name="app_sounds_add">Добавить</string>
+    <string name="app_sounds_create">Создать источники</string>
+    <string name="app_sounds_confirm_title">Изменить OBS?</string>
+    <string name="app_sounds_confirm">Я добавлю эти источники в OBS (в каждую сцену):\n%1$s\n\nи выключу звук Desktop Audio (не удаляя его), чтобы ничего не звучало дважды.</string>
+    <string name="app_sounds_done">Добавлено: %1$s. Desktop Audio выключен.</string>
+    <string name="app_sounds_undo">Отменить (%1$s)</string>
+    <string name="app_sounds_undone">Возвращено. Desktop Audio как раньше.</string>
 </resources>

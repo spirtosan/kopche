@@ -322,13 +322,13 @@ Commit only; no push, tags or releases until the user says so.
 
 ## M23 — Mute on stream per app + create OBS audio sources
 
-1. ☐ Check M4/M16 for an existing OBS source mute; key type "Mute on stream" for a chosen app (OBS source only;
+1. ☑ Check M4/M16 for an existing OBS source mute; key type "Mute on stream" for a chosen app (OBS source only;
    state from OBS).
-2. ☐ Verify that OBS Application Audio Capture can be made for an app that is not running (match by .exe) via
+2. ☑ Verify that OBS Application Audio Capture can be made for an app that is not running (match by .exe) via
    obs-websocket; if not, ask the user first.
-3. ☐ "Create OBS audio sources for me" (phone + PC): running apps, a ready list, Browse for .exe; confirm first;
+3. ☑ "Create OBS audio sources for me" (phone + PC): running apps, a ready list, Browse for .exe; confirm first;
    Desktop Audio muted, not deleted; undo. Tested with the "Kopche test" collection.
-4. ☐ Tests, guide, STATUS, try list.
+4. ☑ Tests, guide, STATUS, try list.
 
 ## M24 — Guide tip: Game/Window Capture keeps pop-ups off stream
 

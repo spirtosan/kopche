@@ -330,12 +330,25 @@ else {
             Tap "key:$($privIds[0]) " 2500   # Private chat on: OBS test collection only
             Save-Phone (Join-Path $img 'phone-private.png')
             Tap "key:$($privIds[0]) " 2000   # and off again
+            # M23: OBS setup -> Program sounds for the stream (the "running now" list is a fixed demo one); nothing is created
+            Hold 'status:'; Start-Sleep 1
+            Tap-Scroll 'settings:obs' 'settings' 1500
+            Tap-Scroll 'app-sounds:open' 'obs-scenes' 1500
+            Tap 'app:Discord.exe' 400; Tap 'app:Spotify.exe' 600
+            Save-Phone (Join-Path $img 'phone-app-sounds.png')
+            # Back closes one window at a time; stop as soon as the deck shows (one Back too many would leave the app).
+            for ($k = 0; $k -lt 3 -and -not (Get-Node "key:$($privIds[3]) "); $k++) { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 1000 }
+            Invoke-Adb shell am start -n "$pkg/.MainActivity" | Out-Null   # in case it did
+            if (-not (Wait-Until { Get-Node "key:$($privIds[3]) " } 8000)) { throw "deck did not come back after the Program sounds picture ($l)" }
             $url = $editorUrl -replace '/edit(\?lang=[a-z]+)?#', "/edit?lang=$l#"
             $b = Start-Browser $url (Join-Path $env:TEMP 'kopche-guide-browser')
             try {
                 [void](Invoke-Js $b $plain)
                 [void](Invoke-Js $b 'for (let i = 0; i < 50 && document.querySelector("#obs-btn").hidden; i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#obs-btn").click(); for (let i = 0; i < 30 && !document.querySelector("#obs-src .slot"); i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#obs-src-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
                 Save-BrowserShot $b (Join-Path $img 'pc-obs-sources.png')
+                # M23: "Create OBS audio sources for me" opened, two programs ticked (not created)
+                [void](Invoke-Js $b 'document.querySelector("#obs-app-open").click(); for (let i = 0; i < 30 && !document.querySelector("#obs-app input[data-app]"); i++) await new Promise(r => setTimeout(r, 200)); for (const a of ["Discord.exe", "Spotify.exe"]) { const c = document.querySelector(`#obs-app input[data-app="${a}"]`); if (c && !c.checked) c.click(); } document.querySelector("#obs-app-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
+                Save-BrowserShot $b (Join-Path $img 'pc-obs-apps.png')
                 # M20: the Settings page's OBS connection, Start with Windows and deck port (OBS really connected here)
                 [void](Invoke-Js $b 'document.querySelector("#set-btn").click(); for (let i = 0; i < 50 && !(document.querySelector("#set-obs-status") && document.querySelector("#set-obs-status").dataset.status === "connected"); i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#set-obs-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
                 Save-BrowserShot $b (Join-Path $img 'pc-settings-more.png')

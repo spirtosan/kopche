@@ -99,6 +99,17 @@
       "errors": ["obs.not-running", "obs.not-found"]
     },
     {
+      "id": "obs.app.mute", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "volume_off", "milestone": "M23",
+      "name": { "en": "Mute on stream", "bg": "Заглуши в стрийма", "ru": "Выключить звук в стриме" },
+      "description": { "en": "The stream stops hearing one program; you still hear it. Needs the program's own OBS sound source (OBS setup → Create OBS audio sources for me).", "bg": "Стриймът спира да чува една програма; ти още я чуваш. Трябва ѝ собствен източник на звук в OBS (Настройка на OBS → Създай аудио източници в OBS).", "ru": "Стрим перестаёт слышать одну программу; вы её по-прежнему слышите. Нужен её собственный источник звука в OBS (Настройка OBS → Создать аудиоисточники в OBS)." },
+      "params": { "type": "object", "required": ["app"], "properties": {
+        "app": { "type": "string", "title": { "en": "Program", "bg": "Програма", "ru": "Программа" }, "optionsFrom": "obs.apps" },
+        "value": { "title": { "en": "Mute", "bg": "Заглуши", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+      "state": [ { "key": "obs.app.muted", "arg": "app", "type": "boolean" } ],
+      "suggestedState": "obs.app.muted('$app')",
+      "errors": ["obs.not-running", "obs.not-found"]
+    },
+    {
       "id": "obs.item.visible", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "visibility", "milestone": "M4",
       "name": { "en": "OBS: show / hide in a scene", "bg": "OBS: покажи / скрий в сцена", "ru": "OBS: показать / скрыть в сцене" },
       "params": { "type": "object", "required": ["scene", "item"], "properties": {

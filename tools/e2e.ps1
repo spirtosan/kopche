@@ -18,6 +18,8 @@
                 Restart Kopche -> new copy, same options, phone reconnects; broken settings.json -> no restart, line named
     pcsettings: PC Settings page: OBS address/port shown, a wrong port drops real OBS, the right one reconnects; deck port saved
     import: PC editor Import -> "Add to mine": the first tab of the own export comes in as "Name (2)", reaches the phone; Undo takes it back
+    appaudio  : real OBS (test collection): sources made for a program that is not running, Desktop Audio muted; a
+                "Mute on stream" key mutes only that source; Undo puts it all back
     offkeys   : a key whose action is turned off is grey; a tap runs nothing; on in Settings -> normal at once
     rescue    : broken settings.json + layout at start-up -> moved aside, last good copies used, phone still works
     restart   : app restarted -> reconnects by itself with the stored pairing
@@ -37,12 +39,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, offkeys, rescue, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, appaudio, offkeys, rescue, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'offkeys', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1340,6 +1342,54 @@ try {
 } finally {
     if ($browser) { Stop-Browser $browser }
     if ((& $norm ([IO.File]::ReadAllText($layoutFile))) -ne (& $norm $layoutCopy)) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
+}
+} while (Retry-Part) }
+if (Want 'appaudio') { Start-Part 'appaudio'; do {
+# ---------- M23 with the real OBS ("Kopche test" collection): "Create OBS audio sources for me" for a program that is
+#            not running, Desktop Audio muted (not deleted); a "Mute on stream" key on the phone mutes only that source
+#            (state from OBS); Undo takes it all back ----------
+$obsTool = Join-Path $PSScriptRoot 'obs-test.mjs'
+$u = (Invoke-RestMethod "$test/editor").url; $edBase = $u.Substring(0, $u.IndexOf('/edit')); $edSecret = $u.Substring($u.IndexOf('#') + 1)
+function Invoke-AppAudio([hashtable]$fields) {
+    $body = (@{ type = 'editor'; v = 1; id = 'e2e-aa' } + $fields) | ConvertTo-Json -Compress -Depth 6
+    Invoke-RestMethod "$edBase/edit/api/editor?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $edSecret } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+}
+$exe = 'Kopche-e2e-test.exe'   # never running: the source must work for a program that is not there yet
+$state = "obs.app.muted('$exe')"
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+if (-not (Get-Process obs64 -ErrorAction SilentlyContinue)) { Add-Result 'appaudio (needs OBS running)' $true 'skipped: OBS is not running' }
+else {
+try {
+    $setup = node $obsTool setup | ConvertFrom-Json
+    [void](Wait-Until { (Invoke-RestMethod "$test/read?key=obs.connected").value -eq $true } 15000)
+    $before = (Invoke-AppAudio @{ op = 'section'; source = 'obs.appaudio' }).data
+    Add-Result 'appaudio: the list has running programs and the ready list' ([bool](@($before.apps | Where-Object { $_.ready }).Count -ge 5 -and @($before.apps | Where-Object { $_.running }).Count -ge 1)) "$(@($before.apps).Count) programs"
+    $made = Invoke-AppAudio @{ op = 'section-change'; source = 'obs.appaudio'; change = @{ action = 'create'; apps = @($exe); muteDesktop = $true } }
+    $src = Wait-Until { ((Invoke-AppAudio @{ op = 'section'; source = 'obs.appaudio' }).data.apps | Where-Object { $_.exe -eq $exe }).source } 8000 300
+    Add-Result 'appaudio: a source is made for a program that is not running' ([bool]($made.ok -and $src)) "$src"
+    $desk = Wait-Until { $x = (Invoke-AppAudio @{ op = 'section'; source = 'obs.appaudio' }).data.desktop; if (@($x).Count -gt 0 -and @($x | Where-Object { $_.muted -ne $true }).Count -eq 0) { $x } } 8000 300
+    Add-Result 'appaudio: Desktop Audio is muted, not deleted' ([bool]$desk) $(if ($desk) { (@($desk) | ForEach-Object { $_.name }) -join ', ' })
+    # The Mic key becomes "Mute on stream" for that program for this test (the file is put back afterwards).
+    $l = $layoutCopy | ConvertFrom-Json
+    $l.keys.mic = [pscustomobject]@{ label = 'Stream mute'; icon = 'volume_off'; state = $state; actions = @(@{ do = 'obs.app.mute'; app = $exe }) }
+    [IO.File]::WriteAllText($layoutFile, ($l | ConvertTo-Json -Depth 40))
+    Show-KeyTab 'mic'
+    $off = Wait-Until { $n = Get-KeyNode 'mic'; if ($n -and $n.Desc -like '*look:off*') { $n } } 10000 400
+    if ($off) { Invoke-Adb shell input tap $off.X $off.Y | Out-Null }
+    $muted = Wait-Until { (Invoke-RestMethod "$test/read?key=$([uri]::EscapeDataString($state))").value -eq $true } 6000 300
+    $lookOn = Wait-Until { $n = Get-KeyNode 'mic'; if ($n -and $n.Desc -like '*look:on*') { $n } } 5000 400
+    Save-Screenshot '23-mute-on-stream.png'
+    Add-Result 'appaudio: a "Mute on stream" tap mutes that OBS source; the key shows it (state from OBS)' ([bool]($off -and $muted -and $lookOn))
+    $undo = Invoke-AppAudio @{ op = 'section-change'; source = 'obs.appaudio'; change = @{ action = 'undo' } }
+    $gone = Wait-Until { -not ((Invoke-AppAudio @{ op = 'section'; source = 'obs.appaudio' }).data.apps | Where-Object { $_.exe -eq $exe -and $_.source }) } 8000 300
+    $deskBack = Wait-Until { $x = (Invoke-AppAudio @{ op = 'section'; source = 'obs.appaudio' }).data.desktop; if (@($x | Where-Object { $_.muted -ne $false }).Count -eq 0) { $true } } 8000 300
+    $after = (Invoke-AppAudio @{ op = 'section'; source = 'obs.appaudio' }).data
+    Add-Result 'appaudio: Undo removes the source and Desktop Audio is as before' ([bool]($undo.ok -and $gone -and $deskBack)) "undo=$($undo.ok) $($undo.error.message) gone=$([bool]$gone) desktop=$((@($after.desktop) | ForEach-Object { "$($_.name):$($_.muted)" }) -join ',')"
+} finally {
+    if ((& $norm ([IO.File]::ReadAllText($layoutFile))) -ne (& $norm $layoutCopy)) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
+    try { [void](Invoke-AppAudio @{ op = 'section-change'; source = 'obs.appaudio'; change = @{ action = 'undo' } }) } catch { }
+    $null = node $obsTool restore
+}
 }
 } while (Retry-Part) }
 if (Want 'pcsettings') { Start-Part 'pcsettings'; do {

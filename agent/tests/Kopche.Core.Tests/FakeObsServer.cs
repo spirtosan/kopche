@@ -29,6 +29,8 @@ public sealed class FakeObsServer : IAsyncDisposable
     /// <summary>Scene items per scene: id, source, visible.</summary>
     public Dictionary<string, List<(int Id, string Source, bool Enabled)>> Items { get; } = new();
     public ConcurrentQueue<string> Requests { get; } = new();
+    /// <summary>M23: an input's kind and settings (others are "fake" with no settings).</summary>
+    public Dictionary<string, (string Kind, JsonObject Settings)> Kinds { get; } = new();
     public int Connections;
 
     private WebApplication? _app;
@@ -137,7 +139,48 @@ public sealed class FakeObsServer : IAsyncDisposable
                 return (true, 100, null, () => SetInputMuteAsync(name, muted));
             case "GetInputList":
                 return (true, 100, new JsonObject { ["inputs"] = new JsonArray(Inputs.Keys.Concat(Items.Values.SelectMany(v => v.Select(i => i.Source))).Distinct()
-                    .Where(n => !Scenes.Contains(n)).Select(n => (JsonNode)new JsonObject { ["inputName"] = n, ["inputUuid"] = InUuid(n), ["inputKind"] = "fake" }).ToArray()) }, null);
+                    .Where(n => !Scenes.Contains(n)).Select(n => (JsonNode)new JsonObject { ["inputName"] = n, ["inputUuid"] = InUuid(n), ["inputKind"] = Kinds.TryGetValue(n, out var k) ? k.Kind : "fake" }).ToArray()) }, null);
+            case "GetInputSettings":
+                var si = req!["inputName"]!.GetValue<string>();
+                if (!Inputs.ContainsKey(si)) return (false, 600, null, null);
+                return (true, 100, new JsonObject { ["inputSettings"] = Kinds.TryGetValue(si, out var ks) ? ks.Settings.DeepClone() : new JsonObject(), ["inputKind"] = Kinds.TryGetValue(si, out var kk) ? kk.Kind : "fake" }, null);
+            case "CreateInput":
+                var ci = req!["inputName"]!.GetValue<string>();
+                var cs = req["sceneName"]!.GetValue<string>();
+                if (Inputs.ContainsKey(ci) || Scenes.Contains(ci)) return (false, 601, null, null);
+                if (!Scenes.Contains(cs)) return (false, 600, null, null);
+                Inputs[ci] = false;
+                Kinds[ci] = (req["inputKind"]!.GetValue<string>(), req["inputSettings"] as JsonObject is { } set ? (JsonObject)set.DeepClone() : new JsonObject());
+                var cid = NewItem(cs, ci);
+                return (true, 100, new JsonObject { ["inputUuid"] = InUuid(ci), ["sceneItemId"] = cid }, () => EmitAsync("InputCreated", new JsonObject { ["inputName"] = ci }));
+            case "CreateSceneItem":
+                var ns = req!["sceneName"]!.GetValue<string>();
+                var nsrc = req["sourceName"]!.GetValue<string>();
+                if (!Scenes.Contains(ns) || !Inputs.ContainsKey(nsrc)) return (false, 600, null, null);
+                var nid = NewItem(ns, nsrc);
+                return (true, 100, new JsonObject { ["sceneItemId"] = nid }, () => EmitAsync("SceneItemCreated", new JsonObject { ["sceneName"] = ns, ["sourceName"] = nsrc, ["sceneItemId"] = nid }));
+            case "RemoveInput":
+                // Like OBS 32 (with canvases): answers OK, but a source still in a scene stays.
+                var ri = req!["inputName"]!.GetValue<string>();
+                if (!Inputs.ContainsKey(ri)) return (false, 600, null, null);
+                if (Items.Values.Any(l => l.Any(i => i.Source == ri))) return (true, 100, null, null);
+                Inputs.Remove(ri);
+                Kinds.Remove(ri);
+                return (true, 100, null, () => EmitAsync("InputRemoved", new JsonObject { ["inputName"] = ri }));
+            case "RemoveSceneItem":
+                // Like real OBS: the last scene item of a source going removes the source itself.
+                var rs = req!["sceneName"]!.GetValue<string>();
+                var rid = req["sceneItemId"]!.GetValue<int>();
+                if (!Items.TryGetValue(rs, out var rl) || rl.All(i => i.Id != rid)) return (false, 600, null, null);
+                var rsrc = rl.First(i => i.Id == rid).Source;
+                rl.RemoveAll(i => i.Id == rid);
+                var last = !Items.Values.Any(l => l.Any(i => i.Source == rsrc)) && Kinds.ContainsKey(rsrc);
+                if (last) { Inputs.Remove(rsrc); Kinds.Remove(rsrc); }
+                return (true, 100, null, async () =>
+                {
+                    await EmitAsync("SceneItemRemoved", new JsonObject { ["sceneName"] = rs, ["sourceName"] = rsrc, ["sceneItemId"] = rid });
+                    if (last) await EmitAsync("InputRemoved", new JsonObject { ["inputName"] = rsrc });
+                });
             case "GetSpecialInputs":
                 var sp = new JsonObject { ["desktop1"] = null, ["desktop2"] = null, ["mic1"] = null };
                 var g = Global.ToList();
@@ -211,6 +254,14 @@ public sealed class FakeObsServer : IAsyncDisposable
     {
         Streaming = on;
         await EmitAsync("StreamStateChanged", new JsonObject { ["outputActive"] = on, ["outputState"] = on ? "OBS_WEBSOCKET_OUTPUT_STARTED" : "OBS_WEBSOCKET_OUTPUT_STOPPED" });
+    }
+
+    private int NewItem(string scene, string source)
+    {
+        if (!Items.TryGetValue(scene, out var list)) Items[scene] = list = [];
+        var id = Items.Values.SelectMany(v => v).Select(i => i.Id).DefaultIfEmpty(0).Max() + 1;
+        list.Add((id, source, true));
+        return id;
     }
 
     public async Task SetInputMuteAsync(string input, bool muted)

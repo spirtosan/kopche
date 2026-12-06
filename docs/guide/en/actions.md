@@ -100,4 +100,5 @@ Tiles are keys that show something that changes:
 (or tray → **Turn on CPU temperature…**). The GPU temperature works for NVIDIA cards without this.
 
 **OBS, private from stream:** *Private chat*, *Work call*, *Hold to mute* (works while you hold the key) and the tile
-*What the stream hears*. See [Keep things off stream](keep-off-stream.md).
+*What the stream hears*. **Mute on stream** takes one program (e.g. Spotify) off the stream while you still hear it.
+See [Keep things off stream](keep-off-stream.md).

@@ -149,6 +149,16 @@ dialog#ask .buttons { position: static; padding: 12px 0 0; background: none; }
 .set-warn { font-size: 12.5px; margin-top: 8px; }
 #set-lang-note { margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+/* Program sounds for the stream (M23) */
+#obs-app .app-group { margin: 8px 0 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+#obs-app .app-list { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+#obs-app label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#obs-app label.has { color: var(--muted); cursor: default; }
+#obs-app input[type=checkbox] { width: auto; margin: 0; }
+#obs-app .app-own { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+#obs-app .app-own input[type=text] { flex: 1; }
+#obs-app .app-have { font-size: 13px; margin: 4px 0; display: flex; align-items: center; gap: 6px; }
+
 /* USB cable (M22) */
 #set-usb .set-buttons { align-items: center; }
 #set-usb a { color: var(--muted); margin-left: 12px; font-size: 13px; }

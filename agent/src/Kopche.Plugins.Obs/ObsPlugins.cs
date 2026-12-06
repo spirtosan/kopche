@@ -10,7 +10,7 @@ namespace Kopche.Plugins.Obs;
 public sealed class ObsStateProvider : IStateProvider, IDisposable
 {
     private static readonly HashSet<string> Plain = ["obs.scene", "obs.streaming", "obs.stream.time", "obs.recording", "obs.record.time", "obs.recording.paused", "obs.replay.active", "obs.virtualcam", "obs.studioMode", "obs.connected", "obs.stream.hears"];
-    private static readonly HashSet<string> WithArg = ["obs.source.muted", "obs.item.visible", "obs.filter.enabled", "obs.role", "obs.slot.live", "obs.scene.live", "obs.scene.warning", "obs.private", "obs.private.warning", "obs.private.long"];
+    private static readonly HashSet<string> WithArg = ["obs.source.muted", "obs.app.muted", "obs.item.visible", "obs.filter.enabled", "obs.role", "obs.slot.live", "obs.scene.live", "obs.scene.warning", "obs.private", "obs.private.warning", "obs.private.long"];
     private readonly ObsClient _obs;
     private readonly ObsSlots _roles;
     private readonly ObsPrivate? _private;
@@ -57,6 +57,7 @@ public sealed class ObsStateProvider : IStateProvider, IDisposable
                 return r.Arg is ObsPrivate.Chat or ObsPrivate.Call or "hold" ? null : $"'{r.Name}' takes chat, call or hold";
             if (r.Name == "obs.private.long")
                 return r.Arg.Split('|') is [ObsPrivate.Chat or ObsPrivate.Call, var m] && int.TryParse(m, out _) ? null : $"'{r.Name}' takes 'chat|minutes' or 'call|minutes'";
+            if (r.Name == "obs.app.muted") return AppCapture.Normal(r.Arg) == null ? $"'{r.Name}' needs a program name like Discord.exe" : null;
             if (r.Name != "obs.source.muted" && !r.Arg.Contains('/')) return $"'{r.Name}' needs 'scene/item' or 'source/filter'";
             return null;
         }
@@ -85,6 +86,12 @@ public sealed class ObsStateProvider : IStateProvider, IDisposable
             case "obs.replay.active": return _obs.ReplayActive ?? (object)Unavailable.Value;
             case "obs.virtualcam": return _obs.VirtualCam;
             case "obs.studioMode": return _obs.StudioMode;
+            case "obs.app.muted":
+                // M23: the program's own sound source in OBS; none → grey (unavailable) until it is made.
+                if (_obs.Inputs?.FirstOrDefault(i => i.Exe != null && string.Equals(i.Exe, AppCapture.Normal(r.Arg), StringComparison.OrdinalIgnoreCase)) is not { } capture)
+                    return Unavailable.Value;
+                return _obs.Lookup(_obs.InputMuted, capture.Name, async ct =>
+                    (await _obs.RequestAsync("GetInputMute", new JsonObject { ["inputName"] = capture.Name }, ct))!["inputMuted"]!.GetValue<bool>()) ?? (object)Unavailable.Value;
             case "obs.source.muted":
                 return _obs.Lookup(_obs.InputMuted, r.Arg!, async ct =>
                     (await _obs.RequestAsync("GetInputMute", new JsonObject { ["inputName"] = r.Arg }, ct))!["inputMuted"]!.GetValue<bool>()) ?? (object)Unavailable.Value;
@@ -356,6 +363,11 @@ public static class ObsPlugins
         s.AddSingleton<IActionPlugin, ObsReplaySavePlugin>();
         s.AddSingleton<IActionPlugin, ObsVirtualCamPlugin>();
         s.AddSingleton<IActionPlugin, ObsSourceMutePlugin>();
+        // M23: "Mute on stream" per program + "Create OBS audio sources for me"
+        s.AddSingleton<ObsAppAudio>();
+        s.AddSingleton<IActionPlugin, ObsAppMutePlugin>();
+        s.AddSingleton<IOptionsSource, ObsAppsOptions>();
+        s.AddSingleton<Kopche.Core.Editor.IEditorSection, ObsAppAudioSection>();
         s.AddSingleton<IActionPlugin, ObsItemVisiblePlugin>();
         s.AddSingleton<IActionPlugin, ObsFilterPlugin>();
         s.AddSingleton<IActionPlugin, ObsTextPlugin>();

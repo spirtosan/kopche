@@ -183,4 +183,21 @@
     <string name="usb_note">Connected over Wi-Fi. Want the cable? Turn on USB debugging.</string>
     <string name="usb_note_how">How?</string>
     <string name="usb_note_never">Don\'t show again</string>
+    <string name="app_sounds_title">Program sounds for the stream</string>
+    <string name="app_sounds_short">One OBS source per program, so a \"Mute on stream\" key can take it off the stream while you still hear it.</string>
+    <string name="app_sounds_open">Create OBS audio sources for me…</string>
+    <string name="app_sounds_note">Tick the programs. They don\'t have to run now. Kopche adds one OBS source per program in every scene, then mutes Desktop Audio (it is not deleted).</string>
+    <string name="app_sounds_closed">Open OBS on the PC first.</string>
+    <string name="app_sounds_running">Running now</string>
+    <string name="app_sounds_ready">Often used</string>
+    <string name="app_sounds_other">Other programs</string>
+    <string name="app_sounds_has">has a source</string>
+    <string name="app_sounds_type">Program name, e.g. Telegram.exe</string>
+    <string name="app_sounds_add">Add</string>
+    <string name="app_sounds_create">Create the sources</string>
+    <string name="app_sounds_confirm_title">Change OBS?</string>
+    <string name="app_sounds_confirm">I will add these sources in OBS (in every scene):\n%1$s\n\nand mute Desktop Audio (not delete it), so nothing is heard twice.</string>
+    <string name="app_sounds_done">Added: %1$s. Desktop Audio is muted.</string>
+    <string name="app_sounds_undo">Undo (%1$s)</string>
+    <string name="app_sounds_undone">Taken back. Desktop Audio is as before.</string>
 </resources>

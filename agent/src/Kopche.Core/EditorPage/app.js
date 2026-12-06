@@ -39,6 +39,7 @@ const TEXT = {
     impTitle: "Import", impReplace: "Replace everything", impReplaceText: "Your keys and settings now are replaced (saved first as a restore point, so you can undo it).", impAdd: "Add to mine", impAddText: "Tick the tabs and keys to take. Nothing of yours changes. A tab with a name you have comes in as \"Name (2)\".", impAddGo: "Add the ticked keys", impFolder: "folder, {0} keys", impNone: "Tick at least one tab.", impAdded: "Added: {0} tab(s), {1} key(s).", impCancel: "Cancel",
     set: "Settings", setRisky: "Risky actions", setRiskyIntro: "These are off at first. Turn one on only if you need it. It works at once, and phones update by themselves.", setAllow: "Allow «{0}»?\n\n{1}", setOn: "On: {0}", setOff: "Off: {0}", setLang: "Language", setLangNames: { auto: "Automatic (like Windows)", en: "English", bg: "Български", ru: "Русский" }, setLangNote: "Restart Kopche to use the new language.", setRestartTitle: "Restart Kopche", setRestartIntro: "Changed settings.json by hand (Notepad, Notepad++)? Restart Kopche to use it. Phones reconnect by themselves.", setRestart: "Restart Kopche", setRestarting: "Kopche is restarting…", setRestarted: "Kopche restarted",
     obsSlots: "What each job uses", obsKeys: "Scene keys on the deck", obsKeysNote: "Tick a scene to put its key in the next free square of the tab you have open ({0}). Untick to remove it. You can move it like any key.", obsGone: "Keys for scenes OBS no longer has", remove: "Remove",
+    obsApp: "Program sounds for the stream", obsAppIntro: "One OBS source per program (Discord, Spotify, a browser…), so a \"Mute on stream\" key can take one program off the stream while you still hear it. The program doesn't have to run now.", obsAppCreate: "Create OBS audio sources for me…", obsAppRunning: "Running now", obsAppReady: "Often used", obsAppOther: "Other program", obsAppOwn: "e.g. Telegram.exe", obsAppBrowse: "Browse for .exe…", obsAppAdd: "Add", obsAppHas: "has a source", obsAppGo: "Create the sources", obsAppConfirm: "I will add these sources in OBS (in every scene):\n{0}\n\nand mute Desktop Audio (not delete it), so nothing is heard twice.\n\nOK?", obsAppDone: "Added: {0}. Desktop Audio is muted.", obsAppUndo: "Undo", obsAppUndone: "Taken back. Desktop Audio is as before.", obsAppNone: "Tick at least one program.", obsAppHave: "Programs with their own source:", obsAppClosed: "Open OBS first.",
     obsSrc: "Sources (Private from stream)", obsSrcIntro: "Which OBS source is your mic, your game, Discord, the camera… The keys Private chat, Work call and Hold to mute and the tile What the stream hears use them. They change OBS only: you and your friends still hear each other.", obsSrcMissing: "OBS has no source \"{0}\" now",
   },
   bg: {
@@ -73,6 +74,7 @@ const TEXT = {
     impTitle: "Внасяне", impReplace: "Замени всичко", impReplaceText: "Сегашните ви бутони и настройки се заменят (първо се пазят като точка за връщане, така че може да се отмени).", impAdd: "Добави към моите", impAddText: "Отметнете кои раздели и бутони да вземете. Вашите не се променят. Раздел с име, което вече имате, идва като „Име (2)“.", impAddGo: "Добави отметнатите", impFolder: "папка, {0} бутона", impNone: "Отметнете поне един раздел.", impAdded: "Добавени: раздели {0}, бутони {1}.", impCancel: "Отказ",
     set: "Настройки", setRisky: "Рискови действия", setRiskyIntro: "В началото са изключени. Включете някое само ако ви трябва. Действа веднага, а телефоните се обновяват сами.", setAllow: "Да разреша ли «{0}»?\n\n{1}", setOn: "Включено: {0}", setOff: "Изключено: {0}", setLang: "Език", setLangNames: { auto: "Автоматично (като Windows)", en: "English", bg: "Български", ru: "Русский" }, setLangNote: "Рестартирайте Kopche, за да се смени езикът.", setRestartTitle: "Рестартирай Kopche", setRestartIntro: "Променихте settings.json на ръка (Notepad, Notepad++)? Рестартирайте Kopche, за да се приложи. Телефоните се свързват сами.", setRestart: "Рестартирай Kopche", setRestarting: "Kopche се рестартира…", setRestarted: "Kopche се рестартира",
     obsSlots: "Коя сцена за какво", obsKeys: "Бутони за сцени", obsKeysNote: "Отметни сцена, за да сложиш бутона й на първото свободно място в отворения раздел ({0}). Махни отметката, за да го премахнеш. Местиш го като всеки бутон.", obsGone: "Бутони за сцени, които вече ги няма в OBS", remove: "Премахни",
+    obsApp: "Звук на програмите за стрийма", obsAppIntro: "По един източник в OBS за всяка програма (Discord, Spotify, браузър…), за да може бутон „Заглуши в стрийма“ да махне една програма от стрийма, а ти пак да я чуваш. Програмата не трябва да е пусната сега.", obsAppCreate: "Създай аудио източници в OBS…", obsAppRunning: "Пуснати сега", obsAppReady: "Често ползвани", obsAppOther: "Друга програма", obsAppOwn: "напр. Telegram.exe", obsAppBrowse: "Избери .exe…", obsAppAdd: "Добави", obsAppHas: "има източник", obsAppGo: "Създай източниците", obsAppConfirm: "Ще добавя тези източници в OBS (във всяка сцена):\n{0}\n\nи ще заглуша Desktop Audio (без да го трия), за да не се чува нищо два пъти.\n\nДобре ли е?", obsAppDone: "Добавени: {0}. Desktop Audio е заглушен.", obsAppUndo: "Отмени", obsAppUndone: "Върнато е. Desktop Audio е както преди.", obsAppNone: "Отметни поне една програма.", obsAppHave: "Програми със собствен източник:", obsAppClosed: "Първо отвори OBS.",
     obsSrc: "Източници (Лично, не за стрийма)", obsSrcIntro: "Кой източник в OBS е микрофонът, играта, Discord, камерата… Бутоните Личен разговор, Служебен разговор и Задръж за тишина и плочката Какво чува стриймът ги ползват. Променят само OBS: ти и приятелите ти продължавате да се чувате.", obsSrcMissing: "В OBS вече няма източник „{0}“",
   },
   ru: {
@@ -107,6 +109,7 @@ const TEXT = {
     impTitle: "Импорт", impReplace: "Заменить всё", impReplaceText: "Ваши кнопки и настройки заменяются (сначала сохраняются как точка восстановления, так что это можно отменить).", impAdd: "Добавить к моим", impAddText: "Отметьте, какие вкладки и кнопки взять. Ваши не меняются. Вкладка с уже знакомым именем придёт как «Имя (2)».", impAddGo: "Добавить отмеченные", impFolder: "папка, кнопок: {0}", impNone: "Отметьте хотя бы одну вкладку.", impAdded: "Добавлено: вкладок {0}, кнопок {1}.", impCancel: "Отмена",
     set: "Настройки", setRisky: "Опасные действия", setRiskyIntro: "Сначала они выключены. Включайте только то, что нужно. Срабатывает сразу, телефоны обновятся сами.", setAllow: "Разрешить «{0}»?\n\n{1}", setOn: "Включено: {0}", setOff: "Выключено: {0}", setLang: "Язык", setLangNames: { auto: "Автоматически (как в Windows)", en: "English", bg: "Български", ru: "Русский" }, setLangNote: "Перезапустите Kopche, чтобы сменить язык.", setRestartTitle: "Перезапустить Kopche", setRestartIntro: "Изменили settings.json вручную (Notepad, Notepad++)? Перезапустите Kopche, чтобы применить. Телефоны подключатся сами.", setRestart: "Перезапустить Kopche", setRestarting: "Kopche перезапускается…", setRestarted: "Kopche перезапущен",
     obsSlots: "Какая сцена для чего", obsKeys: "Кнопки сцен", obsKeysNote: "Отметьте сцену, чтобы её кнопка встала на первое свободное место открытой вкладки ({0}). Снимите отметку, чтобы убрать её. Перемещается как любая кнопка.", obsGone: "Кнопки сцен, которых больше нет в OBS", remove: "Убрать",
+    obsApp: "Звук программ для стрима", obsAppIntro: "Отдельный источник OBS для каждой программы (Discord, Spotify, браузер…), чтобы кнопка «Выключить звук в стриме» убирала одну программу из стрима, а вы её по-прежнему слышали. Программе не обязательно быть запущенной.", obsAppCreate: "Создать аудиоисточники в OBS…", obsAppRunning: "Запущены сейчас", obsAppReady: "Часто используемые", obsAppOther: "Другая программа", obsAppOwn: "напр. Telegram.exe", obsAppBrowse: "Выбрать .exe…", obsAppAdd: "Добавить", obsAppHas: "есть источник", obsAppGo: "Создать источники", obsAppConfirm: "Я добавлю эти источники в OBS (в каждую сцену):\n{0}\n\nи выключу звук Desktop Audio (не удаляя его), чтобы ничего не звучало дважды.\n\nХорошо?", obsAppDone: "Добавлено: {0}. Desktop Audio выключен.", obsAppUndo: "Отменить", obsAppUndone: "Возвращено. Desktop Audio как раньше.", obsAppNone: "Отметьте хотя бы одну программу.", obsAppHave: "Программы со своим источником:", obsAppClosed: "Сначала откройте OBS.",
     obsSrc: "Источники (лично, не для стрима)", obsSrcIntro: "Какой источник в OBS — ваш микрофон, игра, Discord, камера… Их используют кнопки Личный разговор, Рабочий звонок и Удерживать для тишины и плитка Что слышит стрим. Меняется только OBS: вы и друзья по-прежнему слышите друг друга.", obsSrcMissing: "В OBS больше нет источника «{0}»",
   },
 }[LANG];
@@ -840,6 +843,7 @@ async function drawObs() {
     ...(d.missing || []).map((m) => el("div", { class: "gone" }, el("span", { text: m.scene }),
       el("button", { type: "button", class: "ghost", "data-remove": m.keyId, onclick: () => obsChange({ action: "remove-key", keyId: m.keyId }, true) }, TEXT.remove))));
   drawObsSources();
+  drawObsApps();
   $("obs-slots").replaceChildren(...d.slots.map((s) => {
     // OBS's scenes; a chosen scene OBS doesn't have (now) stays in the list so the choice is visible.
     const names = [...d.scenes];
@@ -883,6 +887,69 @@ async function drawObsSources() {
       sel,
       s.found ? null : el("p", { class: "error", text: TEXT.obsSrcMissing.replace("{0}", s.source) }));
   }));
+}
+
+// M23: "Create OBS audio sources for me": one Application Audio Capture per program (matched by its .exe).
+const appPicked = new Set();
+async function drawObsApps(open = false) {
+  let d;
+  try { d = await editor("section", { source: "obs.appaudio" }); } catch (e) { $("obs-app").replaceChildren(); return; }
+  const box = $("obs-app");
+  const have = d.apps.filter((a) => a.source);
+  const parts = [];
+  if (have.length) parts.push(el("div", { class: "app-have" }, sym("check_circle"),
+    el("span", { text: TEXT.obsAppHave + " " + have.map((a) => a.name).join(", ") })));
+  if (d.undo) parts.push(el("div", { class: "set-buttons" }, el("button", { type: "button", id: "obs-app-undo", class: "ghost", onclick: async () => {
+    try { await editor("section-change", { source: "obs.appaudio", change: { action: "undo" } }); toast(TEXT.obsAppUndone); }
+    catch (e) { toast(e.message, true); }
+    drawObsSources(); drawObsApps();
+  } }, sym("undo"), " " + TEXT.obsAppUndo + " (" + d.undo.sources.join(", ") + ")")));
+  if (!open) {
+    parts.push(el("div", { class: "set-buttons" }, el("button", { type: "button", id: "obs-app-open", class: "primary", disabled: !d.connected,
+      onclick: () => { appPicked.clear(); drawObsApps(true); } }, sym("graphic_eq"), " " + TEXT.obsAppCreate)));
+    if (!d.connected) parts.push(el("p", { class: "muted", text: TEXT.obsAppClosed }));
+    box.replaceChildren(...parts);
+    return;
+  }
+  const tick = (a) => {
+    const b = el("input", { type: "checkbox", "data-app": a.exe });
+    b.checked = !!a.source || appPicked.has(a.exe.toLowerCase());
+    b.disabled = !!a.source;
+    b.onchange = () => { if (b.checked) appPicked.add(a.exe.toLowerCase()); else appPicked.delete(a.exe.toLowerCase()); };
+    return el("label", { class: a.source ? "has" : "", title: a.exe }, b, sym(a.icon || "apps"), el("span", { text: a.name + (a.source ? " · " + TEXT.obsAppHas : "") }));
+  };
+  const own = el("input", { type: "text", id: "obs-app-own", placeholder: TEXT.obsAppOwn });
+  const file = el("input", { type: "file", accept: ".exe", hidden: true });
+  const addOwn = (name) => {
+    name = (name || "").trim().split(/[\\/]/).pop();
+    if (!name) return;
+    if (!/\.exe$/i.test(name)) name += ".exe";
+    if (!d.apps.some((a) => a.exe.toLowerCase() === name.toLowerCase())) d.apps.push({ exe: name, name: name.replace(/\.exe$/i, ""), icon: "apps", own: true });
+    appPicked.add(name.toLowerCase());
+    draw();
+  };
+  file.onchange = () => addOwn(file.files[0]?.name);   // only the file's name is used: the program needn't run
+  const draw = () => box.replaceChildren(...parts,
+    el("div", { class: "app-group", text: TEXT.obsAppRunning }), el("div", { class: "app-list" }, ...d.apps.filter((a) => a.running).map(tick)),
+    el("div", { class: "app-group", text: TEXT.obsAppReady }), el("div", { class: "app-list" }, ...d.apps.filter((a) => !a.running && a.ready).map(tick)),
+    el("div", { class: "app-group", text: TEXT.obsAppOther }), el("div", { class: "app-list" }, ...d.apps.filter((a) => !a.running && !a.ready).map(tick)),
+    el("div", { class: "app-own" }, own,
+      el("button", { type: "button", class: "ghost", onclick: () => { addOwn(own.value); } }, TEXT.obsAppAdd),
+      el("button", { type: "button", class: "ghost", onclick: () => file.click() }, sym("folder_open"), " " + TEXT.obsAppBrowse), file),
+    el("div", { class: "set-buttons" },
+      el("button", { type: "button", id: "obs-app-go", class: "primary", onclick: async () => {
+        const pick = d.apps.filter((a) => !a.source && appPicked.has(a.exe.toLowerCase()));
+        if (!pick.length) { toast(TEXT.obsAppNone, true); return; }
+        if (!confirm(TEXT.obsAppConfirm.replace("{0}", pick.map((a) => "• " + a.name + " (" + a.exe + ")").join("\n")))) return;
+        try {
+          const r = await editor("section-change", { source: "obs.appaudio", change: { action: "create", apps: pick.map((a) => a.exe), muteDesktop: true } });
+          toast(TEXT.obsAppDone.replace("{0}", (r?.created || []).join(", ")));
+        } catch (e) { toast(e.message, true); }
+        appPicked.clear();
+        drawObsSources(); drawObsApps();
+      } }, TEXT.obsAppGo),
+      el("button", { type: "button", class: "ghost", onclick: () => drawObsApps() }, TEXT.impCancel)));
+  draw();
 }
 
 // keys = the change adds or removes keys: wait for the new layout so the board shows it (and Undo can take it back).
@@ -1258,7 +1325,7 @@ function init() {
 
   if (!SECRET) { setBanner(TEXT.noSecret); return; }
 
-  t("t-obs", TEXT.obs); t("obs-title", TEXT.obs); t("obs-slots-title", TEXT.obsSlots); t("obs-keys-title", TEXT.obsKeys); t("obs-intro", TEXT.obsIntro); t("obs-src-title", TEXT.obsSrc); t("obs-src-intro", TEXT.obsSrcIntro); t("t-obs-add", TEXT.obsAdd); t("obs-close", TEXT.close);
+  t("t-obs", TEXT.obs); t("obs-title", TEXT.obs); t("obs-slots-title", TEXT.obsSlots); t("obs-keys-title", TEXT.obsKeys); t("obs-intro", TEXT.obsIntro); t("obs-src-title", TEXT.obsSrc); t("obs-src-intro", TEXT.obsSrcIntro); t("obs-app-title", TEXT.obsApp); t("obs-app-intro", TEXT.obsAppIntro); t("t-obs-add", TEXT.obsAdd); t("obs-close", TEXT.close);
   $("obs-btn").addEventListener("click", openObs);
   t("t-bk", TEXT.bk); t("bk-title", TEXT.bk); t("bk-intro", TEXT.bkIntro); t("bk-save", TEXT.bkSave); t("t-bk-export", TEXT.bkExport);
   t("t-bk-export-points", TEXT.bkExportPoints); t("t-bk-import", TEXT.bkImport); t("bk-list-title", TEXT.bkList); t("bk-close", TEXT.close); t("restored-undo", TEXT.bkUndo);

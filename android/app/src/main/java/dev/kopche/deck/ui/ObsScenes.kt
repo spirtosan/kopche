@@ -70,6 +70,7 @@ fun ObsScenesDialog(vm: DeckViewModel, onClose: () -> Unit) {
     var deleting by remember { mutableStateOf<String?>(null) }
     var srcData by remember { mutableStateOf<JsonObject?>(null) }
     var pickingSource by remember { mutableStateOf<SourceSlot?>(null) }
+    var showApps by remember { mutableStateOf(false) }
     LaunchedEffect(reload) {
         vm.section("obs.scenes").let { if (it.ok) data = it.data }
         vm.section("obs.sources").let { if (it.ok) srcData = it.data }
@@ -209,6 +210,15 @@ fun ObsScenesDialog(vm: DeckViewModel, onClose: () -> Unit) {
                             }
                         }
                     }
+                    // M23: one OBS source per program, so "Mute on stream" keys can take a program off the stream.
+                    item {
+                        Text(stringResource(R.string.app_sounds_title), color = KColors.Amber, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
+                        Text(stringResource(R.string.app_sounds_short), color = KColors.Muted, fontSize = 13.sp)
+                        TextButton(onClick = { showApps = true }, modifier = Modifier.semantics { contentDescription = "app-sounds:open" }) {
+                            Text("graphic_eq", fontFamily = Symbols, fontSize = 18.sp, color = KColors.Amber, modifier = Modifier.padding(end = 6.dp))
+                            Text(stringResource(R.string.app_sounds_open), color = KColors.Amber)
+                        }
+                    }
                     if (missing.isNotEmpty()) item {
                         Text(stringResource(R.string.obs_gone), color = KColors.Red, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
                     }
@@ -226,6 +236,8 @@ fun ObsScenesDialog(vm: DeckViewModel, onClose: () -> Unit) {
             TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.settings_close)) }
         }
     }
+
+    if (showApps) AppSoundsDialog(vm) { showApps = false; reload++ }
 
     picking?.let { s ->
         Dialog(onDismissRequest = { picking = null }) {

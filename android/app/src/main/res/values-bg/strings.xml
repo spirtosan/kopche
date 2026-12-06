@@ -181,4 +181,21 @@
     <string name="usb_note">Свързан през Wi-Fi. Искаш кабел? Включи „Отстраняване на грешки през USB“.</string>
     <string name="usb_note_how">Как?</string>
     <string name="usb_note_never">Не показвай пак</string>
+    <string name="app_sounds_title">Звук на програмите за стрийма</string>
+    <string name="app_sounds_short">По един източник в OBS за всяка програма, за да може бутон „Заглуши в стрийма“ да я махне от стрийма, а ти пак да я чуваш.</string>
+    <string name="app_sounds_open">Създай аудио източници в OBS…</string>
+    <string name="app_sounds_note">Отметни програмите. Не трябва да са пуснати сега. Kopche добавя по един източник в OBS за всяка програма във всяка сцена, после заглушава Desktop Audio (не го трие).</string>
+    <string name="app_sounds_closed">Първо отвори OBS на компютъра.</string>
+    <string name="app_sounds_running">Пуснати сега</string>
+    <string name="app_sounds_ready">Често ползвани</string>
+    <string name="app_sounds_other">Други програми</string>
+    <string name="app_sounds_has">има източник</string>
+    <string name="app_sounds_type">Име на програмата, напр. Telegram.exe</string>
+    <string name="app_sounds_add">Добави</string>
+    <string name="app_sounds_create">Създай източниците</string>
+    <string name="app_sounds_confirm_title">Да променя ли OBS?</string>
+    <string name="app_sounds_confirm">Ще добавя тези източници в OBS (във всяка сцена):\n%1$s\n\nи ще заглуша Desktop Audio (без да го трия), за да не се чува нищо два пъти.</string>
+    <string name="app_sounds_done">Добавени: %1$s. Desktop Audio е заглушен.</string>
+    <string name="app_sounds_undo">Отмени (%1$s)</string>
+    <string name="app_sounds_undone">Върнато е. Desktop Audio е както преди.</string>
 </resources>

@@ -22,6 +22,8 @@ With Desktop Audio in OBS, your viewers hear it.
 
 Do this once. After that, every Kopche key can mute exactly one thing.
 
+**Shortcut:** Kopche can do steps 1 and 2 for you. See *Let Kopche make the sound sources* below.
+
 1. **Sound per program.** In OBS, in the *Sources* box: **+** → **Application Audio Capture**. Name it *Game* and
    pick the game's program (e.g. `FortniteClient-Win64-Shipping.exe`). Add one more for **Discord** (`Discord.exe`)
    and one for your music program if you want music on stream.
@@ -33,6 +35,33 @@ Do this once. After that, every Kopche key can mute exactly one thing.
    **Deactivate when not showing** on. When Kopche hides the camera, the camera light goes off too.
 5. **A "Private" picture.** Add a text or image source to your main scene, e.g. "Private chat — back in a moment".
    Hide it (the eye icon). Kopche shows it during *Private chat*.
+
+## Let Kopche make the sound sources (1 minute)
+
+Instead of steps 1 and 2, Kopche can add the sources in OBS for you. OBS must be open.
+
+1. In the PC editor: the **OBS scenes** button → **Program sounds for the stream** → **Create OBS audio sources for
+   me…**. On the phone: Settings → **OBS scenes** → **Create OBS audio sources for me…**.
+2. Tick the programs. You see three groups:
+   - **Running now**: programs that are open, even if they make no sound right now.
+   - **Often used**: Discord, Spotify, browsers, Teams, Zoom and more.
+   - **Other program**: type its name (e.g. `Telegram.exe`), or on the PC press **Browse for .exe…** and pick the file.
+   The program does **not** have to run now. Its sound is caught when you start it later.
+3. Press **Create the sources**. Kopche shows what it will do: *"I will add these sources and mute Desktop Audio"*.
+   Press **OK**.
+
+Kopche adds one *Application Audio Capture* per program, in every scene, named e.g. *Discord (app sound)*. Then it
+**mutes** Desktop Audio, so nothing is heard twice. Desktop Audio is **not deleted**. Discord and Spotify are also
+picked for the *Discord* and *Music* jobs below, if those were empty.
+
+**Changed your mind?** Press **Undo**. The new sources go away and Desktop Audio is as before.
+
+Example: you tick *Discord* and *Spotify*. In OBS you now have *Discord (app sound)* and *Spotify (app sound)*, and
+Desktop Audio is muted. Your game sound? Add the game too (tick it, or type its .exe), or the stream won't hear it.
+
+![Program sounds in the PC editor](img/pc-obs-apps.png)
+
+![Program sounds on the phone](img/phone-app-sounds.png)
 
 ## Tell Kopche which source is which
 
@@ -62,6 +91,7 @@ Add them like any key: **What it does → OBS**.
 | **Private chat** | the stream stops hearing your mic and Discord; the *Private* picture shows | everything back as it was |
 | **Work call** | the stream stops hearing your mic, switches to your *BRB* scene, hides the camera | back to the scene you were on, mic and camera back |
 | **Hold to mute** (cough key) | hold it: the stream does not hear your mic | let go: it hears you again |
+| **Mute on stream** (one program, e.g. Spotify) | the stream stops hearing that program; **you still hear it** | the stream hears it again |
 | **What the stream hears** | shows mic, game, Discord and camera; **crossed out** = not on the stream now | — |
 
 - The second tap puts back **only what the key changed**. Example: Discord was already muted in OBS before you
@@ -71,6 +101,8 @@ Add them like any key: **What it does → OBS**.
 - **Grey key with "!"**: a source this key needs is not chosen (or is gone from OBS). Pick it under **Sources**.
   **Grey key without "!"**: OBS is closed.
 - *Work call* needs a scene for the **BRB** slot (see [OBS](obs.md#go-live-and-brb)).
+- *Mute on stream* needs the program's own source (see *Let Kopche make the sound sources*). Without it the key is grey,
+  and a tap tells you what to do.
 - The tile reads OBS itself. If you mute something in OBS with the mouse, the tile shows it too.
 
 ## Kopche mute or OBS mute?

@@ -13,7 +13,7 @@ const appData = process.env.APPDATA;
 const cfg = JSON.parse(readFileSync(join(appData, "obs-studio", "plugin_config", "obs-websocket", "config.json"), "utf8"));
 const stateFile = join(appData, "Kopche-e2e", "obs-collection-before.txt");
 const COLLECTION = "Kopche test";
-export const SOURCES = { mic: "Test mic", discord: "Test Discord", game: "Test game", music: "Test music", camera: "Test camera", overlay: "Private sign" };
+export const SOURCES = { mic: "Test mic", discord: "Test Discord", game: "Test game", music: "Test music", camera: "Test camera", overlay: "Private sign", desktop: "Test desktop" };
 
 function connect() {
   return new Promise((resolve, reject) => {
@@ -84,6 +84,8 @@ async function setup(obs) {
   await ensureInput(obs, "Main", SOURCES.discord, "ffmpeg_source", audio);
   await ensureInput(obs, "Main", SOURCES.music, "ffmpeg_source", audio);
   await ensureInput(obs, "Main", SOURCES.mic, "ffmpeg_source", audio);
+  // M23: desktop sound as a scene source ("Audio Output Capture"); "Create OBS audio sources" mutes it, Undo unmutes it.
+  await ensureInput(obs, "Main", SOURCES.desktop, "wasapi_output_capture", { device_id: "default" });
   await ensureInput(obs, "Main", SOURCES.overlay, "text_gdiplus_v3", { text: "Private chat - back soon", font: { face: "Arial", size: 96 } }, false);
   await ensureInput(obs, "BRB", SOURCES.camera, "color_source_v3", {});
   await ensureInput(obs, "BRB", "BRB text", "text_gdiplus_v3", { text: "Be right back", font: { face: "Arial", size: 96 } });
