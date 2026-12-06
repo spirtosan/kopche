@@ -341,6 +341,22 @@ Commit only; no push, tags or releases until the user says so.
    notes. Wrong/missing marked; "батерия" checked.
 2. ☑ Bulgarian in the polite "вие" form everywhere (app + guide + pictures). Other fixes only if the user reports wrong texts.
 
+## M27 — Twitch chat on the deck (user, 2026-12-06)
+
+Decided with the user: one mixed chat tab (Twitch only for now; YouTube / Kick parked), read only, no keys on the
+chat tab, the channel name on the PC Settings page (all phones get it). The chat tab is added, hidden and deleted
+like any tab.
+
+1. ☐ More tabs at the top when the screen is wide enough (phone sideways, tablets); an upright phone keeps 3.
+   `[PROTOCOL CHANGE]` `profilesShown` up to 6.
+2. ☐ PC Settings page → Chat: Twitch channel name (settings.json `chat.twitch`).
+3. ☐ The PC reads the channel's chat (anonymous, no login) only while a chat tab exists and a channel is set, and
+   sends it to the decks with the last messages first. Twitch emotes as pictures (the PC fetches and keeps them).
+   Deleted messages / timeouts disappear. `[PROTOCOL CHANGE]` new message `chat`, profile `kind: "chat"`.
+4. ☐ Chat tab on the phone: big readable lines, name colours, emotes, "new messages" button when scrolled up, a clear
+   line when no channel is set or the PC can't reach Twitch. Add it from Tabs and pages (phone) or + (PC editor).
+5. ☐ Tests (unit + e2e part `chat` with test messages), guide en/bg/ru + pictures, STATUS, try list.
+
 ## M26 (future, parked) — OBS backup inside restore points
 
 1. ☐ Opt-in tick "Include OBS scenes and settings": OBS scene collections + profiles + small images the scenes use
