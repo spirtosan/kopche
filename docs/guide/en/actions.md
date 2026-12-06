@@ -45,15 +45,32 @@ In the form they show *Turned off in the PC settings*.
 
 To turn one on:
 
-1. Tray icon → **Open config folder**. Open `settings.json` with Notepad.
-2. Find the line with `"plugins"` and add the action with `true`. Example, to allow *Run a command*:
+1. Tray icon → **Settings…** (or the **Settings** button at the top of the PC editor).
+2. Click the switch next to the action. Kopche asks "Allow …?" with a short warning. Read it, then **OK**.
+3. Done. It works at once, no restart. Phones update by themselves: the action is no longer grey.
+
+![Settings on the PC](img/pc-settings.png)
+
+**Example:** a "Show desktop" key. Turn on *Press keys*. Then make a new key → *Press keys* → Keys: `Win+D`.
+
+To turn it off again, click the switch again. Kopche doesn't ask.
+
+### For people who like editing the file
+
+You can also change it in `settings.json` with Notepad or Notepad++:
+
+1. Tray → **Open config folder** → open `settings.json`.
+2. Find the line with `"plugins"` and set the action to `true`. Example, to allow *Run a command*:
 
    ```json
    "plugins": { "enabled": { "keys.send": false, "text.type": false, "run": true } },
    ```
 
    Names: `system.sleep`, `system.shutdown`, `system.restart`, `run`, `keys.send`, `text.type`.
-3. Save, then restart Kopche (tray → **Quit**, then start it again).
+3. Save, then tray → **Restart Kopche**.
+
+If the file has a mistake (for example a missing comma), Kopche does not restart. It says which line is wrong and
+keeps running. Fix that line and try again.
 
 The ready-made *Shut down* and *Sleep* keys work only when you **hold** them, and wait a few seconds before they act. Hold again to cancel.
 

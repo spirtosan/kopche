@@ -128,6 +128,27 @@ internal sealed class TrayApp : ApplicationContext
                 _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("AlreadyRunning"), ToolTipIcon.None);
         }, null), null, Timeout.Infinite, executeOnlyOnce: false);
         if (showPairing) ShowPairWindow();
+        host.TrayPicture = path =>
+        {
+            var done = new TaskCompletionSource<bool>();
+            _ui.Post(_ => { try { SaveMenuPicture(path); done.SetResult(true); } catch (Exception e) { done.SetException(e); } }, null);
+            return done.Task.Wait(5000) && done.Task.Result;
+        };
+    }
+
+    /// <summary>The tray menu as a picture (guide screenshots, tools/guide-shots.ps1): drawn without opening it.</summary>
+    private void SaveMenuPicture(string path)
+    {
+        var menu = _icon.ContextMenuStrip!;
+        UpdateStatus();
+        _dryRun.Checked = _host.Options.DryRun;
+        menu.CreateControl();
+        menu.PerformLayout();
+        var size = menu.PreferredSize;
+        menu.Size = size;
+        using var bmp = new Bitmap(size.Width, size.Height);
+        menu.DrawToBitmap(bmp, new Rectangle(Point.Empty, size));
+        bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
     }
 
     /// <summary>"…/edit?lang=bg#secret" → "…/edit?lang=bg&amp;view=backups#secret" (the secret stays in the hash).</summary>

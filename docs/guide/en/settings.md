@@ -74,3 +74,29 @@ Green = done. Yellow = Android can't tell us, check it yourself.
 
 - **Diagnostics** — connection details, ping to the PC, the last events. Useful when asking for help.
 - **Unpair this PC** — forget the PC; you will need to pair again.
+
+## Settings on the PC
+
+A few settings live on the PC, not on the phone. Tray icon → **Settings…** opens them.
+It is also the **Settings** button at the top of the PC editor.
+
+![Settings on the PC](img/pc-settings.png)
+
+- **Risky actions** — turn *Press keys*, *Run a command*, *Shut down the PC* and the others on or off.
+  See [Things that are off at first](actions.md#things-that-are-off-at-first).
+- **Language** — the language of the tray menu and the PC editor. **Automatic** follows Windows.
+  A new language needs a restart: the page shows a **Restart Kopche** button for it.
+  **Example:** Windows is in English, but you want Kopche in Bulgarian. Choose *Български*, then **Restart Kopche**.
+  The phone app follows the phone's own language.
+
+## Restart Kopche
+
+Tray icon → **Restart Kopche** closes Kopche and starts it again at once.
+
+![Tray menu](img/pc-tray-menu.png)
+
+- Phones connect again by themselves after a few seconds. An open PC editor page keeps working.
+- Use it after you change `settings.json` by hand, or after you choose a new language.
+- If `settings.json` has a mistake, Kopche does not restart. It says which line is wrong and keeps running.
+  **Example:** "settings.json has a mistake on line 12". Look at line 12 and the line before it.
+  Often a comma is missing at the end of line 11.

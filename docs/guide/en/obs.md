@@ -13,7 +13,7 @@ Kopche talks to OBS Studio (version 28 or newer) and shows what is live.
    "obs": { "enabled": true, "host": "127.0.0.1", "port": 4455, "password": "paste-it-here",
    ```
 
-   Save and restart Kopche (tray → **Quit**, start again).
+   Save, then tray → **Restart Kopche**.
 
 While OBS is closed, OBS keys are **grey**. They come back by themselves when OBS starts.
 

@@ -54,3 +54,8 @@ from the tray (**Edit keys…**).
 
 The **Restore points** button at the top shows the saved points of your keys: go back, rename, delete, export, import.
 See [Move to another PC and backups](backups.md).
+
+## Settings
+
+The **Settings** button at the top: turn risky actions on or off, choose the language, restart Kopche.
+See [Settings on the PC](settings.md#settings-on-the-pc).

@@ -16,7 +16,8 @@
 param(
     [string]$Serial = '',
     [string[]]$Lang = @('en', 'bg', 'ru'),
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [switch]$SkipObs   # leave OBS alone (no "Keep things off stream" pictures)
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -231,6 +232,42 @@ foreach ($l in $Lang) {
     } finally { Stop-Browser $b }
 }
 
+# ---- 3b. Settings page + tray menu, in each language: the language is set on the Settings page and Kopche restarted
+#          (the same Restart Kopche people use), so the tray speaks it too. "Press keys" on, to show a switch that is on.
+function Invoke-Settings($url, $body) {
+    $secret = $url.Split('#')[1]; $base = $url.Split('/')[0..2] -join '/'
+    Invoke-RestMethod "$base/edit/api/settings?locale=en" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Compress))) -ContentType 'application/json' -Headers @{ 'X-Kopche-Editor' = $secret }
+}
+[void](Invoke-Settings $editorUrl @{ risky = @{ id = 'keys.send'; on = $true } })
+$plainPhone = 'for (let i = 0; i < 50 && !document.querySelector("#grid-view [data-key]"); i++) await new Promise(r => setTimeout(r, 200));' +
+    'const plain = () => document.querySelectorAll("select option").forEach(o => { if (!o.textContent.startsWith("Phone ")) o.textContent = o.textContent.replace(/^.*?(\(\d+×\d+\))/, "Phone $1"); });' +
+    'plain(); setInterval(plain, 20); await new Promise(r => setTimeout(r, 300)); return true;'
+foreach ($l in $Lang) {
+    $img = Image-Dir $l
+    foreach ($name in @($tileIds.Keys)) {   # tile names in this language, as in the pictures above
+        $label = if ($tileNames[$l]) { $tileNames[$l][$name] } else { $name }
+        [void](Invoke-Editor $editorUrl @{ op = 'update'; keyId = $tileIds[$name]; key = @{ label = $label } })
+    }
+    [void](Invoke-Settings $editorUrl @{ language = $l })
+    [void](Invoke-RestMethod "$test/dry-run?on=false" -Method Post)   # the picture shows the tick as people have it
+    $old = (Invoke-RestMethod "$test/process").pid
+    [void](Invoke-RestMethod "$test/restart" -Method Post)
+    if (-not (Wait-Until { (Invoke-RestMethod "$test/process").pid -ne $old } 30000 500)) { throw "Kopche did not restart ($l)" }
+    [void](Wait-Until { @(Invoke-RestMethod "$test/sessions").Count -gt 0 } 15000 500)   # the phone is back: "1 deck connected"
+    [void](Invoke-RestMethod "$test/dry-run?on=false" -Method Post)
+    $trayPic = "$test/tray-picture?path=$([uri]::EscapeDataString((Join-Path $img 'pc-tray-menu.png')))"
+    if (-not (Wait-Until { (Invoke-RestMethod $trayPic -Method Post).ok } 15000 500)) { throw "no tray picture ($l)" }   # the tray icon comes a moment after the server
+    [void](Invoke-RestMethod "$test/dry-run?on=true" -Method Post)
+    $url = $editorUrl -replace '/edit(\?lang=[a-z]+)?#', "/edit?lang=$l&view=settings#"
+    $b = Start-Browser $url (Join-Path $env:TEMP 'kopche-guide-browser')
+    try {
+        [void](Invoke-Js $b $plainPhone)   # the phone is shown as just "Phone", as in the other pictures
+        [void](Invoke-Js $b 'for (let i = 0; i < 50 && document.querySelectorAll("#set-risky .risky").length < 6; i++) await new Promise(r => setTimeout(r, 200)); await document.fonts.ready; await new Promise(r => setTimeout(r, 600)); return true;')
+        Save-BrowserShot $b (Join-Path $img 'pc-settings.png')
+    } finally { Stop-Browser $b }
+}
+[void](Invoke-Settings $editorUrl @{ language = 'auto' })   # the demo setup as it was (used from the next start)
+
 # ---- 4. "Keep things off stream": the same demo with OBS on its test scene collection (tools\obs-test.mjs) ----
 $obsTool = Join-Path $PSScriptRoot 'obs-test.mjs'
 $privNames = @{
@@ -238,7 +275,8 @@ $privNames = @{
     bg = @('Лично', 'Личен разговор', 'Служебен', 'Кашлица', 'Стриймът чува')
     ru = @('Лично', 'Личный разговор', 'Рабочий звонок', 'Кашель', 'Стрим слышит')
 }
-if (-not (Get-Process obs64 -ErrorAction SilentlyContinue)) { Write-Warning 'OBS is not running: no Private pictures' }
+if ($SkipObs) { Write-Host '-SkipObs: no Private pictures' }
+elseif (-not (Get-Process obs64 -ErrorAction SilentlyContinue)) { Write-Warning 'OBS is not running: no Private pictures' }
 else {
     $null = node $obsTool setup
     Stop-Agent
