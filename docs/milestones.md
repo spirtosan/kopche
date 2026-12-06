@@ -339,7 +339,12 @@ Commit only; no push, tags or releases until the user says so.
 
 1. ☑ One .xlsx (outside git) of every user-visible string + guide pages: place, en, bg, ru, Claude's notes, user's
    notes. Wrong/missing marked; "батерия" checked.
-2. ☐ After the user marks it: fix everything at once (app + guide + pictures where text changed).
+2. ☐ (only if the user finds something) After the user marks it: fix everything at once (app + guide + pictures where text changed).
+
+## M26 (future, parked) — OBS backup inside restore points
+
+1. ☐ Opt-in tick "Include OBS scenes and settings": OBS scene collections + profiles + small images the scenes use
+   (size cap). Never the stream key. Restore only while OBS is closed. Ask the user before building.
 
 ## M15 (optional, parked) — Span mode
 
