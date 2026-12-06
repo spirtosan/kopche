@@ -22,6 +22,7 @@ This guide is also inside the PC app: right-click the Kopche icon in the tray �
 8. [Phone settings](settings.md) — size of the grid, screen, sound, "make this deck reliable"
 9. [Move to another PC and backups](backups.md) — restore points, export, import
 10. [Problems and fixes](help.md)
+11. [USB cable](usb.md) — connect with a cable instead of Wi-Fi
 
 ## Words used in this guide
 

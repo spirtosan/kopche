@@ -68,6 +68,14 @@ public sealed class AdbSetupTests : IDisposable
         Assert.Null(AdbSetup.Installed());
     }
 
+    /// <summary>Google's real adb.exe passes (set KOPCHE_REAL_ADB to its path; skipped otherwise, e.g. on build machines).</summary>
+    [Fact]
+    public void Googles_real_adb_passes_the_check()
+    {
+        if (Environment.GetEnvironmentVariable("KOPCHE_REAL_ADB") is not { Length: > 0 } real || !File.Exists(real)) return;
+        Assert.True(AdbSetup.IsGoogleSigned(real));
+    }
+
     [Fact]
     public async Task The_helper_downloads_only_when_asked_and_then_runs_the_cable_route()
     {

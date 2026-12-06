@@ -284,39 +284,41 @@ Commit only; no push, tags or releases until the user says so.
 
 ## M18 — Broken files never stop Kopche
 
-1. ☐ Every good read of settings.json or a layout file keeps a quiet "last good copy".
-2. ☐ A broken file at start-up is moved aside (`settings.broken-yyyy-MM-dd-HHmm.json`), Kopche starts with the last
+1. ☑ Every good read of settings.json or a layout file keeps a quiet "last good copy".
+2. ☑ A broken file at start-up is moved aside (`settings.broken-yyyy-MM-dd-HHmm.json`), Kopche starts with the last
    good copy (or built-in defaults) and the tray shows the "mistake on line N" message. Nothing is deleted.
-3. ☐ e2e m7 opens the key's tab first (the full run was flaky); a failed step may retry once and the report says
+3. ☑ e2e m7 opens the key's tab first (the full run was flaky); a failed step may retry once and the report says
    "passed on the second try".
-4. ☐ Tests, guide (en/bg/ru), STATUS, try list.
+4. ☑ Tests, guide (en/bg/ru), STATUS, try list.
 
 ## M19 — Grey keys whose action is turned off
 
-1. ☐ A key whose action is a risky action that is off is grey on the deck; a tap says "turned off" in the phone's
+1. ☑ A key whose action is a risky action that is off is grey on the deck; a tap says "turned off" in the phone's
    language. Follows the Settings page at once.
-2. ☐ Tests, guide, STATUS, try list.
+2. ☑ Tests, guide, STATUS, try list.
 
 ## M20 — More on the PC editor Settings page
 
-1. ☐ OBS connection: on/off, host, port, password (dots; never in backups/exports).
-2. ☐ Start with Windows (kept in step with the tray tick).
-3. ☐ Deck port with "Reset to default" and a warning (phones may need to find the PC again or pair again).
-4. ☐ Tests, guide, STATUS, try list.
+1. ☑ OBS connection: on/off, host, port, password (dots; never in backups/exports).
+2. ☑ Start with Windows (kept in step with the tray tick).
+3. ☑ Deck port with "Reset to default" and a warning (phones may need to find the PC again or pair again).
+4. ☑ Tests, guide, STATUS, try list.
 
 ## M21 — Import: replace or add
 
-1. ☐ Import asks "Replace everything" or "Add to mine"; "Add to mine" lets you tick tabs/keys to take; a tab with
+1. ☑ Import asks "Replace everything" or "Add to mine"; "Add to mine" lets you tick tabs/keys to take; a tab with
    the same name comes in as "Name (2)". A restore point before any import.
-2. ☐ Tests, guide, STATUS, try list.
+2. ☑ Tests, guide, STATUS, try list.
 
 ## M22 — USB without installing adb
 
-1. ☐ Google's adb.exe (Apache-2.0, notice added) shipped with the PC app; used when no adb is installed.
-2. ☐ Phone note when connected over Wi-Fi: "Connected over Wi-Fi. Want the cable? Turn on USB debugging" with
+1. ☑ Google's adb used when no adb is installed — changed to *downloaded on request from Google* (Settings → USB
+   cable), signature-checked; not shipped: Google's ready-made platform-tools are under the Android SDK licence
+   (see STATUS, Decisions). Notice added.
+2. ☑ Phone note when connected over Wi-Fi: "Connected over Wi-Fi. Want the cable? Turn on USB debugging" with
    "How?" and "Don't show again". No nagging.
-3. ☐ Guide page: turning on USB debugging (incl. Xiaomi/REDMI HyperOS), en/bg/ru.
-4. ☐ Tests, STATUS, try list.
+3. ☑ Guide page: turning on USB debugging (incl. Xiaomi/REDMI HyperOS), en/bg/ru.
+4. ☑ Tests, STATUS, try list.
 
 ## M23 — Mute on stream per app + create OBS audio sources
 
@@ -330,7 +332,7 @@ Commit only; no push, tags or releases until the user says so.
 
 ## M24 — Guide tip: Game/Window Capture keeps pop-ups off stream
 
-1. ☐ "Keep things off stream": Game Capture or Window Capture instead of Display Capture keeps Windows/Teams pop-ups
+1. ☑ "Keep things off stream": Game Capture or Window Capture instead of Display Capture keeps Windows/Teams pop-ups
    off the stream. (Do Not Disturb key dropped: no official Windows switch.)
 
 ## M25 — Side-by-side text check en/bg/ru

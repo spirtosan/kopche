@@ -268,9 +268,30 @@ foreach ($l in $Lang) {
         [void](Invoke-Js $b $plainPhone)   # the phone is shown as just "Phone", as in the other pictures
         [void](Invoke-Js $b 'for (let i = 0; i < 50 && document.querySelectorAll("#set-risky .risky").length < 6; i++) await new Promise(r => setTimeout(r, 200)); await document.fonts.ready; await new Promise(r => setTimeout(r, 600)); return true;')
         Save-BrowserShot $b (Join-Path $img 'pc-settings.png')
+        # M22: the USB cable part, as on a PC without adb (the page is told "missing", so no folder path is shown)
+        [void](Invoke-Js $b 'drawUsb({ status: "missing", terms: "https://developer.android.com/studio/releases/platform-tools" }); document.querySelector("#set-usb-title").scrollIntoView(); await new Promise(r => setTimeout(r, 400)); return true;')
+        Save-BrowserShot $b (Join-Path $img 'pc-usb.png')
     } finally { Stop-Browser $b }
 }
 [void](Invoke-Settings $editorUrl @{ language = 'auto' })   # the demo setup as it was (used from the next start)
+
+# ---- 5. M22: the "Connected over Wi-Fi" note: the cable route is taken away, the deck finds the PC over Wi-Fi ----
+$reverses = @(Invoke-Adb reverse --list | ForEach-Object { if ($_ -match '(tcp:\d+)\s+(tcp:\d+)') { ,@($Matches[1], $Matches[2]) } })
+try {
+    Invoke-Adb reverse --remove-all | Out-Null
+    foreach ($l in $Lang) {
+        foreach ($name in @($tileIds.Keys)) {   # tile names in this language
+            $label = if ($tileNames[$l]) { $tileNames[$l][$name] } else { $name }
+            [void](Invoke-Editor $editorUrl @{ op = 'update'; keyId = $tileIds[$name]; key = @{ label = $label } })
+        }
+        Set-PhoneLanguage $l
+        if (-not (Wait-Until { Get-Node 'note:usb' } 30000 700)) { Write-Warning "no Wi-Fi note ($l)"; continue }
+        Start-Sleep 1
+        Save-Phone (Join-Path (Image-Dir $l) 'phone-usb-note.png')
+    }
+} finally {
+    foreach ($r in $reverses) { Invoke-Adb reverse $r[0] $r[1] | Out-Null }
+}
 
 # ---- 4. "Keep things off stream": the same demo with OBS on its test scene collection (tools\obs-test.mjs) ----
 $obsTool = Join-Path $PSScriptRoot 'obs-test.mjs'

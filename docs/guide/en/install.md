@@ -52,13 +52,9 @@ second one. Both work at the same time, each with its own grid size.
 
 ## Wi-Fi or USB?
 
-Wi-Fi is the normal way. A USB cable is faster and works without Wi-Fi, but it needs a little setup for now:
-
-1. On the phone, turn on *Developer options* and **USB debugging** (search the web for your phone model:
-   "enable USB debugging").
-2. On the PC, install Google's **Android platform tools** (the `adb` program) into
-   `%LOCALAPPDATA%\Android\Sdk\platform-tools`, or anywhere on the `PATH`.
-3. Plug in the cable and allow the PC on the phone when asked.
+Wi-Fi is the normal way. A USB cable works without Wi-Fi and charges the phone. It needs a little setup once:
+USB debugging on the phone, and Google's adb tool on the PC (one click in Kopche's Settings).
+See [USB cable](usb.md), with the steps for Xiaomi / REDMI (HyperOS) too.
 
 When the cable is in, the top of the deck says **USB**; without it, **Wi-Fi**. Kopche switches by itself.
 

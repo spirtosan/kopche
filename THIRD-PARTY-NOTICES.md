@@ -19,6 +19,12 @@ It uses these parts made by others. All of their licenses allow use in a GPL-3.0
 The CPU temperature helper downloads the signed PawnIO driver installer from its official release page when you agree
 to set it up; PawnIO is not part of Kopche's files (https://github.com/namazso/PawnIO.Setup).
 
+The USB cable helper downloads Google's Android SDK Platform-Tools from dl.google.com when you agree to set it up
+(Settings → USB cable), and keeps only adb (`adb.exe`, `AdbWinApi.dll`, `AdbWinUsbApi.dll`) with Google's own
+`NOTICE.txt` in `%LOCALAPPDATA%\Kopche\platform-tools`. adb is not part of Kopche's files; Google's terms for
+Platform-Tools apply (https://developer.android.com/studio/releases/platform-tools). adb's source code is Apache-2.0
+(https://android.googlesource.com/platform/packages/modules/adb).
+
 ## Phone app (Android)
 
 | Part | License | Where |

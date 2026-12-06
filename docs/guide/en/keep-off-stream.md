@@ -97,6 +97,21 @@ stream should not hear you.
   instead of the Fortnite party, then *Private chat* can mute it alone. If you stay in the Fortnite party, mute the
   **Game** source in OBS for a private moment (the key *Mute a source* with *Game*).
 
+## Keep pop-ups off the picture
+
+Sound is one half. The picture is the other: a Teams call, a Discord message or a Windows notice pops up in the
+corner of the screen. With **Display Capture** (the whole screen), the stream sees it too.
+
+Use **Game Capture** (for a game) or **Window Capture** (for one program) instead. OBS then shows only that game or
+window. Pop-ups still appear on your screen, so you see them, but the stream does not.
+
+**Example:** you play Minecraft with *Display Capture*. Your boss writes in Teams, and the message shows on stream.
+Change the source to *Game Capture* → *Capture specific window* → Minecraft. Next time the message shows only for you.
+
+- In OBS: in **Sources**, click **+** → **Game Capture** (or **Window Capture**) → pick the game or window.
+- Then hide or remove the old *Display Capture* source (the eye icon).
+- Some games show black in *Game Capture*. Then use *Window Capture* for that game.
+
 ## Test your setup in 1 minute
 
 1. In OBS, start a **recording** (not the stream).

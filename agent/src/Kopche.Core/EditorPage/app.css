@@ -149,6 +149,10 @@ dialog#ask .buttons { position: static; padding: 12px 0 0; background: none; }
 .set-warn { font-size: 12.5px; margin-top: 8px; }
 #set-lang-note { margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+/* USB cable (M22) */
+#set-usb .set-buttons { align-items: center; }
+#set-usb a { color: var(--muted); margin-left: 12px; font-size: 13px; }
+
 /* Import: replace or add (M21) */
 #bk-import-box { margin-top: 14px; padding: 12px; border: 1px solid #333741; border-radius: 10px; background: var(--bg); }
 #bk-import-box h3 { margin-top: 0; }

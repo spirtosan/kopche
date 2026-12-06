@@ -5,6 +5,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Guide tip in "Keep things off stream": use Game Capture or Window Capture instead of Display Capture, so Teams,
+  Discord and Windows pop-ups stay off the stream while you still see them
+- USB cable without installing anything by hand: Settings → **USB cable** → "Get Google's adb" downloads Google's
+  adb (checked for Google's signature) and keeps it for this PC only. The phone shows a small "Connected over Wi-Fi.
+  Want the cable?" note (How? / Don't show again). New guide page "USB cable" with the Xiaomi / REDMI (HyperOS) steps
 - Import: choose **Replace everything** or **Add to mine**. "Add to mine" lists the file's tabs and keys to tick;
   nothing of yours changes, a tab with a name you have comes in as "Name (2)", the steps the keys use come along. A
   restore point is saved first, so the Undo bar takes it back

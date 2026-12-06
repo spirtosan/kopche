@@ -1452,6 +1452,8 @@ Invoke-Adb logcat -c
 
 if (Want 'network') {
 # ---------- Wi-Fi fallback ----------
+# The Wi-Fi note waits until "Hold for Settings" is gone (Settings opened once), as for a person.
+Open-Settings | Out-Null; Close-Settings
 Invoke-RestMethod "$test/quit" -Method Post | Out-Null
 Stop-Agent
 Invoke-Adb reverse --remove-all | Out-Null
@@ -1465,6 +1467,8 @@ $wifi = Wait-Connected 'wifi' 20000
 Add-Result 'without USB the deck finds the PC over Wi-Fi' ([bool]$wifi) ("{0:N1} s" -f $sw.Elapsed.TotalSeconds)
 $nsd = Wait-Until { (Get-Logcat) -match 'NSD found=' } 8000
 Add-Result 'phone sees the PC via mDNS' ([bool]$nsd)
+$note = Wait-Until { Get-Node 'note:usb' } 6000
+Add-Result 'over Wi-Fi the phone shows the small "Want the cable?" note (M22)' ([bool]$note)
 Save-Screenshot '3-wifi.png'
 
 # ---------- USB comes back -> switch ----------
@@ -1473,6 +1477,7 @@ Invoke-Adb reverse "tcp:$Port" "tcp:$Port" | Out-Null
 $sw.Restart()
 $usb = Wait-Connected 'usb' 20000
 Add-Result 'deck switches back to USB when available' ([bool]$usb) ("{0:N1} s" -f $sw.Elapsed.TotalSeconds)
+Add-Result 'on USB the Wi-Fi note is gone' ([bool](Wait-Until { -not (Get-Node 'note:usb') } 5000))
 
 # ---------- Quit -> grey, back -> reconnect ----------
 Invoke-Adb logcat -c
