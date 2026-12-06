@@ -173,10 +173,13 @@ start it again at the end of a session.
   reports wrong texts from the sheet. E2e: the full run stopped at `import` (editor page not loaded yet: the
   test now waits up to 30 s); the parts from `settings` on were run again: all passed (`rescue` on its second try).
 - M26 (parked): OBS backup inside restore points: only if the user decides (see milestones.md, IDEAS.md).
-- Everything pushed to GitHub 2026-12-06. No new tag/release yet.
+- Release **v0.2.0** (2026-12-06) with everything above.
+- User (2026-12-06): Russian counts as checked (M14 done); the open try lists count as OK unless the user says
+  otherwise (an Export was already made by hand). M15, M26, light theme: parked. Home Assistant etc.: can wait.
+- Settings check at the end: %APPDATA%\Kopche keys and settings are the same as %APPDATA%\Kopche-backup-m18 (the
+  tests put their changes back), so nothing was restored. Both backup folders can be deleted by the user.
 
-**Next step:** full e2e of every part, then M25 (the en/bg/ru .xlsx, outside git). At the very end: put
-%APPDATA%\Kopche back from %APPDATA%\Kopche-backup-m18 (keep the fresh devices.json), restart the user's Kopche.
+**Next step:** nothing planned. Open question from the user: Twitch chat on the deck (IDEAS.md), talk first, not built.
 
 
 ### Decisions made

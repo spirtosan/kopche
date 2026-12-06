@@ -25,10 +25,12 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 
 ## Other ideas
 - `audio.sound.play` soundboard with output device choice
-- Spotify extras (like, shuffle), Home Assistant, Philips Hue, Discord (hotkeys first), Twitch marker/clip
+- Spotify extras (like, shuffle), Home Assistant, Philips Hue, Discord (hotkeys first), Twitch marker/clip — can wait (user, 2026-12-06)
+- **Twitch chat on the deck** (asked 2026-12-06, not started): a read-only chat view for the streamer, easy switch
+  between chat and keys; only the channel name in Settings
 - External monitor brightness via DDC/CI; power plan switch
 - Self-signed TLS with fingerprint pinned in the pairing QR
-- Light theme for the deck
+- Light theme for the deck — **parked** (user, 2026-12-06: ok, but not yet)
 - Persisted recipe variables (`persist: true` → `vars.json`)
 - Subset the Material Symbols font to the icons actually used (APK is ~11 MB bigger than needed) — since M7 the icon picker offers every icon, so subsetting would need icons downloaded on demand
 - Agent: write devices.json so a phone's grid choice survives agent restarts (M2/M6)

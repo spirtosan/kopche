@@ -212,7 +212,7 @@ shifts every other key on the page. Users must manage their scenes alone. Decide
    problems and fixes. Shipped next to the PC app (`guide`) and shown by it at `/guide/<lang>/` (tray → **User guide**).
 2. ☑ Screenshots taken automatically (`tools/guide-shots.ps1`): the agent runs with `--demo` (own settings folder, fake
    song, no OBS, dry run, PC name "My PC"), the phone in full screen, the PC editor in a hidden browser; per language.
-3. ☑ Bulgarian and Russian versions. ☐ Russian checked by the user's native speaker together with the app.
+3. ☑ Bulgarian and Russian versions. ☑ Russian checked by the user's native speaker together with the app.
 4. ☑ `GuideTests`: same pages and pictures in all three languages; every picture, page link and heading link exists.
 5. ☑ Public repo, GPL-3.0-or-later, GitHub Releases (`tools/release.ps1`, `.github/workflows/release.yml`): one-file PC
    app (no .NET install) + guide in a zip, signed phone app.

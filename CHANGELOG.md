@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+### Changed
+- Bulgarian uses the polite "вие" form everywhere (phone, PC, messages, guide)
+
 ### Added
 - **Mute on stream** key for one program (Discord, Spotify, a browser…): the stream stops hearing it, you still hear
   it; the key shows OBS's real state. **Create OBS audio sources for me** (OBS scenes, on the PC and the phone): tick
@@ -53,6 +58,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   no paired phones), optionally with the restore points; import checks the file, shows what is inside, saves a restore
   point first and updates the phones at once. `[PROTOCOL CHANGE]` new message `notice` (settings restored: the
   phone leaves edit mode and says so) and editor op `restore-point`
+
+### Fixed
+- e2e: the import part waits for the PC editor page to load
 
 ## [0.1.0] - 2026-12-05 — first public release
 
