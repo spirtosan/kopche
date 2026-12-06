@@ -81,3 +81,6 @@ Tiles are keys that show something that changes:
 
 **CPU temperature** needs admin rights once: the PC asks for approval when you first use it
 (or tray → **Turn on CPU temperature…**). The GPU temperature works for NVIDIA cards without this.
+
+**OBS, private from stream:** *Private chat*, *Work call*, *Hold to mute* (works while you hold the key) and the tile
+*What the stream hears*. See [Keep things off stream](keep-off-stream.md).

@@ -147,6 +147,8 @@ small helper `Kopche.Sensors` (LibreHardwareMonitorLib + the signed PawnIO drive
 | `audio-groups.json` | named app groups (`work`, `games`, `music`) | yes |
 | `apps-seen.json` | apps that ever played sound (agent-owned) | no |
 | `obs-slots.json` | OBS scene slots (M12) | read again after a restore |
+| `obs-sources.json` | OBS source slots (M16: mic, desktop, game, discord, music, camera, overlay), followed by uuid | read again after a restore |
+| `private-modes.json` | M16: which private mode is on and exactly what it changed in OBS (this PC only, not in backups) | — |
 | `backups/<id>.zip` + `<id>.json` | restore points (zip of the settings files + its manifest: date, reason, name, version, "from other PC") | — |
 | `logs/agent-YYYYMMDD.log` | structured logs, 7 files kept, 10 MB each | — |
 

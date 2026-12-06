@@ -72,6 +72,25 @@ for source slots.
 - On quit, an open editing session gets its finished ("Auto") point at once (the 30-minute timer would be lost).
 - "Undo the restore" = restore the "Before restore" point; the PC editor shows an Undo bar for it after a restore.
 - Older format: a zip without a manifest (an older Kopche, or the settings folder zipped by hand) is converted.
+- Part 2: source slots are fixed jobs (mic, desktop audio, game, Discord, music, camera, private overlay; no own slots)
+  and are chosen at the end of the existing "OBS scenes" screen (phone) / panel (PC) under "Sources", not a new screen.
+- What a private key changed is kept in `private-modes.json` (this PC only, not in backups), so a Kopche restart in the
+  middle of a private chat still undoes it correctly. If you put everything back in OBS by hand, the key goes off.
+- "Work call" hides the camera in every scene that shows it (not only the live one), so switching scenes during
+  the call can't show it; the second press only switches back if you are still on the BRB scene.
+- "Private chat" shows the private overlay only in the scene that is live when you press it.
+- Reminder minutes are a setting of each key ("Remind me after", default 5, 0 = never), not a global setting.
+- "Grey with a reason": grey + "!" badge when a needed source is not chosen / gone; grey without "!" = OBS closed; a
+  tap says the reason in the phone's language.
+- "What the stream hears" tile: mic, game, Discord, camera (only chosen ones). Nested scenes are not looked into.
+- Hold to mute: the phone sends press down / up; if the connection drops while held, the phone sends "up" when it is
+  back. An old phone app sends a tap, which does nothing.
+- Fortnite: party voice comes from the game itself, so Application Audio Capture of Fortnite includes it; its
+  "Voice Chat Output Device" setting reportedly doesn't work with Proximity Chat. Guide advice: party in Discord, or
+  mute the Game source for a private moment.
+- Tests with the real OBS use a separate scene collection "Kopche test" (tools/obs-test.mjs); OBS is switched back to
+  your own collection afterwards. The "Kopche test" collection stays in OBS (OBS can't delete it from outside).
+- Guide pictures for this page: a new `--demo-obs` start option (demo setup, but OBS connected and keys really run).
 
 ### Needs you in the morning
 

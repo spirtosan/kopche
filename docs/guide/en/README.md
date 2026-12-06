@@ -18,9 +18,10 @@ This guide is also inside the PC app: right-click the Kopche icon in the tray �
 4. [Change keys on the PC](edit-pc.md) — the easiest way for big changes
 5. [What a key can do](actions.md) — sound, music, apps, web pages, steps, live tiles
 6. [OBS (streaming)](obs.md)
-7. [Phone settings](settings.md) — size of the grid, screen, sound, "make this deck reliable"
-8. [Move to another PC and backups](backups.md) — restore points, export, import
-9. [Problems and fixes](help.md)
+7. [Keep things off stream](keep-off-stream.md) — private chat, work call, cough key: mute in OBS only
+8. [Phone settings](settings.md) — size of the grid, screen, sound, "make this deck reliable"
+9. [Move to another PC and backups](backups.md) — restore points, export, import
+10. [Problems and fixes](help.md)
 
 ## Words used in this guide
 

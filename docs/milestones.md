@@ -237,11 +237,11 @@ Part 1 — restore points, Export, Import (PC side; phones update by themselves)
 6. ☑ Tests (unit with a fake clock + e2e part `backup`), guide page "Move to another PC and backups" (en/bg/ru).
 
 Part 2 — "Private from stream" (mute in OBS only, Windows audio untouched):
-1. ☐ OBS source slots (Mic, Desktop audio, Game, Discord, Music, Camera, Private overlay), picked once, followed by uuid.
-2. ☐ Keys: Private chat, Work call, Hold to mute (`[PROTOCOL CHANGE]` press down/up); reminder pulse after 5 min;
+1. ☑ OBS source slots (Mic, Desktop audio, Game, Discord, Music, Camera, Private overlay), picked once, followed by uuid.
+2. ☑ Keys: Private chat, Work call, Hold to mute (`[PROTOCOL CHANGE]` press down/up); reminder pulse after 5 min;
    grey with a reason when OBS is closed or a slot is not chosen.
-3. ☐ "What the stream hears" tile (state only from OBS).
-4. ☐ Tests, guide page "Keep things off stream" (en/bg/ru).
+3. ☑ "What the stream hears" tile (state only from OBS).
+4. ☑ Tests (unit + e2e part `private` with the real OBS), guide page "Keep things off stream" (en/bg/ru).
 
 Part 3 (bonus) — weekly automatic export:
 1. ☐ Setting + tray item "Automatic backup copy" (off / weekly, a folder; Google Drive / OneDrive suggested), the

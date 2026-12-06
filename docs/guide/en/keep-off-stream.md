@@ -1,0 +1,108 @@
+# Keep things off stream
+
+Sometimes you want to talk to a friend, take a work call or cough without your viewers hearing it.
+Kopche has keys for that. They change **OBS only**: you still hear your friends, and they still hear you.
+Only the stream goes quiet.
+
+![The Private tab: Private chat is on, the stream does not hear the mic or Discord](img/phone-private.png)
+
+## Why things leak to the stream
+
+OBS sends out everything its sources pick up. Two sources catch much more than people expect:
+
+- **Desktop Audio** is *every* sound of the PC: the game, but also Discord, music, YouTube, a Teams call, the
+  "ding" of a message. Mute your mic in Discord, and your friends' voices still go out through Desktop Audio.
+- **Display Capture** shows *the whole screen*: a chat window, a notification with a private message, your
+  e-mail if you switch to it.
+
+Example: you play with the sound on and press nothing. Your friend says something private in Discord.
+With Desktop Audio in OBS, your viewers hear it.
+
+## Fix it once in OBS (5 minutes)
+
+Do this once. After that, every Kopche key can mute exactly one thing.
+
+1. **Sound per program.** In OBS, in the *Sources* box: **+** → **Application Audio Capture**. Name it *Game* and
+   pick the game's program (e.g. `FortniteClient-Win64-Shipping.exe`). Add one more for **Discord** (`Discord.exe`)
+   and one for your music program if you want music on stream.
+2. **Turn off Desktop Audio.** OBS → **Settings → Audio → Desktop Audio: Disabled**. (Or mute it in the *Audio
+   Mixer* — the speaker icon.) Now only the programs you added are heard.
+3. **Show the game, not the screen.** Use **Game Capture** (or *Window Capture* of the game) instead of
+   *Display Capture*. Then notifications and other windows are not seen.
+4. **Camera that really switches off.** Right-click the camera source → **Properties** → set
+   **Deactivate when not showing** on. When Kopche hides the camera, the camera light goes off too.
+5. **A "Private" picture.** Add a text or image source to your main scene, e.g. "Private chat — back in a moment".
+   Hide it (the eye icon). Kopche shows it during *Private chat*.
+
+## Tell Kopche which source is which
+
+In the PC editor: the **OBS scenes** button → **Sources (Private from stream)**. On the phone: Settings → **OBS scenes** →
+scroll to **Sources**. For each job pick the OBS source:
+
+| Job | Example source in OBS |
+|---|---|
+| Mic | *Mic/Aux* |
+| Desktop audio | *Desktop Audio* (if you still use it) |
+| Game | *Game* (Application Audio Capture) |
+| Discord (voice chat) | *Discord* (Application Audio Capture) |
+| Music | *Spotify* |
+| Camera | *Webcam* |
+| Private overlay | *Private chat — back in a moment* |
+
+Pick them once. If you rename a source in OBS, Kopche follows it.
+
+![Sources in the PC editor](img/pc-obs-sources.png)
+
+## The keys
+
+Add them like any key: **What it does → OBS**.
+
+| Key | Tap | Tap again |
+|---|---|---|
+| **Private chat** | the stream stops hearing your mic and Discord; the *Private* picture shows | everything back as it was |
+| **Work call** | the stream stops hearing your mic, switches to your *BRB* scene, hides the camera | back to the scene you were on, mic and camera back |
+| **Hold to mute** (cough key) | hold it: the stream does not hear your mic | let go: it hears you again |
+| **What the stream hears** | shows mic, game, Discord and camera; **crossed out** = not on the stream now | — |
+
+- The second tap puts back **only what the key changed**. Example: Discord was already muted in OBS before you
+  pressed *Private chat*. After the second tap it stays muted.
+- **Reminder:** when *Private chat* or *Work call* is on for 5 minutes, the key starts to pulse gently, so you don't
+  forget that the stream can't hear you. Change the minutes in the key's settings (*Remind me after*; 0 = never).
+- **Grey key with "!"**: a source this key needs is not chosen (or is gone from OBS). Pick it under **Sources**.
+  **Grey key without "!"**: OBS is closed.
+- *Work call* needs a scene for the **BRB** slot (see [OBS](obs.md#go-live-and-brb)).
+- The tile reads OBS itself. If you mute something in OBS with the mouse, the tile shows it too.
+
+## Kopche mute or OBS mute?
+
+| | Kopche mic key (*Mic*) | Private keys (OBS only) |
+|---|---|---|
+| Your friends in Discord hear you | no | **yes** |
+| The stream hears you | no | no |
+| A recording hears you | no | no |
+| Changes Windows settings | yes (the mic is muted for every program) | no |
+
+Use the normal **Mic** key when nobody should hear you. Use **Private chat** or **Hold to mute** when only the
+stream should not hear you.
+
+## Common moments
+
+- **A friend says something private in Discord.** Tap *Private chat*. The stream hears neither of you, the
+  *Private* picture shows. Tap again when you are done.
+- **Your boss calls.** Tap *Work call*. The stream sees your BRB scene and no camera. Tap again after the call.
+- **You need to cough or sneeze.** Hold *Hold to mute* while you do it.
+- **Fortnite party voice (no Discord).** Fortnite plays party voice itself, so *Application Audio Capture* of
+  Fortnite catches the game **and** your party. Fortnite has a setting **Settings → Audio → Voice Chat Output
+  Device**, but players report that it does not work while **Proximity Chat** is on. The simple way: talk in Discord
+  instead of the Fortnite party, then *Private chat* can mute it alone. If you stay in the Fortnite party, mute the
+  **Game** source in OBS for a private moment (the key *Mute a source* with *Game*).
+
+## Test your setup in 1 minute
+
+1. In OBS, start a **recording** (not the stream).
+2. Say "one" into the mic. Tap **Private chat**, say "two". Tap it again, say "three".
+3. Play a sound in Discord (or ask a friend to talk) while *Private chat* is on.
+4. Hold **Hold to mute**, say "four", let go, say "five".
+5. Stop the recording and play it. You should hear "one", "three" and "five" — and no Discord while *Private chat*
+   was on. If you hear Discord, it still goes out through *Desktop Audio*: see step 2 of
+   [Fix it once in OBS](keep-off-stream.md#fix-it-once-in-obs-5-minutes).

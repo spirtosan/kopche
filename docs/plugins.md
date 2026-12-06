@@ -158,6 +158,10 @@ games ignore synthetic input; anti-cheat systems may flag it. Prefer direct-API 
 | `obs.replay.save` | — | `obs.replay.active` | M4 |
 | `obs.virtualcam` | `action` | `obs.virtualcam` | M4 |
 | `obs.source.mute` | `source`, `value` | `obs.source.muted('name')` | M4 |
+| `obs.private.chat` (M16) | `discord` (also mute the Discord slot, default yes), `overlay` (show the private overlay in the live scene, default yes), `remind` (minutes before the key pulses, default 5, 0 = never) — mutes the mic slot in OBS only; second press undoes exactly what it changed (kept in `private-modes.json`, this PC only); the mode ends by itself when OBS shows everything put back by hand | `obs.private('chat')` (unavailable = OBS closed or the mic slot not chosen), `obs.private.warning('chat')` ("!"), `obs.private.long('chat|5')` (pulse) | M16 |
+| `obs.private.call` (M16) | `brb` (switch to the `brb` scene slot, default yes; not chosen → `obs.role-not-set`), `camera` (hide the camera slot's items in every scene, default yes), `remind` — mic muted in OBS; second press: back to the scene before (if still on BRB) | `obs.private('call')`, `…warning`, `…long` | M16 |
+| `obs.private.hold` (M16) | — a hold key (layout `hold: true`): press `down` mutes the mic slot in OBS if it was on, `up` unmutes it only if this key muted it; a tap does nothing | `obs.private('hold')` (true while held) | M16 |
+| `obs.stream.hears` (M16 tile) | — shows chips via `dynamic.chips` | `obs.stream.hears`: `"mic:1,sports_esports:0,headset_mic:1,videocam:1"` for the chosen mic / game / Discord / camera slots; audio = not muted and (global audio or a visible item of the live scene), camera = a visible item of the live scene (nested scenes not looked into) | M16 |
 | `obs.item.visible` | `scene`, `item`, `value` | `obs.item.visible('scene/item')` | M4 |
 | `obs.filter` | `source`, `filter`, `value` | `obs.filter.enabled('source/filter')` | M4 |
 | `obs.text` | `source`, `text` | — | M4 |

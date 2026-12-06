@@ -5,6 +5,12 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Private from stream (OBS only, Windows audio untouched): keys **Private chat** (mic + Discord muted in OBS, a
+  "Private" picture shown), **Work call** (mic muted, BRB scene, camera hidden), **Hold to mute** (cough key, works
+  while held) and the tile **What the stream hears**. Pick which OBS source is the mic, game, Discord, camera… once in
+  the OBS scenes screen (phone and PC). A second tap puts back exactly what the key changed; a gentle pulse reminds you
+  after 5 minutes; grey with "!" when a source is not chosen. [PROTOCOL CHANGE] press down/up, key hold, pulse, chips
+- Guide page "Keep things off stream" (en/bg/ru)
 - PC app starts with Windows (on by default; tray → **Start with Windows** turns it off and on). A second copy quits quietly
   instead of showing a message; started by hand, the running copy shows a tray balloon
 - Phone: a small "Hold for Settings" hint next to the gear until Settings is opened once on that phone; a quick tap

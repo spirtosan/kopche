@@ -18,6 +18,9 @@
 | **Amber** | Live right now | The OBS scene people see |
 | **Grey** | Can't be used now | OBS is closed, or the PC is not connected |
 
+A key that **pulses gently** is a reminder: a private mode (e.g. *Private chat*) has been on for a while — see
+[Keep things off stream](keep-off-stream.md). A grey key with **!** needs a setting (e.g. an OBS source not chosen).
+
 If something goes wrong, the key flashes red and a short message appears at the bottom, for example
 *"Step 2: OBS is not connected"*.
 

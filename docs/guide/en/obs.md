@@ -44,3 +44,8 @@ Change the scene of a slot any time in **OBS scenes**; the keys follow, nothing 
 
 *Record*, *Save replay*, *Virtual camera*, *Mute a source*, *Show / hide in a scene*, *Filter on / off*,
 *Set a text*, *Studio mode*, *Transition*. Choose them in **What it does** like any other action.
+
+## Keep things off stream
+
+*Private chat*, *Work call*, *Hold to mute* and the tile *What the stream hears* mute things in OBS only, so your
+friends still hear you. See [Keep things off stream](keep-off-stream.md).

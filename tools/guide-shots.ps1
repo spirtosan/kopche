@@ -231,6 +231,54 @@ foreach ($l in $Lang) {
     } finally { Stop-Browser $b }
 }
 
+# ---- 4. "Keep things off stream": the same demo with OBS on its test scene collection (tools\obs-test.mjs) ----
+$obsTool = Join-Path $PSScriptRoot 'obs-test.mjs'
+$privNames = @{
+    en = @('Private', 'Private chat', 'Work call', 'Cough', 'Stream hears')
+    bg = @('Лично', 'Личен разговор', 'Служебен', 'Кашлица', 'Стриймът чува')
+    ru = @('Лично', 'Личный разговор', 'Рабочий звонок', 'Кашель', 'Стрим слышит')
+}
+if (-not (Get-Process obs64 -ErrorAction SilentlyContinue)) { Write-Warning 'OBS is not running: no Private pictures' }
+else {
+    $null = node $obsTool setup
+    Stop-Agent
+    Start-Agent @('--config', "`"$demoDir`"", '--demo-obs')
+    $editorUrl = (Invoke-RestMethod "$test/editor").url
+    try {
+        if (-not (Wait-Until { (Invoke-Editor $editorUrl @{ op = 'section'; source = 'obs.sources' }).data.sources | Where-Object { $_.name -eq 'Test mic' } } 20000)) { throw 'OBS test sources not seen' }
+        foreach ($p in @(@('mic', 'Test mic'), @('discord', 'Test Discord'), @('game', 'Test game'), @('music', 'Test music'), @('camera', 'Test camera'), @('overlay', 'Private sign'))) {
+            [void](Invoke-Editor $editorUrl @{ op = 'section-change'; source = 'obs.sources'; change = @{ action = 'set'; slot = $p[0]; source = $p[1] } })
+        }
+        [void](Invoke-Editor $editorUrl @{ op = 'section-change'; source = 'obs.scenes'; change = @{ action = 'set'; slot = 'brb'; scene = 'BRB' } })
+        $privTab = (Invoke-Editor $editorUrl @{ op = 'profile-add'; name = 'Private'; icon = 'visibility_off' }).data.profileId
+        [void](Invoke-Editor $editorUrl @{ op = 'profile-update'; profileId = $privTab; index = 0 })
+        $privIds = @()
+        foreach ($k in @(@{ icon = 'voice_over_off'; action = @{ do = 'obs.private.chat' } }, @{ icon = 'work'; action = @{ do = 'obs.private.call' } },
+                         @{ icon = 'front_hand'; action = @{ do = 'obs.private.hold' } }, @{ icon = 'hearing'; action = @{ do = 'obs.stream.hears' } })) {
+            $privIds += (Invoke-Editor $editorUrl @{ op = 'add'; profileId = $privTab; pageId = 'p1'; key = ($k + @{ label = 'x' }) }).data.keyId
+        }
+        foreach ($l in $Lang) {
+            $img = Image-Dir $l; $n = $privNames[$l]
+            [void](Invoke-Editor $editorUrl @{ op = 'profile-update'; profileId = $privTab; name = $n[0] })
+            for ($i = 0; $i -lt 4; $i++) { [void](Invoke-Editor $editorUrl @{ op = 'update'; keyId = $privIds[$i]; key = @{ label = $n[$i + 1] } }) }
+            Set-PhoneLanguage $l
+            if (-not (Wait-Until { Get-Node "key:$($privIds[3]) " } 20000)) { throw "Private tab not on the phone ($l)" }
+            Start-Sleep 1
+            Tap "key:$($privIds[0]) " 2500   # Private chat on: OBS test collection only
+            Save-Phone (Join-Path $img 'phone-private.png')
+            Tap "key:$($privIds[0]) " 2000   # and off again
+            $url = $editorUrl -replace '/edit(\?lang=[a-z]+)?#', "/edit?lang=$l#"
+            $b = Start-Browser $url (Join-Path $env:TEMP 'kopche-guide-browser')
+            try {
+                [void](Invoke-Js $b $plain)
+                [void](Invoke-Js $b 'for (let i = 0; i < 50 && document.querySelector("#obs-btn").hidden; i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#obs-btn").click(); for (let i = 0; i < 30 && !document.querySelector("#obs-src .slot"); i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#obs-src-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
+                Save-BrowserShot $b (Join-Path $img 'pc-obs-sources.png')
+            } finally { Stop-Browser $b }
+        }
+    } catch { Write-Warning "Private pictures: $($_.Exception.Message)" }
+    finally { $null = node $obsTool restore }
+}
+
 # ---------- back to normal: the person's own agent and pairing ----------
 Stop-Agent
 Invoke-Adb shell cmd locale set-app-locales $pkg --locales "$oldLocales" | Out-Null

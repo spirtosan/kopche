@@ -13,7 +13,7 @@ internal static class Program
 {
     /// <summary>
     /// Kopche agent (tray app).
-    /// Args: --config &lt;dir&gt;  --port &lt;n&gt;  --test (enable 127.0.0.1 test endpoint)  --demo (guide screenshots: fake media, no OBS, dry run)  --dry-run  --no-tray (console-less headless run)  --no-adb (no automatic adb reverse)  --pair (open the pairing QR window at start)
+    /// Args: --config &lt;dir&gt;  --port &lt;n&gt;  --test (enable 127.0.0.1 test endpoint)  --demo (guide screenshots: fake media, no OBS, dry run)  --demo-obs (the same with OBS and real key runs)  --dry-run  --no-tray (console-less headless run)  --no-adb (no automatic adb reverse)  --pair (open the pairing QR window at start)
     ///   --autostart (started by Windows at sign-in: quiet, no balloon)  --no-autostart (tests: leave the Run key alone)
     /// </summary>
     [STAThread]
@@ -46,9 +46,14 @@ internal static class Program
         if (opts.demo)
         {
             // Guide screenshots (tools/guide-shots.ps1): nothing personal on screen and nothing really runs.
-            options.DryRun = true;
             options.AgentName = "My PC";
-            options.ObsPort = 1; // no OBS: scene keys show as "OBS is closed"
+            if (!opts.demoObs)
+            {
+                options.DryRun = true;
+                options.ObsPort = 1; // no OBS: scene keys show as "OBS is closed"
+            }
+            // --demo-obs: the guide's "Keep things off stream" pictures. OBS on its test scene collection
+            // (tools/obs-test.mjs) and keys really run; the pictures only press the private keys.
         }
 
         Directory.CreateDirectory(options.LogsDir);
@@ -116,9 +121,9 @@ internal static class Program
         return 0;
     }
 
-    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair, bool demo, bool autostart, bool noAutostart) ParseArgs(string[] args)
+    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair, bool demo, bool autostart, bool noAutostart, bool demoObs) ParseArgs(string[] args)
     {
-        string? config = null; int? port = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false, demo = false, autostart = false, noAutostart = false;
+        string? config = null; int? port = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false, demo = false, autostart = false, noAutostart = false, demoObs = false;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -131,11 +136,12 @@ internal static class Program
                 case "--no-adb": noAdb = true; break;
                 case "--pair": pair = true; break;
                 case "--demo": demo = true; break;
+                case "--demo-obs": demo = true; demoObs = true; break;
                 case StartAtLogin.Flag: autostart = true; break;
                 case "--no-autostart": noAutostart = true; break;
             }
         }
-        return (config, port, test, dry, noTray, noAdb, pair, demo, autostart, noAutostart);
+        return (config, port, test, dry, noTray, noAdb, pair, demo, autostart, noAutostart, demoObs);
     }
 
     private static bool SamePath(string a, string b) =>
