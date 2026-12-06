@@ -5,6 +5,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- A broken settings.json, layout or recipe file no longer stops Kopche: it is moved aside
+  (`settings.broken-2026-12-06-1430.json`, nothing deleted), Kopche starts with the last good copy (kept quietly in
+  `last-good\` every time a file reads fine) or the built-in one, and the tray says which file and which line
 - Settings on the PC (tray → **Settings…**, or **Settings** in the PC editor): turn risky actions (Press keys, Run a
   command, Shut down…) on or off without editing settings.json; it works at once and phones follow without
   reconnecting. Choose the language there too. `[PROTOCOL CHANGE]` `notice` code `actions-changed`

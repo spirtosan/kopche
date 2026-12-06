@@ -111,6 +111,11 @@ small helper `Kopche.Sensors` (LibreHardwareMonitorLib + the signed PawnIO drive
 - **PairingService** — one-time pairing secret (random 128-bit, valid 5 min, single use), QR payload, token issue.
 - **ConfigStore** — loads JSON from `%APPDATA%\Kopche\`, validates, hot-reloads on file change (debounced 300 ms).
   An invalid file keeps the last good version and logs + tray-notifies the error.
+- **ConfigRescue** (M18, `Config/ConfigRescue`) — every good read of settings.json, the layout or a recipe file keeps a
+  quiet copy in `last-good\`. At start-up a file that can't be used (not JSON, wrong types, a layout without
+  profiles…) is moved aside as `<name>.broken-yyyy-MM-dd-HHmm.json` and its last good copy (or the built-in one) is
+  put in its place; the tray shows a warning with the line and keeps a "⚠ A settings file was broken" menu item until
+  the next start. Loaders and backups skip `*.broken-*` files.
 - **StateStore** — flat map of state keys (`audio.mic.muted` → `true`) fed by plugin state providers via events.
   Each change bumps a global `stateSeq`. Key looks are derived by evaluating each key's `state` expression
   ([recipes §3](recipes.md#3-state-expressions)) whenever one of its inputs changes; only changed keys are sent.
@@ -154,6 +159,8 @@ small helper `Kopche.Sensors` (LibreHardwareMonitorLib + the signed PawnIO drive
 | `auto-copy.json` | M16: the weekly automatic backup copy (folder, last copy; this PC only, not in backups) | — |
 | `private-modes.json` | M16: which private mode is on and exactly what it changed in OBS (this PC only, not in backups) | — |
 | `backups/<id>.zip` + `<id>.json` | restore points (zip of the settings files + its manifest: date, reason, name, version, "from other PC") | — |
+| `last-good/…` | M18: quiet copies of settings.json, layouts and recipes as they last read fine (this PC only, not in backups) | — |
+| `*.broken-yyyy-MM-dd-HHmm.json` | M18: a file that was broken at start-up, moved aside (never deleted; skipped by loaders and backups) | — |
 | `logs/agent-YYYYMMDD.log` | structured logs, 7 files kept, 10 MB each | — |
 
 **Restore points, Export, Import** (`Core/Backup`): a settings zip = `kopche-backup.json` (format 1) + `settings/…`

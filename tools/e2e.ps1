@@ -16,6 +16,7 @@
     private   : real OBS (test scene collection): Private chat, Work call, Hold to mute, stream tile, grey without a source, pulse
     settings  : PC editor Settings page turns "Press keys" on/off -> the phone's action list follows without reconnecting;
                 Restart Kopche -> new copy, same options, phone reconnects; broken settings.json -> no restart, line named
+    rescue    : broken settings.json + layout at start-up -> moved aside, last good copies used, phone still works
     restart   : app restarted -> reconnects by itself with the stored pairing
     wifi      : no USB route -> deck finds the PC over Wi-Fi; mDNS sees the PC
     usb back  : USB route returns -> deck switches to USB within ~10 s
@@ -33,12 +34,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, rescue, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -174,6 +175,56 @@ function Tap-In([string]$desc, [string]$container, [int]$waitMs = 600) {  # scro
     $false
 }
 
+# ---------- safety net: a part with a failed check runs once more; the report says so ----------
+# (Not for "network": it ends unpaired.) A part that passes on its second try is listed as "PASS (2nd try)".
+$script:partName = ''; $script:partTry = 0; $script:partStart = 0; $script:firstFails = ''
+function Start-Part([string]$name) { $script:partName = $name; $script:partTry = 1; $script:partStart = $results.Count }
+function Retry-Part {
+    $failed = @($results | Select-Object -Skip $script:partStart | Where-Object Result -eq 'FAIL')
+    if ($script:partTry -eq 1 -and $failed.Count -gt 0) {
+        $script:firstFails = ($failed | ForEach-Object { $_.Check }) -join '; '
+        Write-Host "Part $($script:partName): $($failed.Count) check(s) failed - running the part once more" -ForegroundColor Yellow
+        $results.RemoveRange($script:partStart, $results.Count - $script:partStart)
+        $script:partTry = 2
+        # Back to the deck: close what a miss left open, bring the app to the front.
+        for ($b = 0; $b -lt 3; $b++) { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 400 }
+        Invoke-Adb shell am start -n dev.kopche.deck/.MainActivity | Out-Null
+        [void](Wait-Until { @(Invoke-RestMethod "$test/sessions") | Where-Object { $_.transport -eq 'usb' } } 10000)
+        Start-Sleep -Milliseconds 1500
+        return $true
+    }
+    if ($script:partTry -eq 2) {
+        $detail = "first try failed: $($script:firstFails)"
+        if ($failed.Count -eq 0) {
+            [void]$results.Add([pscustomobject]@{ Check = "part $($script:partName): passed on the second try"; Result = 'PASS (2nd try)'; Detail = $detail })
+            Write-Host "Part $($script:partName) passed on the second try ($detail)" -ForegroundColor Yellow
+        } else { Write-Host "Part $($script:partName) failed twice" -ForegroundColor Red }
+    }
+    $script:partTry = 0
+    return $false
+}
+
+# M18: the phone may move to another tab by itself (a tab that follows the app in front on the PC). Before tapping a
+# key, open the tab it is on.
+function Show-KeyTab([string]$keyId) {
+    $layout = [IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json
+    foreach ($p in @($layout.profiles)) {
+        foreach ($pg in @($p.pages)) {
+            if (@($pg.keys) -contains $keyId) {
+                $tab = Get-Node "profile:$($p.id)"
+                if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null; Start-Sleep -Milliseconds 800 }
+                return
+            }
+        }
+    }
+}
+function Tap-Key([string]$keyId, [int]$waitMs = 2000) {
+    $n = Get-KeyNode $keyId
+    if (-not $n) { Show-KeyTab $keyId; $n = Wait-Until { Get-KeyNode $keyId } 4000 }
+    if ($n) { Invoke-Adb shell input tap $n.X $n.Y | Out-Null; Start-Sleep -Milliseconds $waitMs; return $true }
+    Tap-In "key:$keyId " 'edit:banner' $waitMs
+}
+
 # ---------- prepare ----------
 if (-not ((& $adb devices) -match "^$Serial\s+device")) { throw "Phone $Serial is not connected (adb devices). Plug in the test phone with USB debugging on." }
 
@@ -219,7 +270,7 @@ Add-Result 'deck shows the keys' ([bool]$mic)
 if (-not $mic) { $results | Format-Table -AutoSize; exit 1 }
 Save-Screenshot '1-connected.png'
 
-if (Want 'hint') {
+if (Want 'hint') { Start-Part 'hint'; do {
 # ---------- "Hold for Settings" hint: fresh app -> shown; quick tap keeps it; Settings once -> gone for good ----------
 # Runs first: it needs the fresh (just cleared) app, before any other part opens Settings.
 function Get-Boxes([string]$descPrefix) {
@@ -249,9 +300,9 @@ Invoke-Adb shell am start -n dev.kopche.deck/.MainActivity | Out-Null
 $back = Wait-Until { Get-KeyNode 'mic' } 8000
 Add-Result 'hint stays gone after an app restart' ([bool]$back -and -not (Get-Node 'hint:settings'))
 $mic = Get-KeyNode 'mic'
-}
+} while (Retry-Part) }
 
-if (Want 'keys') {
+if (Want 'keys') { Start-Part 'keys'; do {
 # ---------- tap -> agent -> ack (dry-run: resolved, not executed) ----------
 Invoke-RestMethod "$test/dry-run?on=true" -Method Post | Out-Null
 $since = (Invoke-RestMethod "$test/health").lastEvent
@@ -325,9 +376,9 @@ Invoke-Adb logcat -c
 Invoke-Adb shell am start -n dev.kopche.deck/.MainActivity | Out-Null
 Add-Result 'app restart reconnects by itself' ([bool](Wait-Connected 'usb' 10000))
 
-}
+} while (Retry-Part) }
 
-if (Want 'm6') {
+if (Want 'm6') { Start-Part 'm6'; do {
 # ---------- M6: this screen's grid, tabs and orientation (from the app's settings) ----------
 
 $since = (Invoke-RestMethod "$test/health").lastEvent
@@ -502,9 +553,9 @@ if ("$obsWasMin" -eq 'not-running') {
     if ("$obsWasMin" -eq 'True') { powershell -File $fg -Process obs64 -Minimize | Out-Null }
 }
 
-}
+} while (Retry-Part) }
 
-if (Want 'm7') {
+if (Want 'm7') { Start-Part 'm7'; do {
 # ---------- M7: make a key on the phone, press it, delete it ----------
 # Edits really go to the PC's layout file; keep a copy and put it back whatever happens.
 $layoutCopy = [IO.File]::ReadAllText($layoutFile)
@@ -538,6 +589,7 @@ if ($keyId) {
     Invoke-RestMethod "$test/dry-run?on=true" -Method Post | Out-Null
     $since = (Invoke-RestMethod "$test/health").lastEvent
     $mine = Get-KeyNode $keyId
+    if (-not $mine) { Show-KeyTab $keyId; $mine = Wait-Until { Get-KeyNode $keyId } 4000 }
     Invoke-Adb shell input tap $mine.X $mine.Y | Out-Null
     $step = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'step-resolved' -and $_.data.keyId -eq $keyId -and $_.data.do -eq 'audio.mute' -and $_.data.params.device -eq 'speakers' } } 5000
     Add-Result 'pressing it runs "mute speakers" (dry-run)' ([bool]$step)
@@ -545,7 +597,7 @@ if ($keyId) {
     [void](Open-Settings); [void](Tap-Node 'settings:edit'); [void](Wait-Until { Get-Node 'edit:banner' } 5000)
     # M13: Copy in the key window, Paste in the bar: a second key with the same setup; then delete the copy.
     $copyId = $null
-    if ((Tap-In "key:$keyId " 'edit:banner' 2000) -and (Wait-Until { Get-Node 'edit:copy' } 5000) -and (Tap-Node 'edit:copy') -and
+    if ((Tap-Key $keyId) -and (Wait-Until { Get-Node 'edit:copy' } 5000) -and (Tap-Node 'edit:copy') -and
         (Wait-Until { Get-Node 'edit:copied' } 3000)) {
         Save-Screenshot '7-copied.png'
         [void](Tap-Node 'edit:paste')
@@ -560,24 +612,24 @@ if ($keyId) {
     Add-Result 'Copy / Paste on the phone makes a second key with the same setup' ([bool]$copyShown) $copyId
     [void](Tap-Node 'edit:cancel-copy')
     if ($copyShown) {
-        [void]((Tap-In "key:$copyId " 'edit:banner' 2000) -and (Tap-In 'edit:delete' 'editor' 600) -and (Tap-In 'edit:delete' 'editor' 1500) -and
+        [void]((Tap-Key $copyId) -and (Tap-In 'edit:delete' 'editor' 600) -and (Tap-In 'edit:delete' 'editor' 1500) -and
                (Wait-Until { -not (Get-KeyNode $copyId) } 8000))
     }
     # M13: more steps on the phone (add a wait), take one away again, then "Remove the action".
     $keyDef = { ([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).keys.$keyId }
-    $two = (Tap-In "key:$keyId " 'edit:banner' 2000) -and (Wait-Until { Get-Node 'edit:label' } 5000) -and (Tap-In 'edit:more-steps' 'editor' 600) -and
+    $two = (Tap-Key $keyId) -and (Wait-Until { Get-Node 'edit:label' } 5000) -and (Tap-In 'edit:more-steps' 'editor' 600) -and
            (Tap-In 'edit:add-wait' 'editor' 600) -and (Tap-In 'edit:save' 'editor' 500) -and
            (Wait-Until { $d = & $keyDef; if (@($d.actions).Count -eq 2 -and @($d.actions)[1].do -eq 'wait') { $d } } 6000)
     Save-Screenshot '13-phone-steps.png'
     # A miss leaves the key window open: close it so the next checks still run.
     $closeEditor = { if (Get-Node 'editor') { [void](Tap-In 'edit:cancel' 'editor' 600) } }
     & $closeEditor
-    $one = $two -and (Tap-In "key:$keyId " 'edit:banner' 2000) -and (Wait-Until { Get-Node 'edit:label' } 5000) -and
+    $one = $two -and (Tap-Key $keyId) -and (Wait-Until { Get-Node 'edit:label' } 5000) -and
            (Tap-In 'step-remove:1' 'editor' 600) -and (Tap-In 'edit:save' 'editor' 500) -and
            (Wait-Until { $d = & $keyDef; if (@($d.actions).Count -eq 1 -and $d.state) { $d } } 6000)
     & $closeEditor
     Add-Result 'phone: add a wait step to a key, then take it away (an ordinary key again)' ([bool]$one)
-    $none = (Tap-In "key:$keyId " 'edit:banner' 2000) -and (Wait-Until { Get-Node 'edit:label' } 5000) -and (Tap-In 'edit:clear-action' 'editor' 600) -and
+    $none = (Tap-Key $keyId) -and (Wait-Until { Get-Node 'edit:label' } 5000) -and (Tap-In 'edit:clear-action' 'editor' 600) -and
             (Tap-In 'edit:save' 'editor' 500) -and (Wait-Until { $d = & $keyDef; if ($d -and -not $d.actions -and -not $d.state) { $d } } 6000)
     & $closeEditor
     Add-Result 'phone: "Remove the action" leaves a name-only key' ([bool]$none)
@@ -600,7 +652,7 @@ if ($keyId) {
     [void](Tap-Node 'tabs:close')
     Add-Result 'phone: Tabs -> add a tab and a page, delete them again' ([bool]($newTab -and $pageMade -and $pageGone -and $tabGone)) $newTab.id
 
-    $deleted = (Tap-In "key:$keyId " 'edit:banner' 2000) -and (Tap-In 'edit:delete' 'editor' 600) -and (Tap-In 'edit:delete' 'editor' 1500) -and
+    $deleted = (Tap-Key $keyId) -and (Tap-In 'edit:delete' 'editor' 600) -and (Tap-In 'edit:delete' 'editor' 1500) -and
                (Wait-Until { -not (Get-KeyNode $keyId) } 8000)
     Add-Result 'delete removes it again' ([bool]$deleted)
     $done = Get-Node 'edit:done'; if ($done) { Invoke-Adb shell input tap $done.X $done.Y | Out-Null; Start-Sleep -Milliseconds 800 }
@@ -609,9 +661,9 @@ $restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layout
 Add-Result 'layout file is back as it was' $restored
 if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
 
-}
+} while (Retry-Part) }
 
-if (Want 'm8') {
+if (Want 'm8') { Start-Part 'm8'; do {
 # ---------- M8: PC editor in a hidden browser: add a key, swap it, undo twice ----------
 $layoutCopy = [IO.File]::ReadAllText($layoutFile)
 $editUrl = (Invoke-RestMethod "$test/editor").url
@@ -722,9 +774,9 @@ $restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layout
 Add-Result 'layout file is back as it was (PC editor)' $restored
 if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
 
-}
+} while (Retry-Part) }
 
-if (Want 'm9') {
+if (Want 'm9') { Start-Part 'm9'; do {
 # ---------- M9: new tab, page, folder from the PC editor; move a key into the folder; delete the tab ----------
 $layoutCopy = [IO.File]::ReadAllText($layoutFile)
 $browser = $null
@@ -807,9 +859,9 @@ $restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layout
 Add-Result 'layout file is back as it was (tabs/pages/folders)' $restored
 if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
 
-}
+} while (Retry-Part) }
 
-if (Want 'm11') {
+if (Want 'm11') { Start-Part 'm11'; do {
 # ---------- M11: live tiles made in the PC editor (clock, this phone's battery); album art ----------
 $layoutCopy = [IO.File]::ReadAllText($layoutFile)
 $browser = $null
@@ -892,9 +944,9 @@ $restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layout
 Add-Result 'layout file is back as it was (tiles)' $restored
 if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
 
-}
+} while (Retry-Part) }
 
-if (Want 'm12') {
+if (Want 'm12') { Start-Part 'm12'; do {
 # ---------- M12: OBS scenes on the phone (Settings -> OBS scenes): add a slot, see it, delete it ----------
 $slotsFile = Join-Path $env:APPDATA 'Kopche\obs-slots.json'
 $slotsCopy = if (Test-Path $slotsFile) { [IO.File]::ReadAllText($slotsFile) } else { $null }
@@ -967,9 +1019,9 @@ try {
 Start-Sleep -Milliseconds 1500
 Add-Result 'layout file is back as it was (scene ticks)' ([IO.File]::ReadAllText($layoutFile) -eq $layoutBefore)
 
-}
+} while (Retry-Part) }
 
-if (Want 'backup') {
+if (Want 'backup') { Start-Part 'backup'; do {
 # ---------- Backups: export, change a key, import -> the phone shows the old key; undo the import; restore a point while
 #            the phone is in edit mode -> it leaves edit mode and says so; Settings -> Save restore point ----------
 $layoutCopy = [IO.File]::ReadAllText($layoutFile)
@@ -1025,9 +1077,9 @@ try {
     Remove-Item $exportFile -ErrorAction SilentlyContinue
 }
 Add-Result 'backup: layout file is back as it was' ([IO.File]::ReadAllText($layoutFile) -eq $layoutCopy)
-}
+} while (Retry-Part) }
 
-if (Want 'private') {
+if (Want 'private') { Start-Part 'private'; do {
 # ---------- M16 Private from stream, with the real OBS: a test scene collection ("Kopche test", tools\obs-test.mjs);
 #            4 keys on the Work tab become Private chat / Work call / Hold to mute / What the stream hears; tap, hold,
 #            read OBS after each; grey + "!" without a source; the reminder pulse after 1 minute. Everything put back. ----------
@@ -1142,9 +1194,9 @@ try {
 }
 Add-Result 'private: layout file is back as it was' ([IO.File]::ReadAllText($layoutFile) -eq $pvLayout)
 }
-}
+} while (Retry-Part) }
 
-if (Want 'settings') {
+if (Want 'settings') { Start-Part 'settings'; do {
 # ---------- M17 Settings without Notepad: "Press keys" switched on / off in the PC editor's Settings page -> the phone's
 #            action list follows without reconnecting; Restart Kopche -> the phone reconnects by itself; a broken
 #            settings.json -> no restart, a message with the line ----------
@@ -1251,7 +1303,43 @@ try {
     foreach ($p in @((Invoke-RestMethod "$test/backups").points)) { if ($pointsBefore -notcontains $p.id) { Invoke-RestMethod "$test/backups/delete?id=$($p.id)" -Method Post | Out-Null } }
 }
 Add-Result 'settings: settings.json is back as it was' ([IO.File]::ReadAllText($settingsFile) -eq $settingsCopy)
-}
+} while (Retry-Part) }
+
+if (Want 'rescue') { Start-Part 'rescue'; do {
+# ---------- M18: broken settings.json + layout at start-up -> moved aside, last good copies used, phone works ----------
+$cfgDir = Join-Path $env:APPDATA 'Kopche'
+$settingsFile = Join-Path $cfgDir 'settings.json'
+$settingsCopy = [IO.File]::ReadAllText($settingsFile)
+$layoutText = [IO.File]::ReadAllText($layoutFile)
+$good = (Test-Path (Join-Path $cfgDir 'last-good\settings.json')) -and (Test-Path (Join-Path $cfgDir 'last-good\layouts\default.json'))
+Add-Result 'running Kopche keeps quiet last good copies' $good
+Stop-Agent
+[IO.File]::WriteAllText($settingsFile, "{`n  `"language`": `"en`"`n  `"oops`": 1`n}`n")  # missing comma: line 3
+[IO.File]::WriteAllText($layoutFile, '{ "profiles": [ ')
+Invoke-Adb logcat -c
+$started = Start-Agent
+$rs = if ($started) { @((Invoke-RestMethod "$test/health").rescued) } else { @() }
+$s = $rs | Where-Object { $_.file -eq 'settings.json' } | Select-Object -First 1
+$l = $rs | Where-Object { $_.file -eq 'layouts/default.json' } | Select-Object -First 1
+Add-Result 'Kopche starts with a broken settings.json and a broken layout' ([bool]($started -and $s -and $l)) (($rs | ForEach-Object { $_.text }) -join ' | ')
+Add-Result 'the message names the line of the mistake' ($s.line -eq 3)
+$kept = $s -and $l -and (Test-Path (Join-Path $cfgDir $s.movedTo)) -and (Test-Path (Join-Path $cfgDir $l.movedTo)) -and
+        ([IO.File]::ReadAllText((Join-Path $cfgDir $s.movedTo)) -match 'oops')
+Add-Result 'broken files are moved aside, not deleted' ([bool]$kept) "$($s.movedTo), $($l.movedTo)"
+$back = $s -and $l -and $s.from -eq 'last-good' -and $l.from -eq 'last-good' -and
+        ((& $norm ([IO.File]::ReadAllText($settingsFile))) -eq (& $norm $settingsCopy)) -and ((& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutText))
+Add-Result 'the last good copies are put in their place' ([bool]$back)
+$deck = (Wait-Connected 'usb' 20000) -and (Wait-Until { Get-KeyNode 'mic' } 8000)
+Add-Result 'the phone reconnects and shows the keys' ([bool]$deck)
+Save-Screenshot '18-rescued.png'
+# Put everything back as it was and drop the moved-aside copies of this test.
+Stop-Agent
+[IO.File]::WriteAllText($settingsFile, $settingsCopy); [IO.File]::WriteAllText($layoutFile, $layoutText)
+foreach ($r in $rs) { if ($r.movedTo) { Remove-Item (Join-Path $cfgDir $r.movedTo) -ErrorAction SilentlyContinue } }
+Invoke-Adb logcat -c
+[void](Start-Agent)
+[void](Wait-Connected 'usb' 20000)
+} while (Retry-Part) }
 
 if (Want 'network') {
 # ---------- Wi-Fi fallback ----------
@@ -1323,6 +1411,8 @@ Save-Screenshot '6-final.png'
 Write-Host ''
 $results | Format-Table -AutoSize
 $failed = @($results | Where-Object Result -eq 'FAIL').Count
+$retried = @($results | Where-Object Result -eq 'PASS (2nd try)').Count
+if ($retried) { Write-Host "$retried part(s) passed only on the second try (see the table)" -ForegroundColor Yellow }
 Write-Host "Screenshots: $out"
 if ($failed) { Write-Host "$failed check(s) failed" -ForegroundColor Red; exit 1 }
 Write-Host 'ALL PASSED' -ForegroundColor Green

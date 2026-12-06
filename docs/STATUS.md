@@ -149,13 +149,30 @@ start it again at the end of a session.
 ### Progress
 
 - [x] Housekeeping: IDEAS.md M12/M14 ticked, M15 parked, M18–M25 added to milestones.md.
-- [ ] M18 · [ ] M19 · [ ] M20 · [ ] M21 · [ ] M22 · [ ] M23 · [ ] M24 · [ ] M25
+- M18: [x] rescue code + unit tests (commit 9d62dc6) · [x] e2e: m7 opens the key's tab first (`Tap-Key`), every part
+  except network retries once and reports "PASS (2nd try)", new part `rescue` · [x] guide help page (en/bg/ru) ·
+  [ ] e2e run of m7 + rescue · [ ] full e2e at the end of M19 (M18+M19 share one full run)
+- M19: [x] code (grey + ⊘ badge, a tap runs nothing and says "Turned off in the PC settings") + unit tests written, not yet built
+- [ ] M20 · [ ] M21 · [ ] M22 · [ ] M23 · [ ] M24 · [ ] M25
 
-**Next step:** M18 step 1 — last good copies of settings.json and layouts.
+**Next step:** finish the e2e of m7 + rescue (`tools\e2e.ps1 -Only m7,rescue`, run it with
+`powershell -Command "& 'C:\...	ools\e2e.ps1' -Only m7,rescue"` — with -File the list arrives as one word), commit;
+then build + test M19.
 
 ### Decisions made
 
-(none yet)
+- M18: recipe files are rescued too (a broken recipe stops the layout from loading). A layout that is valid JSON but
+  can't be used (e.g. no profiles) counts as broken and has no line number in the message. A broken recipe with no
+  last good copy and no built-in one is just moved aside ("started without it").
+- M18: the quiet copies live in `last-good\` (not in restore points or exports). Wrong value types in settings.json
+  (e.g. `"port": "abc"`) count as broken too.
+- M18 tray: a warning balloon (15 s, also at sign-in) + a "⚠ A settings file was broken — show" item at the top of the
+  tray menu until the next start; it shows all messages and offers to open the folder.
+- e2e safety net = per part: a part with a failed check runs once more from the deck screen; the table shows
+  "PASS (2nd try)" with the first try's failed checks. Not for `network` (it ends unpaired).
+- M19: the whole key is grey if any of its steps (incl. both "if" branches and called recipes) is turned off; a tap
+  then runs nothing at all (not even harmless first steps). Badge "⊘" (no new protocol fields: look `unavailable` +
+  badge). The error text is now "Turned off in the PC settings" (same words as the guide heading).
 
 ## Next
 
