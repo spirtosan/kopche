@@ -29,6 +29,8 @@ public sealed class ObsClient : IDisposable
     private readonly AgentOptions _options;
     private readonly ILogger _log;
     private readonly CancellationTokenSource _stop = new();
+    /// <summary>The current connection attempt loop (M20: cancelled and started again when the settings change).</summary>
+    private CancellationTokenSource _conn;
     private readonly ConcurrentDictionary<string, TaskCompletionSource<JsonObject>> _pending = new();
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly Lock _gate = new();
@@ -78,7 +80,32 @@ public sealed class ObsClient : IDisposable
         _options = options;
         _log = log;
         _status = options.ObsEnabled ? ObsStatus.NotRunning : ObsStatus.Disabled;
-        if (options.ObsEnabled) _loop = Task.Run(() => RunAsync(_stop.Token));
+        _conn = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+        var ct = _conn.Token;
+        if (options.ObsEnabled) _loop = Task.Run(() => RunAsync(ct));
+        options.ObsSettingsChanged += Reconnect;
+    }
+
+    /// <summary>M20: on/off, host, port or password changed: drop the connection and connect again with the new ones.</summary>
+    public void Reconnect()
+    {
+        if (_stop.IsCancellationRequested) return;
+        CancellationTokenSource old;
+        Task? oldLoop;
+        lock (_gate) { old = _conn; oldLoop = _loop; _conn = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token); _loop = null; }
+        old.Cancel();
+        try { _socket?.Abort(); } catch { }
+        try { oldLoop?.Wait(3000); } catch { }
+        old.Dispose();
+        Disconnected();
+        _authFailLogged = false;
+        SetStatus(_options.ObsEnabled ? ObsStatus.NotRunning : ObsStatus.Disabled);
+        _log.LogInformation("OBS connection settings changed: {State} {Host}:{Port}", _options.ObsEnabled ? "on" : "off", _options.ObsHost, _options.ObsPort);
+        if (_options.ObsEnabled)
+        {
+            var ct = _conn.Token;
+            lock (_gate) _loop = Task.Run(() => RunAsync(ct));
+        }
     }
 
     public string Status { get { lock (_gate) return _status; } }
@@ -484,6 +511,7 @@ public sealed class ObsClient : IDisposable
 
     public void Dispose()
     {
+        _options.ObsSettingsChanged -= Reconnect;
         _stop.Cancel();
         try { _socket?.Abort(); } catch { }
         try { _loop?.Wait(1000); } catch { }

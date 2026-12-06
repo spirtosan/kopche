@@ -88,6 +88,8 @@ internal static class Program
             try { Log.Information("Start with Windows: {On}", autoStart.Apply() ? "on" : "off"); }
             catch (Exception e) { Log.Warning(e, "Start with Windows: could not update the Run key"); }
         }
+        // Guide pictures: the demo's "Start with Windows" switch works, but only in memory (Windows is never touched).
+        else if (opts.demo) { autoStart = new StartAtLogin(options.ConfigDir, new DemoStartupEntry(), "demo"); autoStart.Apply(); }
 
         AgentHost host;
         try
@@ -185,6 +187,16 @@ internal static class Program
             }
         }
         return (config, port, test, dry, noTray, noAdb, pair, demo, autostart, noAutostart, demoObs, restartedFrom);
+    }
+
+    /// <summary>--demo: a startup entry that lives only in memory.</summary>
+    private sealed class DemoStartupEntry : IStartupEntry
+    {
+        private string? _command;
+        public string? Read() => _command;
+        public void Write(string command) => _command = command;
+        public void Delete() => _command = null;
+        public bool DisabledByWindows => false;
     }
 
     private static bool SamePath(string a, string b) =>

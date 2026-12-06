@@ -18,6 +18,8 @@ public sealed class SettingsPage
     private readonly PluginRegistry _plugins;
     private readonly ManifestCatalog _manifests;
     private readonly Backup.BackupService? _backups;
+    private readonly IReadOnlyList<State.IAgentStatusPart> _status;
+    private readonly StartAtLogin? _autoStart;
 
     /// <summary>The languages offered (settings.json "language"); "auto" = follow Windows.</summary>
     public static readonly string[] Languages = ["auto", .. Lang.All];
@@ -25,12 +27,15 @@ public sealed class SettingsPage
     /// <summary>A risky action was switched on or off here (id, on): the agent tells the decks.</summary>
     public event Action<string, bool>? RiskyChanged;
 
-    public SettingsPage(AgentOptions options, PluginRegistry plugins, Backup.BackupService? backups = null)
+    public SettingsPage(AgentOptions options, PluginRegistry plugins, Backup.BackupService? backups = null,
+        IEnumerable<State.IAgentStatusPart>? status = null, StartAtLogin? autoStart = null)
     {
         _options = options;
         _plugins = plugins;
         _manifests = new ManifestCatalog(plugins);
         _backups = backups;
+        _status = status?.ToList() ?? [];
+        _autoStart = autoStart;
     }
 
     /// <summary>The page's order (the most harmful last); other off-by-default actions follow.</summary>
@@ -60,8 +65,25 @@ public sealed class SettingsPage
     public JsonObject State(string? locale)
     {
         var saved = SavedLanguage();
+        var file = Saved();
+        var obs = file?["obs"] as JsonObject;
+        var savedPort = file?["port"] is JsonValue pv && pv.TryGetValue<int>(out var sp) ? sp : AgentOptions.DefaultPort;
         return new JsonObject
         {
+            // M20: the OBS connection as the agent uses it now (the password itself never leaves the PC's file).
+            ["obs"] = new JsonObject
+            {
+                ["enabled"] = _options.ObsEnabled,
+                ["host"] = _options.ObsHost,
+                ["port"] = _options.ObsPort,
+                ["passwordSet"] = obs?["password"] is JsonValue pw && pw.TryGetValue<string>(out var pass) && pass.Length > 0,
+                ["status"] = _status.FirstOrDefault(p => p.Name == "obs")?.Value ?? "disabled",
+            },
+            // M20: null = this copy of Kopche doesn't manage it (a test or demo run).
+            ["startWithWindows"] = _autoStart?.IsOn,
+            ["port"] = savedPort,
+            ["portInUse"] = _options.Port,
+            ["portDefault"] = AgentOptions.DefaultPort,
             ["risky"] = new JsonArray(Risky.Select(p => (JsonNode)new JsonObject
             {
                 ["id"] = p.Info.Id,
@@ -72,10 +94,79 @@ public sealed class SettingsPage
             }).ToArray()),
             ["language"] = saved,
             ["languageInUse"] = _options.Language,
-            ["restartNeeded"] = saved != _options.Language,
+            ["restartNeeded"] = saved != _options.Language || savedPort != _options.Port,
             ["pid"] = Environment.ProcessId,
         };
     }
+
+    /// <summary>settings.json as saved now (null when missing or broken).</summary>
+    private JsonObject? Saved()
+    {
+        try
+        {
+            var file = SettingsFile.PathIn(_options.ConfigDir);
+            if (!File.Exists(file)) return null;
+            return JsonNode.Parse(Backup.SettingsFiles.StripBom(Backup.SettingsFiles.ReadShared(file)),
+                documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// M20: the OBS connection. Any of on/off, host, port, password (empty = keep the saved one; <paramref name="passwordAuto"/>
+    /// = forget it and read OBS's own setting on this PC). Works at once: Kopche connects to OBS again.
+    /// </summary>
+    public async Task SetObsAsync(bool? enabled, string? host, int? port, string? password, bool passwordAuto, string? locale)
+    {
+        if (host != null)
+        {
+            host = host.Trim();
+            if (host.Length == 0 || host.Length > 253 || host.Any(c => char.IsWhiteSpace(c) || c is '/' or ':' or '\\' or '@'))
+                throw new SettingsException("settings.invalid", Lang.Pick(locale, ("Type the PC name or address of OBS, e.g. 127.0.0.1 (this PC).", "Напишете името или адреса на компютъра с OBS, например 127.0.0.1 (този компютър).", "Введите имя или адрес компьютера с OBS, например 127.0.0.1 (этот компьютер).")));
+        }
+        if (port is < 1 or > 65535)
+            throw new SettingsException("settings.invalid", Lang.Pick(locale, ("The OBS port is a number from 1 to 65535 (OBS's own is 4455).", "Портът на OBS е число от 1 до 65535 (на OBS по подразбиране е 4455).", "Порт OBS — число от 1 до 65535 (у OBS по умолчанию 4455).")));
+        var changed = new List<string>();
+        // Only what really changed is written (a Save with the same host/port leaves the file alone).
+        if (enabled != null && enabled != _options.ObsEnabled) { await WriteAsync(["obs", "enabled"], enabled.Value, locale); changed.Add("enabled"); }
+        if (host != null && host != _options.ObsHost) { await WriteAsync(["obs", "host"], host, locale); changed.Add("host"); }
+        if (port != null && port != _options.ObsPort) { await WriteAsync(["obs", "port"], port.Value, locale); changed.Add("port"); }
+        if (passwordAuto) { await WriteAsync(["obs", "password"], null, locale); changed.Add("password"); }
+        else if (!string.IsNullOrEmpty(password)) { await WriteAsync(["obs", "password"], password, locale); changed.Add("password"); }
+        if (changed.Count > 0) _options.ReloadObsSettings(changed); // the file is the truth; the OBS client connects again
+    }
+
+    /// <summary>M20: the same switch as the tray tick "Start with Windows" (both read the same setting).</summary>
+    public async Task SetStartWithWindowsAsync(bool on, string? locale)
+    {
+        if (_autoStart == null)
+            throw new SettingsException("settings.unavailable", Lang.Pick(locale, ("This copy of Kopche can't change that (a test run).", "Това копие на Kopche не може да го промени (тестово пускане).", "Эта копия Kopche не может это изменить (тестовый запуск).")));
+        var gate = _backups?.WriteLock;
+        if (gate != null) await gate.WaitAsync();
+        try
+        {
+            if (SettingsFile.Check(_options.ConfigDir) is { } problem)
+                throw new SettingsException("settings.broken", SettingsFile.WriteProblemText(problem, locale));
+            try { _autoStart.Set(on); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            { throw new SettingsException("settings.write-failed", WriteFailed(locale)); }
+        }
+        finally { gate?.Release(); }
+    }
+
+    /// <summary>M20: the deck port (used from the next start). Paired phones remember the old one.</summary>
+    public async Task SetPortAsync(int port, string? locale)
+    {
+        if (port is < 1024 or > 65535)
+            throw new SettingsException("settings.invalid", Lang.Pick(locale, ("The port is a number from 1024 to 65535 (Kopche's own is 48200).", "Портът е число от 1024 до 65535 (на Kopche по подразбиране е 48200).", "Порт — число от 1024 до 65535 (у Kopche по умолчанию 48200).")));
+        if (port != _options.Port && !PortFree(port))
+            throw new SettingsException("settings.port-busy", Lang.Pick(locale, ($"Another program on this PC uses port {port}. Pick another number.", $"Друга програма на този компютър използва порт {port}. Изберете друго число.", $"Другая программа на этом компьютере использует порт {port}. Выберите другое число.")));
+        await WriteAsync(["port"], port, locale);
+    }
+
+    /// <summary>No program listens on that port (on any address, loopback included).</summary>
+    private static bool PortFree(int port) =>
+        !System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == port);
 
     /// <summary>settings.json "language" as saved now (what the next start uses).</summary>
     private string SavedLanguage()
@@ -109,7 +200,7 @@ public sealed class SettingsPage
         await WriteAsync(["language"], language, locale);
     }
 
-    private async Task WriteAsync(string[] path, JsonNode value, string? locale)
+    private async Task WriteAsync(string[] path, JsonNode? value, string? locale)
     {
         var gate = _backups?.WriteLock;
         if (gate != null) await gate.WaitAsync();

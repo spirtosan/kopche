@@ -311,6 +311,9 @@ else {
                 [void](Invoke-Js $b $plain)
                 [void](Invoke-Js $b 'for (let i = 0; i < 50 && document.querySelector("#obs-btn").hidden; i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#obs-btn").click(); for (let i = 0; i < 30 && !document.querySelector("#obs-src .slot"); i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#obs-src-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
                 Save-BrowserShot $b (Join-Path $img 'pc-obs-sources.png')
+                # M20: the Settings page's OBS connection, Start with Windows and deck port (OBS really connected here)
+                [void](Invoke-Js $b 'document.querySelector("#set-btn").click(); for (let i = 0; i < 50 && !(document.querySelector("#set-obs-status") && document.querySelector("#set-obs-status").dataset.status === "connected"); i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#set-obs-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
+                Save-BrowserShot $b (Join-Path $img 'pc-settings-more.png')
             } finally { Stop-Browser $b }
         }
     } catch { Write-Warning "Private pictures: $($_.Exception.Message)" }

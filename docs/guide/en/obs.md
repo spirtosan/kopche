@@ -7,13 +7,8 @@ Kopche talks to OBS Studio (version 28 or newer) and shows what is live.
 1. In OBS: **Tools → WebSocket Server Settings**.
 2. Tick **Enable WebSocket server**. Keep port `4455`.
 3. If **Enable Authentication** is ticked, click **Show Connect Info** and copy the password.
-   Then on the PC: tray → **Open config folder** → `settings.json` (Notepad) and put it in the `obs` part:
-
-   ```json
-   "obs": { "enabled": true, "host": "127.0.0.1", "port": 4455, "password": "paste-it-here",
-   ```
-
-   Save, then tray → **Restart Kopche**.
+   Then on the PC: tray → **Settings…** → **OBS connection** → paste it into **Password** → **Save**.
+   Kopche connects at once (the line above the boxes says *Connected to OBS*). No restart needed.
 
 While OBS is closed, OBS keys are **grey**. They come back by themselves when OBS starts.
 

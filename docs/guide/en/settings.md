@@ -89,6 +89,16 @@ It is also the **Settings** button at the top of the PC editor.
   **Example:** Windows is in English, but you want Kopche in Bulgarian. Choose *Български*, then **Restart Kopche**.
   The phone app follows the phone's own language.
 
+- **OBS connection** — on/off, address, port and password of OBS. For OBS on this PC the usual values just work;
+  only a password may be needed (see [OBS](obs.md)). The password shows as dots and never goes into exports or
+  restore points. The line above the boxes says whether Kopche reaches OBS.
+- **Start with Windows** — the same switch as the tick in the tray menu.
+- **Deck port** — the number phones connect to (48200). Change it only if another program needs it.
+  **Example:** a game server uses 48200. Type 48300, **Save**, **Restart Kopche**, then pair your phones again:
+  they remember the old number. **Reset to default** puts 48200 back.
+
+![More settings on the PC](img/pc-settings-more.png)
+
 ## Restart Kopche
 
 Tray icon → **Restart Kopche** closes Kopche and starts it again at once.

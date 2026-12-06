@@ -9,7 +9,8 @@ public sealed class AgentOptions
     /// <summary>Folder with settings.json, layouts/, recipes/ … (default %APPDATA%\Kopche).</summary>
     public required string ConfigDir { get; init; }
 
-    public int Port { get; set; } = 48200;
+    public const int DefaultPort = 48200;
+    public int Port { get; set; } = DefaultPort;
     public bool TestEndpoint { get; set; }
     public int TestPort { get; set; } = 48201;
     /// <summary>PC editor web page (M8), loopback only (settings.json "editor": { "enabled", "port" }). Port 0 = any free port.</summary>
@@ -116,6 +117,24 @@ public sealed class AgentOptions
                 if (v is JsonValue jv && jv.TryGetValue<bool>(out var on)) PluginsEnabled[id] = on;
         SpeakerDevices = o?["audio"]?["speakers"] is JsonArray sp ? sp.Select(n => n!.GetValue<string>()).ToList() : null;
         MicDevices = o?["audio"]?["mic"] is JsonArray mc ? mc.Select(n => n!.GetValue<string>()).ToList() : null;
+    }
+
+    /// <summary>M20: the OBS connection was changed on the Settings page; the OBS client connects again with it.</summary>
+    public event Action? ObsSettingsChanged;
+
+    /// <summary>M20: reads the given obs fields (enabled, host, port, password) from settings.json again and tells the
+    /// OBS client. Only those: the others may come from the command line or a test.</summary>
+    public void ReloadObsSettings(IReadOnlyCollection<string> fields)
+    {
+        var file = Path.Combine(ConfigDir, "settings.json");
+        JsonObject? obs = null;
+        try { if (File.Exists(file)) obs = (JsonNode.Parse(File.ReadAllText(file), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject)?["obs"] as JsonObject; }
+        catch (JsonException) { return; }
+        if (fields.Contains("enabled")) ObsEnabled = obs?["enabled"] is JsonValue e && e.TryGetValue<bool>(out var en) ? en : true;
+        if (fields.Contains("host")) ObsHost = obs?["host"] is JsonValue h && h.TryGetValue<string>(out var host) && host.Length > 0 ? host : "127.0.0.1";
+        if (fields.Contains("port")) ObsPort = obs?["port"] is JsonValue p && p.TryGetValue<int>(out var port) ? port : 4455;
+        if (fields.Contains("password")) ObsPassword = obs?["password"] is JsonValue pw && pw.TryGetValue<string>(out var pass) && pass.Length > 0 ? pass : null;
+        ObsSettingsChanged?.Invoke();
     }
 
     /// <summary>Copies example configs into an empty config folder (first run).</summary>

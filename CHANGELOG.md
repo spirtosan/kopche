@@ -5,6 +5,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- More on the PC Settings page: **OBS connection** (on/off, address, port, password as dots; works at once, shows
+  whether OBS is reached; the password is never in exports or restore points), **Start with Windows** (same as the
+  tray tick) and the **deck port** with *Reset to default* and a warning that paired phones must be paired again
 - A key whose action is turned off on the PC (risky actions) is grey with a ⊘ mark on the deck; a tap runs nothing at
   all and says "Turned off in the PC settings". Turning the action on in Settings makes the key normal at once
 - A broken settings.json, layout or recipe file no longer stops Kopche: it is moved aside

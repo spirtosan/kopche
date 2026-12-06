@@ -37,7 +37,14 @@ public static class SettingsWeb
                     await page.SetRiskyAsync(idText, onValue, locale);
                 else if (body?["language"] is JsonValue l && l.TryGetValue<string>(out var lang))
                     await page.SetLanguageAsync(lang, locale);
-                else return Json(new JsonObject { ["ok"] = false, ["code"] = "settings.invalid", ["message"] = "Send {risky:{id,on}} or {language}." });
+                else if (body?["obs"] is JsonObject o)
+                    await page.SetObsAsync(Get<bool>(o, "enabled"), Str(o, "host"), Get<int>(o, "port"), Str(o, "password"),
+                        Get<bool>(o, "passwordAuto") == true, locale);
+                else if (body?["startWithWindows"] is JsonValue sw && sw.TryGetValue<bool>(out var swOn))
+                    await page.SetStartWithWindowsAsync(swOn, locale);
+                else if (body?["port"] is JsonValue pv && pv.TryGetValue<int>(out var port))
+                    await page.SetPortAsync(port, locale);
+                else return Json(new JsonObject { ["ok"] = false, ["code"] = "settings.invalid", ["message"] = "Send {risky:{id,on}}, {language}, {obs:{…}}, {startWithWindows} or {port}." });
                 return Json(Ok(page.State(locale)));
             }
             catch (SettingsException e) { return Json(new JsonObject { ["ok"] = false, ["code"] = e.Code, ["message"] = e.Message }); }
@@ -47,6 +54,9 @@ public static class SettingsWeb
             ? new JsonObject { ["ok"] = false, ["code"] = "settings.broken", ["message"] = problem }
             : new JsonObject { ["ok"] = true }));
     }
+
+    private static T? Get<T>(JsonObject o, string name) where T : struct => o[name] is JsonValue v && v.TryGetValue<T>(out var x) ? x : null;
+    private static string? Str(JsonObject o, string name) => o[name] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
     private static JsonObject Ok(JsonObject o) { o["ok"] = true; return o; }
 

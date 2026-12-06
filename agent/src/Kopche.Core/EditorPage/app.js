@@ -32,6 +32,9 @@ const TEXT = {
     choose: "— choose —", online: "connected", inFolder: "In folder",
     obs: "OBS scenes", obsIntro: "Pick which OBS scene does each job. Go live, BRB and slot keys use these. Add your own slots (Gameplay, Just chatting…).", obsNone: "— not chosen —", obsClosed: "OBS is not connected: start OBS to pick from your scenes.", obsMissing: "OBS has no scene «{0}» now.", obsAdd: "Add slot", obsNewSlot: "New slot", obsRename: "Rename slot", obsConfirmDelete: "Delete the slot «{0}»? Keys using it will do nothing.", close: "Close",
     bk: "Restore points", bkIntro: "Kopche saves your keys and settings by itself before you change them, and again 30 minutes after you stop. Go back to any point with Restore — the state before the restore is saved too, so a restore can be undone.", bkName: "Name (optional)", bkSave: "Save restore point", bkSaved: "Restore point saved", bkExport: "Export settings…", bkExportPoints: "Include restore points", bkImport: "Import settings…", bkList: "Saved points", bkEmpty: "No restore points yet. One is made by itself the first time you change something.", bkRestore: "Restore", bkRename: "Rename", bkConfirmRestore: "Go back to «{0}»? Your keys now are saved first, so you can undo this.", bkConfirmDelete: "Delete the restore point «{0}»?", bkConfirmImport: "Import these settings? Your keys and settings now are replaced (saved first as a restore point, so you can undo it). Paired phones stay paired.\n\n{0}", bkImportPoints: "Also add the restore points in the file ({0})?", bkOther: "from other PC", bkKept: "kept", bkRestored: "Settings were restored: {0}.", bkImported: "Settings were imported.", bkUndo: "Undo", bkUndone: "Restore undone",
+    setObs: "OBS connection", setObsIntro: "How Kopche reaches OBS (in OBS: Tools → WebSocket Server Settings). For OBS on this PC the usual values just work.", setObsOn: "Connect to OBS", setObsOnText: "Off: OBS keys stay grey and Kopche never tries to reach OBS.", setObsHost: "Address", setObsPort: "Port", setObsPassword: "Password", setObsPwAuto: "Automatic (read from OBS on this PC)", setObsPwSaved: "Saved (hidden). Type to change it.", setObsPwForget: "Use automatic", setSave: "Save", setObsSaved: "OBS connection saved", setObsStatus: { connected: "Connected to OBS", "not-running": "OBS can't be reached (closed, or another address or port)", "auth-failed": "OBS refused the password", disabled: "Off" },
+    setStartTitle: "Start-up", setStart: "Start with Windows", setStartText: "Kopche starts by itself when you sign in to Windows. The same as the tick in the tray menu.", setStartNA: "This copy of Kopche can't change that (a test run).",
+    setPort: "Deck port", setPortIntro: "The number phones connect to. Change it only if another program needs it (Kopche's own is 48200).", setPortWarn: "After a change, restart Kopche. Phones paired before remember the old number: pair them again (tray → Pair a phone…).", setPortReset: "Reset to default", setPortConfirm: "Change the deck port to {0}?\n\nPhones paired before will need to be paired again after the restart.", setPortSaved: "Port saved. Restart Kopche to use it.",
     set: "Settings", setRisky: "Risky actions", setRiskyIntro: "These are off at first. Turn one on only if you need it. It works at once, and phones update by themselves.", setAllow: "Allow «{0}»?\n\n{1}", setOn: "On: {0}", setOff: "Off: {0}", setLang: "Language", setLangNames: { auto: "Automatic (like Windows)", en: "English", bg: "Български", ru: "Русский" }, setLangNote: "Restart Kopche to use the new language.", setRestartTitle: "Restart Kopche", setRestartIntro: "Changed settings.json by hand (Notepad, Notepad++)? Restart Kopche to use it. Phones reconnect by themselves.", setRestart: "Restart Kopche", setRestarting: "Kopche is restarting…", setRestarted: "Kopche restarted",
     obsSlots: "What each job uses", obsKeys: "Scene keys on the deck", obsKeysNote: "Tick a scene to put its key in the next free square of the tab you have open ({0}). Untick to remove it. You can move it like any key.", obsGone: "Keys for scenes OBS no longer has", remove: "Remove",
     obsSrc: "Sources (Private from stream)", obsSrcIntro: "Which OBS source is your mic, your game, Discord, the camera… The keys Private chat, Work call and Hold to mute and the tile What the stream hears use them. They change OBS only: you and your friends still hear each other.", obsSrcMissing: "OBS has no source \"{0}\" now",
@@ -61,6 +64,9 @@ const TEXT = {
     choose: "— избери —", online: "свързан", inFolder: "В папка",
     obs: "OBS сцени", obsIntro: "Избери коя OBS сцена за какво е. Бутоните На живо, BRB и бутоните за слотове ги ползват. Добави свои слотове (Игра, Разговор…).", obsNone: "— не е избрана —", obsClosed: "OBS не е свързан: пусни OBS, за да избереш от сцените си.", obsMissing: "В OBS вече няма сцена «{0}».", obsAdd: "Добави слот", obsNewSlot: "Нов слот", obsRename: "Преименувай слота", obsConfirmDelete: "Да изтрия слота «{0}»? Бутоните, които го ползват, няма да правят нищо.", close: "Затвори",
     bk: "Точки за връщане", bkIntro: "Kopche сам запазва бутоните и настройките преди да ги промените и пак 30 минути след като спрете. Върнете се към която и да е точка с „Върни“ — състоянието преди връщането също се запазва, така че връщането може да се отмени.", bkName: "Име (по желание)", bkSave: "Запази точка за връщане", bkSaved: "Точката за връщане е запазена", bkExport: "Изнеси настройките…", bkExportPoints: "С точките за връщане", bkImport: "Внеси настройки…", bkList: "Запазени точки", bkEmpty: "Още няма точки. Първата се прави сама, щом промените нещо.", bkRestore: "Върни", bkRename: "Преименувай", bkConfirmRestore: "Да се върна ли към «{0}»? Сегашните бутони се запазват първо, така че може да отмените.", bkConfirmDelete: "Да изтрия ли точката «{0}»?", bkConfirmImport: "Да внеса ли тези настройки? Сегашните бутони и настройки се заменят (първо се запазват като точка, така че може да отмените). Сдвоените телефони остават сдвоени.\n\n{0}", bkImportPoints: "Да добавя ли и точките за връщане от файла ({0})?", bkOther: "от друг компютър", bkKept: "пази се", bkRestored: "Настройките са възстановени: {0}.", bkImported: "Настройките са внесени.", bkUndo: "Отмени", bkUndone: "Връщането е отменено",
+    setObs: "Връзка с OBS", setObsIntro: "Как Kopche стига до OBS (в OBS: Tools → WebSocket Server Settings). За OBS на този компютър обичайните стойности просто работят.", setObsOn: "Свързвай се с OBS", setObsOnText: "Изключено: бутоните за OBS остават сиви и Kopche не търси OBS.", setObsHost: "Адрес", setObsPort: "Порт", setObsPassword: "Парола", setObsPwAuto: "Автоматично (чете се от OBS на този компютър)", setObsPwSaved: "Запазена (скрита). Напишете нова, за да я смените.", setObsPwForget: "Автоматично", setSave: "Запази", setObsSaved: "Връзката с OBS е запазена", setObsStatus: { connected: "Свързан с OBS", "not-running": "OBS не се открива (затворен е или адресът или портът е друг)", "auth-failed": "OBS отказа паролата", disabled: "Изключено" },
+    setStartTitle: "Пускане", setStart: "Стартиране с Windows", setStartText: "Kopche тръгва сам, когато влезете в Windows. Същото като отметката в менюто в трея.", setStartNA: "Това копие на Kopche не може да го промени (тестово пускане).",
+    setPort: "Порт за пултовете", setPortIntro: "Числото, към което се свързват телефоните. Сменете го само ако друга програма се нуждае от него (на Kopche е 48200).", setPortWarn: "След смяна рестартирайте Kopche. Сдвоените преди това телефони помнят старото число: сдвоете ги отново (трей → Сдвои телефон…).", setPortReset: "Върни по подразбиране", setPortConfirm: "Да сменя ли порта на {0}?\n\nСдвоените преди това телефони трябва да се сдвоят отново след рестарта.", setPortSaved: "Портът е запазен. Рестартирайте Kopche, за да се използва.",
     set: "Настройки", setRisky: "Рискови действия", setRiskyIntro: "В началото са изключени. Включете някое само ако ви трябва. Действа веднага, а телефоните се обновяват сами.", setAllow: "Да разреша ли «{0}»?\n\n{1}", setOn: "Включено: {0}", setOff: "Изключено: {0}", setLang: "Език", setLangNames: { auto: "Автоматично (като Windows)", en: "English", bg: "Български", ru: "Русский" }, setLangNote: "Рестартирайте Kopche, за да се смени езикът.", setRestartTitle: "Рестартирай Kopche", setRestartIntro: "Променихте settings.json на ръка (Notepad, Notepad++)? Рестартирайте Kopche, за да се приложи. Телефоните се свързват сами.", setRestart: "Рестартирай Kopche", setRestarting: "Kopche се рестартира…", setRestarted: "Kopche се рестартира",
     obsSlots: "Коя сцена за какво", obsKeys: "Бутони за сцени", obsKeysNote: "Отметни сцена, за да сложиш бутона й на първото свободно място в отворения раздел ({0}). Махни отметката, за да го премахнеш. Местиш го като всеки бутон.", obsGone: "Бутони за сцени, които вече ги няма в OBS", remove: "Премахни",
     obsSrc: "Източници (Лично, не за стрийма)", obsSrcIntro: "Кой източник в OBS е микрофонът, играта, Discord, камерата… Бутоните Личен разговор, Служебен разговор и Задръж за тишина и плочката Какво чува стриймът ги ползват. Променят само OBS: ти и приятелите ти продължавате да се чувате.", obsSrcMissing: "В OBS вече няма източник „{0}“",
@@ -90,6 +96,9 @@ const TEXT = {
     choose: "— выберите —", online: "подключён", inFolder: "В папке",
     obs: "OBS сцены", obsIntro: "Выберите, какая сцена OBS для чего. Их используют кнопки В эфир, BRB и кнопки слотов. Добавляйте свои слоты (Игра, Общение…).", obsNone: "— не выбрана —", obsClosed: "OBS не подключён: запустите OBS, чтобы выбрать из своих сцен.", obsMissing: "В OBS сейчас нет сцены «{0}».", obsAdd: "Добавить слот", obsNewSlot: "Новый слот", obsRename: "Переименовать слот", obsConfirmDelete: "Удалить слот «{0}»? Кнопки с ним перестанут что-либо делать.", close: "Закрыть",
     bk: "Точки восстановления", bkIntro: "Kopche сам сохраняет кнопки и настройки перед тем, как вы их меняете, и ещё раз через 30 минут после последнего изменения. Вернитесь к любой точке кнопкой «Вернуть» — состояние до возврата тоже сохраняется, так что возврат можно отменить.", bkName: "Название (необязательно)", bkSave: "Сохранить точку восстановления", bkSaved: "Точка восстановления сохранена", bkExport: "Экспорт настроек…", bkExportPoints: "С точками восстановления", bkImport: "Импорт настроек…", bkList: "Сохранённые точки", bkEmpty: "Точек пока нет. Первая появится сама, как только вы что-то измените.", bkRestore: "Вернуть", bkRename: "Переименовать", bkConfirmRestore: "Вернуться к «{0}»? Текущие кнопки сначала сохранятся, так что это можно отменить.", bkConfirmDelete: "Удалить точку «{0}»?", bkConfirmImport: "Импортировать эти настройки? Текущие кнопки и настройки будут заменены (сначала сохранятся как точка, так что можно отменить). Сопряжённые телефоны останутся сопряжёнными.\n\n{0}", bkImportPoints: "Добавить и точки восстановления из файла ({0})?", bkOther: "с другого ПК", bkKept: "хранится", bkRestored: "Настройки восстановлены: {0}.", bkImported: "Настройки импортированы.", bkUndo: "Отменить", bkUndone: "Возврат отменён",
+    setObs: "Подключение к OBS", setObsIntro: "Как Kopche находит OBS (в OBS: Tools → WebSocket Server Settings). Для OBS на этом компьютере обычные значения просто работают.", setObsOn: "Подключаться к OBS", setObsOnText: "Выключено: кнопки OBS серые, и Kopche не ищет OBS.", setObsHost: "Адрес", setObsPort: "Порт", setObsPassword: "Пароль", setObsPwAuto: "Автоматически (берётся из OBS на этом компьютере)", setObsPwSaved: "Сохранён (скрыт). Введите новый, чтобы сменить.", setObsPwForget: "Автоматически", setSave: "Сохранить", setObsSaved: "Подключение к OBS сохранено", setObsStatus: { connected: "Подключено к OBS", "not-running": "OBS не найден (закрыт, или другой адрес или порт)", "auth-failed": "OBS не принял пароль", disabled: "Выключено" },
+    setStartTitle: "Запуск", setStart: "Запускать вместе с Windows", setStartText: "Kopche запускается сам, когда вы входите в Windows. То же, что галочка в меню в трее.", setStartNA: "Эта копия Kopche не может это изменить (тестовый запуск).",
+    setPort: "Порт для пультов", setPortIntro: "Число, к которому подключаются телефоны. Меняйте, только если оно нужно другой программе (у Kopche это 48200).", setPortWarn: "После смены перезапустите Kopche. Связанные раньше телефоны помнят старое число: свяжите их заново (трей → Связать телефон…).", setPortReset: "Вернуть по умолчанию", setPortConfirm: "Сменить порт на {0}?\n\nСвязанные раньше телефоны нужно будет связать заново после перезапуска.", setPortSaved: "Порт сохранён. Перезапустите Kopche, чтобы он заработал.",
     set: "Настройки", setRisky: "Опасные действия", setRiskyIntro: "Сначала они выключены. Включайте только то, что нужно. Срабатывает сразу, телефоны обновятся сами.", setAllow: "Разрешить «{0}»?\n\n{1}", setOn: "Включено: {0}", setOff: "Выключено: {0}", setLang: "Язык", setLangNames: { auto: "Автоматически (как в Windows)", en: "English", bg: "Български", ru: "Русский" }, setLangNote: "Перезапустите Kopche, чтобы сменить язык.", setRestartTitle: "Перезапустить Kopche", setRestartIntro: "Изменили settings.json вручную (Notepad, Notepad++)? Перезапустите Kopche, чтобы применить. Телефоны подключатся сами.", setRestart: "Перезапустить Kopche", setRestarting: "Kopche перезапускается…", setRestarted: "Kopche перезапущен",
     obsSlots: "Какая сцена для чего", obsKeys: "Кнопки сцен", obsKeysNote: "Отметьте сцену, чтобы её кнопка встала на первое свободное место открытой вкладки ({0}). Снимите отметку, чтобы убрать её. Перемещается как любая кнопка.", obsGone: "Кнопки сцен, которых больше нет в OBS", remove: "Убрать",
     obsSrc: "Источники (лично, не для стрима)", obsSrcIntro: "Какой источник в OBS — ваш микрофон, игра, Discord, камера… Их используют кнопки Личный разговор, Рабочий звонок и Удерживать для тишины и плитка Что слышит стрим. Меняется только OBS: вы и друзья по-прежнему слышите друг друга.", obsSrcMissing: "В OBS больше нет источника «{0}»",
@@ -1028,6 +1037,76 @@ function drawSettings(d) {
   sel.replaceChildren(...["auto", "en", "bg", "ru"].map((l) => el("option", { value: l, text: TEXT.setLangNames[l] })));
   sel.value = d.language;
   $("set-lang-note").hidden = !d.restartNeeded;
+  drawObsConnection(d.obs);
+  drawStartWithWindows(d.startWithWindows);
+  drawPort(d);
+}
+
+// M20: a switch row like the risky ones (icon, name, line under it).
+function switchRow(icon, name, text, on, attr, onClick) {
+  const box = el("input", { type: "checkbox", [attr]: "" });
+  box.checked = on;
+  box.addEventListener("click", (e) => { e.preventDefault(); onClick(!on); });
+  return el("label", { class: "risky" + (on ? " on" : "") },
+    el("span", { class: "sym", text: icon }),
+    el("span", { class: "risky-text" }, el("b", { text: name }), el("span", { class: "muted", text })),
+    box, el("span", { class: "switch" }));
+}
+
+// M20: OBS connection. The password is never sent to this page: it only learns whether one is saved.
+function drawObsConnection(o) {
+  const st = TEXT.setObsStatus[o.status] || o.status;
+  const good = o.status === "connected";
+  const host = el("input", { id: "set-obs-host", value: o.host, spellcheck: "false" });
+  const port = el("input", { id: "set-obs-port", class: "num", type: "number", min: 1, max: 65535, value: o.port });
+  const pw = el("input", { id: "set-obs-password", type: "password", autocomplete: "new-password", placeholder: o.passwordSet ? TEXT.setObsPwSaved : TEXT.setObsPwAuto });
+  const save = el("button", { type: "button", id: "set-obs-save", class: "primary", text: TEXT.setSave, onclick: () =>
+    saveObs({ host: host.value, port: Number(port.value), password: pw.value || undefined }) });
+  const auto = o.passwordSet ? el("button", { type: "button", id: "set-obs-auto", class: "ghost", text: TEXT.setObsPwForget, onclick: () => saveObs({ passwordAuto: true }) }) : null;
+  $("set-obs").replaceChildren(
+    switchRow("videocam", TEXT.setObsOn, TEXT.setObsOnText, o.enabled, "data-obs-enabled", (on) => saveObs({ enabled: on })),
+    el("div", { class: "set-status " + (good ? "good" : "bad"), id: "set-obs-status", "data-status": o.status }, sym(good ? "check_circle" : "info"), el("span", { text: st })),
+    el("div", { class: "set-row" }, el("span", { text: TEXT.setObsHost }), host),
+    el("div", { class: "set-row" }, el("span", { text: TEXT.setObsPort }), port),
+    el("div", { class: "set-row" }, el("span", { text: TEXT.setObsPassword }), pw),
+    el("div", { class: "set-buttons" }, save, auto));
+}
+
+async function saveObs(change) {
+  try {
+    const d = await setApi("settings", { obs: change });
+    toast(TEXT.setObsSaved);
+    drawSettings(d);
+    // Connecting takes a moment: show the new status when it is known.
+    setTimeout(() => { if (!$("set-panel").hidden) drawSettings(); }, 2500);
+  } catch (e) { toast(e.message, true); drawSettings(); }
+}
+
+// M20: the same setting as the tray tick (both read it from the PC each time).
+function drawStartWithWindows(on) {
+  $("set-start").replaceChildren(on === null || on === undefined
+    ? el("p", { class: "muted", text: TEXT.setStartNA })
+    : switchRow("power_settings_new", TEXT.setStart, TEXT.setStartText, on, "data-start-with-windows", async (want) => {
+        try { drawSettings(await setApi("settings", { startWithWindows: want })); }
+        catch (e) { toast(e.message, true); drawSettings(); }
+      }));
+}
+
+// M20: the deck port, used from the next start.
+function drawPort(d) {
+  const port = el("input", { id: "set-port-number", class: "num", type: "number", min: 1024, max: 65535, value: d.port });
+  const savePort = async (n) => {
+    if (n === d.port) return;
+    if (!confirm(TEXT.setPortConfirm.replace("{0}", n))) return;
+    try { const r = await setApi("settings", { port: n }); toast(TEXT.setPortSaved); drawSettings(r); }
+    catch (e) { toast(e.message, true); drawSettings(); }
+  };
+  $("set-port").replaceChildren(
+    el("div", { class: "set-row" }, el("span", { text: TEXT.setObsPort }), port,
+      el("button", { type: "button", id: "set-port-save", class: "primary", text: TEXT.setSave, onclick: () => savePort(Number(port.value)) })),
+    el("div", { class: "set-buttons" },
+      el("button", { type: "button", id: "set-port-reset", class: "ghost", text: TEXT.setPortReset, disabled: d.port === d.portDefault, onclick: () => savePort(d.portDefault) })),
+    el("p", { class: "note set-warn", text: TEXT.setPortWarn }));
 }
 
 async function setRisky(a, on) {
@@ -1099,6 +1178,10 @@ function init() {
   $("bk-file").addEventListener("change", () => { importSettings($("bk-file").files[0]); $("bk-file").value = ""; });
   $("restored-close").addEventListener("click", () => ($("restored").hidden = true));
   t("t-set", TEXT.set); t("set-title", TEXT.set); t("set-risky-title", TEXT.setRisky); t("set-risky-intro", TEXT.setRiskyIntro);
+  t("set-obs-title", TEXT.setObs); t("set-obs-intro", TEXT.setObsIntro); t("set-start-title", TEXT.setStartTitle);
+  t("set-port-title", TEXT.setPort); t("set-port-intro", TEXT.setPortIntro);
+  // The tray tick can change "Start with Windows" while the page is open: read it again when the page comes back.
+  window.addEventListener("focus", () => { if (!$("set-panel").hidden) drawSettings(); });
   t("set-lang-title", TEXT.setLang); t("set-lang-text", TEXT.setLangNote); t("set-lang-restart", TEXT.setRestart);
   t("set-restart-title", TEXT.setRestartTitle); t("set-restart-intro", TEXT.setRestartIntro); t("t-set-restart", TEXT.setRestart); t("set-close", TEXT.close);
   $("set-btn").addEventListener("click", openSettings);

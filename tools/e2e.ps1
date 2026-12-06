@@ -16,6 +16,7 @@
     private   : real OBS (test scene collection): Private chat, Work call, Hold to mute, stream tile, grey without a source, pulse
     settings  : PC editor Settings page turns "Press keys" on/off -> the phone's action list follows without reconnecting;
                 Restart Kopche -> new copy, same options, phone reconnects; broken settings.json -> no restart, line named
+    pcsettings: PC Settings page: OBS address/port shown, a wrong port drops real OBS, the right one reconnects; deck port saved
     offkeys   : a key whose action is turned off is grey; a tap runs nothing; on in Settings -> normal at once
     rescue    : broken settings.json + layout at start-up -> moved aside, last good copies used, phone still works
     restart   : app restarted -> reconnects by itself with the stored pairing
@@ -35,12 +36,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, offkeys, rescue, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, offkeys, rescue, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'offkeys', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'offkeys', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1306,6 +1307,40 @@ try {
 Add-Result 'settings: settings.json is back as it was' ([IO.File]::ReadAllText($settingsFile) -eq $settingsCopy)
 } while (Retry-Part) }
 
+if (Want 'pcsettings') { Start-Part 'pcsettings'; do {
+# ---------- M20: PC editor Settings page: OBS connection (real OBS reconnects at once), deck port saved for the next start ----------
+$settingsFile = Join-Path $env:APPDATA 'Kopche\settings.json'
+$settingsCopy = [IO.File]::ReadAllText($settingsFile)
+$u = (Invoke-RestMethod "$test/editor").url; $edBase = $u.Substring(0, $u.IndexOf('/edit')); $edSecret = $u.Substring($u.IndexOf('#') + 1)
+function Send-PcSetting($body) {
+    Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $edSecret } -ContentType 'application/json' -Body ($body | ConvertTo-Json -Compress -Depth 5)
+}
+function Get-PcSetting { Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Headers @{ 'X-Kopche-Editor' = $edSecret } }
+$browser = $null
+try {
+    $st = Get-PcSetting
+    $obsPort = $st.obs.port
+    $browser = Start-Browser ($u -replace '/edit(\?[^#]*)?#', '/edit?view=settings#') (Join-Path $out 'browser-profile')
+    $shown = Invoke-Js $browser ('for (let i = 0; i < 60; i++) { const h = document.querySelector("#set-obs-host"), p = document.querySelector("#set-port-number"); ' +
+        'if (h && p) return h.value + "|" + document.querySelector("#set-obs-port").value + "|" + p.value + "|" + document.querySelector("#set-obs-password").value; await new Promise(r => setTimeout(r, 200)); } return null;')
+    Add-Result 'pcsettings: the page shows the OBS address and port and the deck port (password box empty)' ($shown -eq "$($st.obs.host)|$obsPort|$($st.port)|") $shown
+    if (Get-Process obs64 -ErrorAction SilentlyContinue) {
+        [void](Wait-Until { (Get-PcSetting).obs.status -eq 'connected' } 15000 500)
+        [void](Send-PcSetting @{ obs = @{ port = 4999 } })
+        $lost = Wait-Until { (Get-PcSetting).obs.status -eq 'not-running' } 8000 300
+        [void](Send-PcSetting @{ obs = @{ port = $obsPort } })
+        $back = Wait-Until { (Get-PcSetting).obs.status -eq 'connected' } 15000 300
+        Add-Result 'pcsettings: a wrong OBS port drops OBS at once, the right one connects again' ([bool]($lost -and $back))
+    } else { Add-Result 'pcsettings: OBS reconnect (skipped: OBS is not running)' $true }
+    $p2 = Send-PcSetting @{ port = 48333 }
+    $p3 = Send-PcSetting @{ port = 48200 }
+    Add-Result 'pcsettings: deck port saved for the next start (restart asked), reset to 48200' ([bool]($p2.ok -and $p2.restartNeeded -and $p2.port -eq 48333 -and $p3.port -eq 48200 -and -not $p3.restartNeeded))
+} finally {
+    if ($browser) { Stop-Browser $browser }
+    $same = (& $norm ([IO.File]::ReadAllText($settingsFile))) -eq (& $norm $settingsCopy)
+    if (-not $same) { [IO.File]::WriteAllText($settingsFile, $settingsCopy) }
+}
+} while (Retry-Part) }
 if (Want 'offkeys') { Start-Part 'offkeys'; do {
 # ---------- M19: a key whose action is turned off on the PC is grey (with a mark); a tap runs nothing and says why;
 #            turning the action on in the PC Settings makes it normal at once ----------

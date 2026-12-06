@@ -913,6 +913,20 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.Equal(("run.failed", "powershell:echo hi"), (st.Error!.Code, _system.Runs.Single()));
     }
 
+    [Fact]
+    public async Task A_key_with_a_turned_off_step_runs_nothing_at_all()
+    {
+        // M19: the first step is harmless, but the key also presses keys (off): nothing runs, the key is grey.
+        OneKey("""[{ "do": "audio.mute", "device": "mic", "mute": "toggle" }, { "do": "if", "cond": "true", "then": [{ "do": "keys.send", "keys": "a" }] }]""");
+        using var deck = await ConnectAsync();
+        Assert.Equal("unavailable", _host.Server.State.Get("k")!.Look);
+        var calls = _audio.SetMuteCalls;
+        await deck.SendAsync(KeyPress("t-1"));
+        Assert.Equal("plugin.disabled", (await FinalAsync(deck)).Error!.Code);
+        Assert.Equal(calls, _audio.SetMuteCalls);
+        Assert.Empty(_input.Sent);
+    }
+
     // ---------- M17: Settings page (risky actions, language, Restart Kopche) ----------
 
     private static async Task<JsonNode> SettingsAsync(HttpClient http, string? body = null, string locale = "en")
@@ -949,8 +963,11 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.Equal("Натисни клавиши", Risky(st, "keys.send")["name"]!.GetValue<string>());
         Assert.Contains("прозореца отпред", Risky(st, "keys.send")["warning"]!.GetValue<string>());
         Assert.False(CatalogSays(await EditAsync(deck, Op("catalog")), "keys.send"));
+        // M19: the key is grey with the "turned off" mark, and a tap says so in the phone's language.
+        Assert.Equal(("unavailable", "⊘"), (_host.Server.State.Get("k")!.Look, _host.Server.State.Get("k")!.Badge));
         await deck.SendAsync(KeyPress("k-1"));
-        Assert.Equal("plugin.disabled", (await FinalAsync(deck)).Error!.Code);
+        var refusedTap = (await FinalAsync(deck)).Error!;
+        Assert.Equal(("plugin.disabled", "Изключено в настройките на компютъра"), (refusedTap.Code, refusedTap.Message));
 
         // On: at once, no restart; the phone is told and its action list follows.
         var on = await SettingsAsync(http, """{"risky":{"id":"keys.send","on":true}}""", "bg");
@@ -959,6 +976,7 @@ public sealed class DeckServerTests : IAsyncLifetime
         var notice = (NoticeMessage)(await deck.ReceiveUntilAsync(m => m is NoticeMessage))[^1];
         Assert.Equal(("actions-changed", "Включено на компютъра: Натисни клавиши"), (notice.Code, notice.Text));
         Assert.True(CatalogSays(await EditAsync(deck, Op("catalog")), "keys.send"));
+        Assert.Equal(("off", null), (_host.Server.State.Get("k")!.Look, _host.Server.State.Get("k")!.Badge)); // normal at once
         await deck.SendAsync(KeyPress("k-2"));
         Assert.Equal("done", (await FinalAsync(deck)).Status);
         Assert.Equal(["keys:win+d"], _input.Sent);
@@ -970,6 +988,7 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.False(Risky(off, "keys.send")["on"]!.GetValue<bool>());
         notice = (NoticeMessage)(await deck.ReceiveUntilAsync(m => m is NoticeMessage))[^1];
         Assert.Equal("Изключено на компютъра: Натисни клавиши", notice.Text);
+        Assert.Equal("⊘", _host.Server.State.Get("k")!.Badge);
         await deck.SendAsync(KeyPress("k-3"));
         Assert.Equal("plugin.disabled", (await FinalAsync(deck)).Error!.Code);
         Assert.Equal(before, File.ReadAllText(file));
@@ -978,6 +997,68 @@ public sealed class DeckServerTests : IAsyncLifetime
         var refused = await SettingsAsync(http, """{"risky":{"id":"audio.mute","on":false}}""");
         Assert.Equal((false, "settings.unknown"), (refused["ok"]!.GetValue<bool>(), refused["code"]!.GetValue<string>()));
 
+    }
+
+    // ---------- M20: OBS connection, Start with Windows, deck port on the Settings page ----------
+
+    [Fact]
+    public async Task Settings_page_changes_the_OBS_connection_at_once_and_never_shows_the_password()
+    {
+        var file = Path.Combine(_configDir, "settings.json");
+        using var http = PcEditor();
+        var st = await SettingsAsync(http);
+        Assert.Equal((true, "127.0.0.1", _obs.Port, "connected"), (st["obs"]!["enabled"]!.GetValue<bool>(), st["obs"]!["host"]!.GetValue<string>(),
+            st["obs"]!["port"]!.GetValue<int>(), st["obs"]!["status"]!.GetValue<string>()));
+        Assert.Null(st["startWithWindows"]); // a test copy doesn't manage it
+
+        // Wrong port: Kopche lets go of OBS at once and keeps trying the new one.
+        var wrong = FreePort();
+        st = await SettingsAsync(http, $$$"""{"obs":{"host":"127.0.0.1","port":{{{wrong}}}}}""");
+        Assert.True(st["ok"]!.GetValue<bool>());
+        await WaitUntilAsync(() => !Obs.IsConnected, "OBS disconnected after the port change");
+        Assert.Equal(wrong, JsonNode.Parse(File.ReadAllText(file))!["obs"]!["port"]!.GetValue<int>());
+        st = await SettingsAsync(http, $$$"""{"obs":{"port":{{{_obs.Port}}}}}""");
+        await WaitUntilAsync(() => Obs.IsConnected, "OBS connected again on the right port");
+
+        // A wrong password: refused by OBS; the page only learns that one is saved.
+        await SettingsAsync(http, """{"obs":{"password":"not-it"}}""");
+        await WaitUntilAsync(() => Obs.Status == "auth-failed", "OBS refusing the password");
+        st = await SettingsAsync(http);
+        Assert.True(st["obs"]!["passwordSet"]!.GetValue<bool>());
+        Assert.Equal("auth-failed", st["obs"]!["status"]!.GetValue<string>());
+        Assert.DoesNotContain("not-it", st.ToJsonString());
+        Assert.DoesNotContain("not-it", System.Text.Encoding.UTF8.GetString(Kopche.Core.Backup.SettingsFiles.Read(_configDir)["settings.json"])); // never in backups
+        await SettingsAsync(http, """{"obs":{"password":"secret"}}""");
+        await WaitUntilAsync(() => Obs.IsConnected, "OBS connected with the right password");
+
+        // Off: grey OBS keys, no tries; on again: connected.
+        await SettingsAsync(http, """{"obs":{"enabled":false}}""");
+        await WaitUntilAsync(() => Obs.Status == "disabled", "OBS off");
+        var tries = _obs.Connections;
+        await Task.Delay(800);
+        Assert.Equal(tries, _obs.Connections);
+        await SettingsAsync(http, """{"obs":{"enabled":true}}""");
+        await WaitUntilAsync(() => Obs.IsConnected, "OBS on again");
+
+        // "Use automatic" forgets the saved password.
+        st = await SettingsAsync(http, """{"obs":{"passwordAuto":true}}""");
+        Assert.False(st["obs"]!["passwordSet"]!.GetValue<bool>());
+        Assert.Equal((false, "settings.invalid"), ((await SettingsAsync(http, """{"obs":{"host":"my pc/obs"}}"""))["ok"]!.GetValue<bool>(),
+            (await SettingsAsync(http, """{"obs":{"host":"my pc/obs"}}"""))["code"]!.GetValue<string>()));
+        Assert.Equal("settings.unavailable", (await SettingsAsync(http, """{"startWithWindows":true}"""))["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Deck_port_is_saved_for_the_next_start_and_checked()
+    {
+        using var http = PcEditor();
+        Assert.Equal("settings.invalid", (await SettingsAsync(http, """{"port":80}"""))["code"]!.GetValue<string>());
+        Assert.Equal("settings.port-busy", (await SettingsAsync(http, $$$"""{"port":{{{_obs.Port}}}}"""))["code"]!.GetValue<string>());
+        var next = FreePort();
+        var st = await SettingsAsync(http, $$$"""{"port":{{{next}}}}""");
+        Assert.Equal((next, _host.Port, 48200, true), (st["port"]!.GetValue<int>(), st["portInUse"]!.GetValue<int>(),
+            st["portDefault"]!.GetValue<int>(), st["restartNeeded"]!.GetValue<bool>()));
+        Assert.Equal(_host.Port, _host.Options.Port); // used from the next start only
     }
 
     [Fact]
@@ -1039,8 +1120,14 @@ public sealed class DeckServerTests : IAsyncLifetime
         using var deck = await ConnectAsync();
         await deck.SendAsync(KeyPress("c-1"));
         var st = await FinalAsync(deck);
-        Assert.Equal(("plugin.disabled", 3), (st.Error!.Code, st.Error.Step));
-        Assert.Equal("hi Ivo", _input.Clipboard);
+        // M19: a key with a turned-off step runs nothing at all (the clipboard is not touched either).
+        Assert.Equal(("plugin.disabled", null, "keys.send"), (st.Error!.Code, st.Error.Step, st.Error.Action));
+        Assert.Null(_input.Clipboard);
+        OneKey("""[{ "do": "remember", "name": "who", "value": "'Ivo'" }, { "do": "clipboard.set", "text": "hi $who" }]""");
+        await deck.ReceiveUntilAsync(m => m is StateSnapshotMessage);
+        await deck.SendAsync(KeyPress("c-0"));
+        Assert.Equal("done", (await FinalAsync(deck)).Status);
+        Assert.Equal("hi Ivo", _input.Clipboard); // the clipboard is on by default
 
         Opts.PluginsEnabled["keys.send"] = true;
         Opts.PluginsEnabled["text.type"] = true;
