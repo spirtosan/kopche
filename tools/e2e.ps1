@@ -13,6 +13,7 @@
     PC editor : hidden browser on the PC editor page -> new key -> on the phone; drag swaps; undo x2; layout file unchanged
     M9        : PC editor makes a tab (moved to the front, shown on the phone), a page, a folder; Move to… into the folder; delete tab
     backup    : export, change a key, import -> old key on the phone; undo; restore in edit mode; Save restore point on the phone
+    private   : real OBS (test scene collection): Private chat, Work call, Hold to mute, stream tile, grey without a source, pulse
     restart   : app restarted -> reconnects by itself with the stored pairing
     wifi      : no USB route -> deck finds the PC over Wi-Fi; mDNS sees the PC
     usb back  : USB route returns -> deck switches to USB within ~10 s
@@ -30,12 +31,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1022,6 +1023,112 @@ try {
     Remove-Item $exportFile -ErrorAction SilentlyContinue
 }
 Add-Result 'backup: layout file is back as it was' ([IO.File]::ReadAllText($layoutFile) -eq $layoutCopy)
+}
+
+if (Want 'private') {
+# ---------- M16 Private from stream, with the real OBS: a test scene collection ("Kopche test", tools\obs-test.mjs);
+#            4 keys on the Work tab become Private chat / Work call / Hold to mute / What the stream hears; tap, hold,
+#            read OBS after each; grey + "!" without a source; the reminder pulse after 1 minute. Everything put back. ----------
+$obsTool = Join-Path $PSScriptRoot 'obs-test.mjs'
+function Get-Obs { node $obsTool state | ConvertFrom-Json }
+function Invoke-PcEditor([hashtable]$fields) {
+    $u = (Invoke-RestMethod "$test/editor").url; $base = $u.Substring(0, $u.IndexOf('/edit')); $secret = $u.Substring($u.IndexOf('#') + 1)
+    $body = (@{ type = 'editor'; v = 1; id = 'e2e-pv' } + $fields) | ConvertTo-Json -Compress -Depth 6
+    Invoke-RestMethod "$base/edit/api/editor?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $secret } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+}
+function Set-SourceSlot([string]$slot, $source) { Invoke-PcEditor @{ op = 'section-change'; source = 'obs.sources'; change = @{ action = 'set'; slot = $slot; source = $source } } | Out-Null }
+$pvLayout = [IO.File]::ReadAllText($layoutFile)
+$obsRunning = [bool](Get-Process obs64 -ErrorAction SilentlyContinue)
+if (-not $obsRunning) { Add-Result 'private (needs OBS running)' $true 'skipped: OBS is not running' }
+else {
+$srcBefore = $null; $brbBefore = $null
+try {
+    $setup = node $obsTool setup | ConvertFrom-Json
+    Add-Result 'private: OBS test scene collection ready' ([bool]$setup.collection) "before: $($setup.before)"
+    Add-Result 'private: Kopche sees OBS' ([bool](Wait-Until { (Invoke-RestMethod "$test/read?key=obs.connected").value -eq $true } 15000))
+    $srcBefore = (Invoke-PcEditor @{ op = 'section'; source = 'obs.sources' }).data
+    $brbBefore = ((Invoke-PcEditor @{ op = 'section'; source = 'obs.scenes' }).data.slots | Where-Object { $_.id -eq 'brb' }).scene
+    Wait-Until { (Invoke-PcEditor @{ op = 'section'; source = 'obs.sources' }).data.sources | Where-Object { $_.name -eq 'Test mic' } } 8000 | Out-Null
+    foreach ($p in @(@('mic', 'Test mic'), @('discord', 'Test Discord'), @('game', 'Test game'), @('camera', 'Test camera'), @('overlay', 'Private sign'))) { Set-SourceSlot $p[0] $p[1] }
+    Invoke-PcEditor @{ op = 'section-change'; source = 'obs.scenes'; change = @{ action = 'set'; slot = 'brb'; scene = 'BRB' } } | Out-Null
+    $src = (Invoke-PcEditor @{ op = 'section'; source = 'obs.sources' }).data.slots
+    $slotsOk = (($src | Where-Object { $_.id -eq 'mic' }).source -eq 'Test mic') -and (($src | Where-Object { $_.id -eq 'overlay' }).source -eq 'Private sign')
+    Add-Result 'private: source slots chosen (PC editor)' $slotsOk
+    if (-not $slotsOk) { throw 'source slots not set: nothing is tapped' }
+
+    # A test tab with the four keys, made in the PC editor (the layout file is put back at the end).
+    $pv = (Invoke-PcEditor @{ op = 'profile-add'; name = 'E2E private'; icon = 'visibility_off' }).data.profileId
+    Invoke-PcEditor @{ op = 'profile-update'; profileId = $pv; index = 0 } | Out-Null   # first tab: on screen
+    $actions = @(@{ do = 'obs.private.chat'; remind = 1 }, @{ do = 'obs.private.call' }, @{ do = 'obs.private.hold' }, @{ do = 'obs.stream.hears' })
+    $names = @('E2E chat', 'E2E call', 'E2E hold', 'E2E hears')
+    $ids = @()
+    for ($i = 0; $i -lt 4; $i++) {
+        $r = Invoke-PcEditor @{ op = 'add'; profileId = $pv; pageId = 'p1'; key = @{ label = $names[$i]; action = $actions[$i] } }
+        if (-not $r.ok) { throw "add key: $($r.error.message)" }
+        $ids += $r.data.keyId
+    }
+    $tab = Wait-Until { Get-Node "profile:$pv" } 8000
+    if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null }
+    $chat = $ids[0]; $call = $ids[1]; $hold = $ids[2]; $hears = $ids[3]
+    $keysOk = [bool](Wait-Until { (Get-KeyNode $chat) -and (Get-KeyNode $hears) } 8000)
+    Add-Result 'private: the four keys are on the phone' $keysOk
+    if (-not $keysOk) { throw 'test keys not on the phone: nothing is tapped' }
+    $tile = Wait-Until { $n = Get-KeyNode $hears; if ($n -and $n.Desc -match 'chips:(\S+)') { $Matches[1] } } 8000
+    Add-Result 'private: tile shows what the stream hears (all on)' ($tile -eq 'mic:1,sports_esports:1,headset_mic:1,videocam:1') $tile
+    Save-Screenshot 'private-keys.png'
+
+    # Private chat
+    $k = Get-KeyNode $chat; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $on = Wait-Until { $o = Get-Obs; if ($o.muted.'Test mic' -and $o.muted.'Test Discord' -and $o.items.Main.'Private sign') { $o } } 8000
+    Add-Result 'private chat: OBS mutes mic + Discord and shows the sign' ([bool]$on)
+    Add-Result 'private chat: key is on (amber), tile crosses out mic + Discord' ([bool](Wait-Until { (Get-KeyNode $chat).Desc -match 'look:on' -and (Get-KeyNode $hears).Desc -match 'chips:mic:0,sports_esports:1,headset_mic:0' } 6000))
+    Save-Screenshot 'private-chat-on.png'
+    $pulse = Wait-Until { (Get-KeyNode $chat).Desc -match 'pulse:true' } 90000 3000
+    Add-Result 'private chat: reminder pulse after 1 minute' ([bool]$pulse)
+    $k = Get-KeyNode $chat; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $off = Wait-Until { $o = Get-Obs; if (-not $o.muted.'Test mic' -and -not $o.muted.'Test Discord' -and -not $o.items.Main.'Private sign') { $o } } 8000
+    Add-Result 'private chat: second tap puts everything back' ([bool]$off)
+
+    # Work call
+    $k = Get-KeyNode $call; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $on = Wait-Until { $o = Get-Obs; if ($o.scene -eq 'BRB' -and $o.muted.'Test mic' -and -not $o.items.BRB.'Test camera' -and -not $o.items.Main.'Test camera') { $o } } 8000
+    Add-Result 'work call: BRB scene, mic muted, camera hidden in OBS' ([bool]$on)
+    $k = Get-KeyNode $call; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $off = Wait-Until { $o = Get-Obs; if ($o.scene -eq 'Main' -and -not $o.muted.'Test mic' -and $o.items.Main.'Test camera' -and $o.items.BRB.'Test camera') { $o } } 8000
+    Add-Result 'work call: second tap -> back on Main, mic and camera back' ([bool]$off)
+
+    # Hold to mute: a 4-second press (adb swipe on one spot), OBS read while it is held and after.
+    $k = Get-KeyNode $hold
+    $p = Start-Process -FilePath $adb -ArgumentList @('-s', $Serial, 'shell', 'input', 'swipe', $k.X, $k.Y, $k.X, $k.Y, '4000') -NoNewWindow -PassThru
+    $held = Wait-Until { (Get-Obs).muted.'Test mic' } 3500 300
+    $p.WaitForExit(8000) | Out-Null
+    $after = Wait-Until { -not (Get-Obs).muted.'Test mic' } 4000 300
+    Add-Result 'hold to mute: mic muted in OBS while held, back when let go' ([bool]$held -and [bool]$after) "held=$([bool]$held) after=$([bool]$after)"
+
+    # Muted in OBS by hand -> the tile follows (read from OBS).
+    node $obsTool set SetInputMute "{'inputName':'Test game','inputMuted':true}" | Out-Null
+    Add-Result 'tile: game muted in OBS -> crossed out' ([bool](Wait-Until { (Get-KeyNode $hears).Desc -match 'sports_esports:0' } 6000))
+    node $obsTool set SetInputMute "{'inputName':'Test game','inputMuted':false}" | Out-Null
+
+    # No mic source chosen -> grey with "!"; a tap says why.
+    Set-SourceSlot 'mic' $null
+    Add-Result 'no mic source: Private chat grey with "!"' ([bool](Wait-Until { (Get-KeyNode $chat).Desc -match 'look:unavailable' } 6000))
+    Save-Screenshot 'private-no-source.png'
+    Set-SourceSlot 'mic' 'Test mic'
+    Add-Result 'mic source back: key normal again' ([bool](Wait-Until { (Get-KeyNode $chat).Desc -match 'look:off' } 6000))
+} catch {
+    Add-Result 'private check ran' $false $_.Exception.Message
+} finally {
+    [IO.File]::WriteAllText($layoutFile, $pvLayout)
+    Start-Sleep -Milliseconds 2000
+    $r = node $obsTool restore | ConvertFrom-Json
+    Wait-Until { (Invoke-PcEditor @{ op = 'section'; source = 'obs.sources' }).data.sources | Where-Object { $_.name -notlike 'Test *' } } 10000 | Out-Null
+    if ($srcBefore) { foreach ($s in $srcBefore.slots) { try { Set-SourceSlot $s.id $s.source } catch { } } }
+    try { Invoke-PcEditor @{ op = 'section-change'; source = 'obs.scenes'; change = @{ action = 'set'; slot = 'brb'; scene = $brbBefore } } | Out-Null } catch { }
+    Add-Result 'private: OBS is back on its own scene collection' ([bool]$r.restored) $r.restored
+}
+Add-Result 'private: layout file is back as it was' ([IO.File]::ReadAllText($layoutFile) -eq $pvLayout)
+}
 }
 
 if (Want 'network') {

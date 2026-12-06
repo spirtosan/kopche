@@ -366,6 +366,19 @@ public sealed class ObsClient : IDisposable
             case "SceneCreated" or "SceneRemoved" or "SceneListChanged":
                 _ = Task.Run(() => RefreshScenesAsync(_stop.Token));
                 break;
+            case "CurrentSceneCollectionChanged":
+                // Another scene collection: scenes, sources and items are all different now. Read everything again.
+                InputMuted.Clear(); ItemVisible.Clear(); FilterEnabled.Clear(); _itemNames.Clear();
+                _ = Task.Run(async () =>
+                {
+                    try { Scene = (await RequestAsync("GetCurrentProgramScene", null, _stop.Token))?["currentProgramSceneName"]?.GetValue<string>(); }
+                    catch (Exception e) when (e is ActionException or OperationCanceledException) { }
+                    await RefreshScenesAsync(_stop.Token);
+                    await RefreshInputsAsync(_stop.Token);
+                    await RefreshProgramItemsAsync(_stop.Token);
+                    Changed?.Invoke();
+                });
+                break;
             case "ExitStarted": _log.LogInformation("OBS is closing"); break;
             default: OnListEvent(type, d); return;
         }
