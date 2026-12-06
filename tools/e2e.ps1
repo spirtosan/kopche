@@ -137,8 +137,8 @@ function Open-Settings {
         $n = Get-Node 'cols:plus'
         if ($n) { return $n }
         $d = Get-Node 'settings'
-        if ($d) { Invoke-Adb shell input swipe $d.X ($d.Y + 250) $d.X ($d.Y - 250) 300 | Out-Null; Start-Sleep -Milliseconds 900 }
-    } 10000 500
+        if ($d) { Invoke-Adb shell input swipe $d.X ($d.Y + 300) $d.X ($d.Y - 300) 300 | Out-Null; Start-Sleep -Milliseconds 900 }
+    } 20000 500
 }
 function Close-Settings { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 500 }
 function Find-Node([string]$desc) {  # scrolls the settings list (down, then back up) until the control is on screen
@@ -427,9 +427,9 @@ Open-Settings | Out-Null
 Tap-Node 'dedicated-full:false' | Out-Null
 Close-Settings
 $hidden = Wait-Until { if ((Test-StatusBar) -eq $false) { $true } } 5000
-$dot = Get-Node 'status:'   # open settings without scrolling: the slider sits near the top
+$dot = Get-Node 'status:'   # the slider sits near the top (under "Save restore point")
 Invoke-Adb shell input swipe $dot.X $dot.Y $dot.X $dot.Y 900 | Out-Null
-Add-Result 'click volume slider shows in full screen' ([bool](Wait-Until { Get-Node 'volume:' } 5000))
+Add-Result 'click volume slider shows in full screen' ([bool](Wait-Until { Get-Node 'settings' } 5000) -and [bool](Find-Node 'volume:'))
 Close-Settings
 Open-Settings | Out-Null
 Tap-Node 'dedicated-full:true' | Out-Null
@@ -1041,7 +1041,7 @@ $pvLayout = [IO.File]::ReadAllText($layoutFile)
 $obsRunning = [bool](Get-Process obs64 -ErrorAction SilentlyContinue)
 if (-not $obsRunning) { Add-Result 'private (needs OBS running)' $true 'skipped: OBS is not running' }
 else {
-$srcBefore = $null; $brbBefore = $null
+$srcBefore = $null; $brbBefore = $null; $pvSwapped = $null
 try {
     $setup = node $obsTool setup | ConvertFrom-Json
     Add-Result 'private: OBS test scene collection ready' ([bool]$setup.collection) "before: $($setup.before)"
@@ -1068,6 +1068,16 @@ try {
         $ids += $r.data.keyId
     }
     $tab = Wait-Until { Get-Node "profile:$pv" } 8000
+    if (-not $tab) {
+        # This phone has its own tab choice (max 3, set by an earlier part): swap the last shown tab for the test tab
+        # in Settings (not a deck key), and swap it back at the end.
+        $shownNow = (Get-Events 0 | Where-Object { $_.kind -eq 'device-settings' -and $_.data.profilesShown } | Select-Object -Last 1).data.profilesShown
+        Open-Settings | Out-Null
+        if ($shownNow -and @($shownNow -split ',').Count -ge 3) { $pvSwapped = @($shownNow -split ',')[-1]; Tap-Node "tab:$pvSwapped" | Out-Null; Start-Sleep -Milliseconds 500 }
+        Tap-Node "tab:$pv" | Out-Null
+        Close-Settings
+        $tab = Wait-Until { Get-Node "profile:$pv" } 8000
+    }
     if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null }
     $chat = $ids[0]; $call = $ids[1]; $hold = $ids[2]; $hears = $ids[3]
     $keysOk = [bool](Wait-Until { (Get-KeyNode $chat) -and (Get-KeyNode $hears) } 8000)
@@ -1126,6 +1136,7 @@ try {
     if ($srcBefore) { foreach ($s in $srcBefore.slots) { try { Set-SourceSlot $s.id $s.source } catch { } } }
     try { Invoke-PcEditor @{ op = 'section-change'; source = 'obs.scenes'; change = @{ action = 'set'; slot = 'brb'; scene = $brbBefore } } | Out-Null } catch { }
     Add-Result 'private: OBS is back on its own scene collection' ([bool]$r.restored) $r.restored
+    if ($pvSwapped) { Open-Settings | Out-Null; Tap-Node "tab:$pvSwapped" | Out-Null; Close-Settings }
 }
 Add-Result 'private: layout file is back as it was' ([IO.File]::ReadAllText($layoutFile) -eq $pvLayout)
 }

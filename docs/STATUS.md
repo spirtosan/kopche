@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-05. M0–M14 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-06 (overnight job). M0–M14 and M16 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -24,12 +24,13 @@ run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every mi
 | M12b | Scene keys are normal keys; ticks per OBS scene; missing scenes shown |
 | M13 | Copy/paste keys, steps of multi-step keys in a form, clear a key's action, tabs and pages from the phone |
 | M14 | User guide en/bg/ru with automatic pictures from a demo setup, shown by the PC app (tray → User guide); public repo, releases |
+| M16 | Backups and stream privacy (overnight): restore points + Export/Import; Private chat / Work call / Hold to mute / "What the stream hears" (OBS only); weekly automatic backup copy |
 
 After M13: the settings button on the phone is a gear whose hole is the connection dot (long-press opens Settings).
 After M14: the PC app starts with Windows (on by default, tray tick "Start with Windows"; a second copy quits quietly).
 Also after M14: "Hold for Settings" hint by the gear on the phone until Settings opens once (e2e part `hint`).
 
-## Overnight job (started 2026-12-06) — RESUME HERE
+## Overnight job (2026-12-06) — done, waiting for the user's try
 
 The user's brief (kept in the private notes; summary): Part 0 (done before: start with Windows, settings hint) →
 **Part 1** restore points + export/import (PC side, phones update by themselves) → **Part 2** "Private from stream"
@@ -99,10 +100,23 @@ for source slots.
 
 ### Needs you in the morning
 
+- Try the list in the final message (max 5). Nothing was pushed: `git log` shows the night's commits on `main`.
+- Tray dialogs (Export, Import, Automatic backup copy) were built and the code behind them tested, but the Windows
+  dialogs themselves were not clicked by Claude: please open each once and say if the wording reads well.
+- OBS pictures for the guide page "Keep things off stream" (Claude can't screenshot OBS's own windows): optional
+  pictures of (1) adding *Application Audio Capture*, (2) *Settings → Audio → Desktop Audio: Disabled*,
+  (3) the camera's *Deactivate when not showing* tick. The page reads fine without them.
+- OBS now has an extra scene collection **"Kopche test"** (used by the tests). OBS is back on your own collection; you
+  may delete "Kopche test" in OBS (Scene Collection → Remove) or keep it for testing.
+- Feel: does the reminder pulse look calm enough? Is the "Hold to mute" release quick enough?
+- The Fortnite note in the guide is based on player reports (Voice Chat Output Device vs Proximity Chat); check it
+  in the game if you use Fortnite party voice.
+
 ## Next
 
-1. M15 span mode (optional). Small ideas found while writing the guide (USB without adb, …): IDEAS.md.
-2. A new release: push a tag `vX.Y.Z` → GitHub builds the PC zip and the signed phone app (`.github/workflows/release.yml`).
+1. Push the overnight commits and make a release when the user is happy (needs the user's OK).
+2. M15 span mode (optional). Small ideas found while writing the guide (USB without adb, …): IDEAS.md.
+3. A new release: push a tag `vX.Y.Z` → GitHub builds the PC zip and the signed phone app (`.github/workflows/release.yml`).
    The phone signing key is only in the private notes folder and in GitHub secrets.
 
 Waiting on hands-on checks: "Make this deck reliable" with a real phone restart; Russian wording by a native speaker.

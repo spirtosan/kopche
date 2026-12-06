@@ -96,6 +96,12 @@ E2E scenario (grows each milestone; see the header of `tools/e2e.ps1` for the cu
 7. PC editor (M8): `tools/cdp.ps1` opens the `/test/editor` URL in a hidden Chrome/Edge (DevTools protocol), adds a key
    through the form, drags it, undoes twice; the phone must show / drop the key and the layout file must end unchanged.
    Screenshots `8-pc-editor*.png`.
+8. Backups (M16, part `backup`): export → change a key → import → the phone shows the old key and logs
+   `NOTICE code=settings-restored`; undo; a restore while the phone is in edit mode; Save restore point on the phone.
+9. Private from stream (M16, part `private`, needs OBS running): `tools/obs-test.mjs setup` switches OBS to a separate
+   scene collection "Kopche test" (test sources, no hardware), the PC editor makes a test tab with the four keys, the
+   phone taps / holds them (`input swipe` on one spot = hold) and `obs-test.mjs state` reads OBS after each step;
+   then `obs-test.mjs restore` switches OBS back to the person's own collection.
 
 Conventions:
 - Every key has `contentDescription = "key:<id> look:<look> pending:<bool>"` so tests find it on any grid and read its rendered state from `uiautomator dump`. (TalkBack labels: later.)
