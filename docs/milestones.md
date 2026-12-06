@@ -339,7 +339,7 @@ Commit only; no push, tags or releases until the user says so.
 
 1. ☑ One .xlsx (outside git) of every user-visible string + guide pages: place, en, bg, ru, Claude's notes, user's
    notes. Wrong/missing marked; "батерия" checked.
-2. ☐ (only if the user finds something) After the user marks it: fix everything at once (app + guide + pictures where text changed).
+2. ☑ Bulgarian in the polite "вие" form everywhere (app + guide + pictures). Other fixes only if the user reports wrong texts.
 
 ## M26 (future, parked) — OBS backup inside restore points
 

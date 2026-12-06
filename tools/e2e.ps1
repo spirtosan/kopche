@@ -1319,7 +1319,7 @@ $tabsBefore = @(($layoutCopy | ConvertFrom-Json).profiles).Count
 $browser = $null
 try {
     $browser = Start-Browser ($u -replace '/edit(\?[^#]*)?#', '/edit?view=backups#') (Join-Path $out 'browser-profile')
-    $offered = Invoke-Js $browser ('for (let i = 0; i < 60 && !document.querySelector("#bk-import"); i++) await new Promise(r => setTimeout(r, 200)); ' +
+    $offered = Invoke-Js $browser ('for (let i = 0; i < 150 && (typeof SECRET === "undefined" || !document.querySelector("#bk-import")); i++) await new Promise(r => setTimeout(r, 200)); ' +
         'const h = { "X-Kopche-Editor": SECRET }; const z = await (await fetch("/edit/api/backups/export", { method: "POST", headers: h })).arrayBuffer(); ' +
         'const d = await (await fetch("/edit/api/backups/open?locale=en", { method: "POST", headers: h, body: z })).json(); showImportChoice(d); ' +
         'document.querySelector("#imp-add").click(); await new Promise(r => setTimeout(r, 300)); ' +
