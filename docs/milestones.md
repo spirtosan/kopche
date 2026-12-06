@@ -337,7 +337,7 @@ Commit only; no push, tags or releases until the user says so.
 
 ## M25 — Side-by-side text check en/bg/ru
 
-1. ☐ One .xlsx (outside git) of every user-visible string + guide pages: place, en, bg, ru, Claude's notes, user's
+1. ☑ One .xlsx (outside git) of every user-visible string + guide pages: place, en, bg, ru, Claude's notes, user's
    notes. Wrong/missing marked; "батерия" checked.
 2. ☐ After the user marks it: fix everything at once (app + guide + pictures where text changed).
 

@@ -161,7 +161,11 @@ start it again at the end of a session.
 - M23 ✅ "Mute on stream" key (obs.app.mute, state obs.app.muted) + "Create OBS audio sources for me" (section
   obs.appaudio, PC editor + phone dialog, confirm, Desktop Audio muted not deleted, Undo) + e2e part `appaudio` with
   the real OBS test collection + guide (keep-off-stream, actions) + pictures pc-obs-apps / phone-app-sounds
-- [ ] full e2e (all parts) · [ ] M25 text sheet
+- full e2e ✅ ALL PASSED (166 checks; m11, m12, rescue needed their one retry)
+- M25 step 1 ✅ the sheet is in the private notes folder (not in git): `Kopche-texts-en-bg-ru.xlsx`, 895 rows (app
+  texts + guide sections), 57 with Claude's notes; the scripts that made it are next to it (`m25-tools\`).
+  "батерия" is right everywhere. Open question for the user: Bulgarian "ти" or "вие" everywhere.
+- [ ] M25 step 2: wait for the user's marks, then fix everything at once (app + guide + pictures)
 
 **Next step:** full e2e of every part, then M25 (the en/bg/ru .xlsx, outside git). At the very end: put
 %APPDATA%\Kopche back from %APPDATA%\Kopche-backup-m18 (keep the fresh devices.json), restart the user's Kopche.
