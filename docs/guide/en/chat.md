@@ -12,7 +12,7 @@ big and easy to read. It only reads. You can't write in the chat from the deck.
 2. Add the chat tab, on the phone or on the PC:
    - phone: Settings → **Edit keys** → **Tabs** → **Add chat tab**;
    - PC editor: the chat button next to the tabs (right of **+**).
-3. Tap **Chat** at the top of the deck.
+3. Tap **Chat** at the top of the deck. If the top is full, pick it there: Settings → *This screen* → *Tabs at the top*.
 
 No Twitch login and no password: Kopche reads the chat like a visitor who is not logged in.
 

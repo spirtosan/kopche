@@ -405,7 +405,8 @@ Tap-Node 'tab:gaming' | Out-Null
 $hidden = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'device-settings' -and $_.data.profilesShown -eq 'work,stream' } } 5000
 Close-Settings
 $gone = Wait-Until { if ((Get-Node 'profile:work') -and -not (Get-Node 'profile:gaming')) { $true } } 5000
-Add-Result 'hiding a tab removes it from the top bar' ([bool]($hidden -and $gone))
+if (-not ($hidden -and $gone)) { Save-Screenshot 'm6-hide-tab-fail.png' }
+Add-Result 'hiding a tab removes it from the top bar' ([bool]($hidden -and $gone)) "shown=$(@(Get-Events $since | Where-Object { $_.kind -eq 'device-settings' } | ForEach-Object { $_.data.profilesShown }) -join ' | ')"
 Open-Settings | Out-Null
 Tap-Node 'tab:gaming' | Out-Null
 Close-Settings
@@ -1481,13 +1482,19 @@ try {
     $set = Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Method Post -Headers $edHeaders -ContentType 'application/json' -Body '{"chat":{"twitch":"https://www.twitch.tv/Kopche_E2E"}}'
     Add-Result 'chat: the PC Settings page takes a twitch.tv link as the channel' ([bool]($set.ok -and $set.chat.twitch -eq 'kopche_e2e')) "$($set.chat.twitch)"
 
-    $add = Send-PcEdit @{ type = 'editor'; v = 1; id = 'e2e-chat'; op = 'profile-add'; name = ''; kind = 'chat' }
-    $tabId = $add.data.profileId
-    [void](Send-PcEdit @{ type = 'editor'; v = 1; id = 'e2e-chat2'; op = 'profile-update'; profileId = $tabId; index = 0 })
+    # On the phone: Settings -> Edit keys -> Tabs -> Add chat tab. The tab shows at the top even when this phone's tabs
+    # were picked by hand (part m6 does that), as long as there is room.
+    [void](Open-Settings)
+    $editing = (Tap-Node 'settings:edit') -and (Wait-Until { Get-Node 'edit:banner' } 5000)
+    $tapped = $editing -and (Tap-Node 'edit:tabs') -and (Wait-Until { Get-Node 'tabs' } 4000) -and (Tap-In 'tabs:add-chat' 'tabs' 800)
+    $tabId = Wait-Until { $l = [IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json; @($l.profiles | Where-Object { $_.kind -eq 'chat' })[0].id } 8000
+    Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 800   # close Tabs
+    $done = Get-Node 'edit:done'; if ($done) { Invoke-Adb shell input tap $done.X $done.Y | Out-Null; Start-Sleep -Milliseconds 800 }
     $again = Send-PcEdit @{ type = 'editor'; v = 1; id = 'e2e-chat3'; op = 'profile-add'; name = ''; kind = 'chat' }
-    Add-Result 'chat: a chat tab is added (only one)' ([bool]($tabId -and -not $again.ok -and $again.error.code -eq 'edit.chat-exists')) "$tabId"
+    Add-Result 'chat: "Add chat tab" on the phone adds one (only one)' ([bool]($tapped -and $tabId -and -not $again.ok -and $again.error.code -eq 'edit.chat-exists')) "$tabId"
 
     $tab = Wait-Until { Get-Node "profile:$tabId" } 8000
+    Add-Result 'chat: the new chat tab is at the top of the phone' ([bool]$tab)
     if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null }
     $shown = Wait-Until { Get-Node 'chat status:live' } 8000
     Add-Result 'chat: the phone opens the chat tab (live)' ([bool]$shown) "$($shown.Desc)"

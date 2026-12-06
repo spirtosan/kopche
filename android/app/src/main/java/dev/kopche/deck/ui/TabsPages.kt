@@ -67,6 +67,7 @@ fun TabsPagesDialog(vm: DeckViewModel, layout: Layout?, onClose: () -> Unit) {
     }
 
     val profiles = layout?.profiles.orEmpty()
+    val maxTabs = dev.kopche.deck.state.TabLimit.max(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().padding(16.dp).background(KColors.Surface, RoundedCornerShape(20.dp)).padding(16.dp)
@@ -148,6 +149,10 @@ fun TabsPagesDialog(vm: DeckViewModel, layout: Layout?, onClose: () -> Unit) {
                         TextButton(onClick = {
                             scope.launch {
                                 val r = vm.addChatTab()
+                                // Tabs picked by hand on this phone: show the chat tab at the top too, if there is room.
+                                val id = (r.data?.get("profileId") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                                val shown = layout?.profilesShown
+                                if (r.ok && id != null && shown != null && shown.size < maxTabs) vm.setDeviceSettings(profilesShown = shown + id)
                                 if (!r.ok) android.widget.Toast.makeText(context, r.error?.message ?: "?", android.widget.Toast.LENGTH_LONG).show()
                             }
                         }, modifier = Modifier.semantics { contentDescription = "tabs:add-chat" }) {
