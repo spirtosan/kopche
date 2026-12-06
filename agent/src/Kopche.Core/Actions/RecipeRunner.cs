@@ -73,6 +73,13 @@ public sealed class RecipeRunner
             return Task.CompletedTask;
         }
 
+        // M19: a key with an action that is turned off on the PC does nothing at all (not even its first steps).
+        if (_plugins.TurnedOffIn(key, _layout?.Recipes ?? new Dictionary<string, JsonObject>()) is { } off)
+        {
+            _events.Add("step-result", new JsonObject { ["pressId"] = press.Id, ["keyId"] = key.Id, ["step"] = 0, ["depth"] = 0, ["do"] = off, ["ok"] = false, ["code"] = "plugin.disabled" });
+            send(new ActionStatusMessage(press.Id, key.Id, "error", Error: new ActionError("plugin.disabled", ErrorTexts.Format("plugin.disabled", "", locale), null, off)));
+            return Task.CompletedTask;
+        }
         var (branch, steps) = PickSteps(key, press.Kind);
         var run = new Run(press.Id, new CancellationTokenSource());
         if (!_runs.TryAdd(key.Id, run)) { send(new ActionStatusMessage(press.Id, key.Id, "done")); return Task.CompletedTask; }

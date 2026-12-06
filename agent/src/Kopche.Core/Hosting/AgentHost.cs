@@ -142,6 +142,8 @@ public sealed class AgentHost : IAsyncDisposable
 
         var app = builder.Build();
         app.Services.GetRequiredService<KeyLooks>().UseVars(app.Services.GetRequiredService<VarStore>());
+        var registry = app.Services.GetRequiredService<PluginRegistry>();
+        app.Services.GetRequiredService<KeyLooks>().UseTurnedOff(registry.IsTurnedOff); // M19: grey keys whose action is off
         var server = app.Services.GetRequiredService<DeckServer>();
         var host = new AgentHost(app, server, options);
         host.EditorPort = editorPort;
@@ -377,11 +379,16 @@ public sealed class AgentHost : IAsyncDisposable
         var backups = _app.Services.GetRequiredService<Backup.BackupService>();
         // Settings page: a risky action switched on or off works at once; decks fetch the action list again.
         var settings = _app.Services.GetRequiredService<Editor.SettingsPage>();
-        settings.RiskyChanged += (id, on) => Server.Notice("actions-changed", settings.NoticeText(id, on));
+        settings.RiskyChanged += (id, on) =>
+        {
+            Looks.Refresh(); // M19: keys with that action turn grey / normal at once
+            Server.Notice("actions-changed", settings.NoticeText(id, on));
+        };
         backups.Restored += done =>
         {
             Options.ReloadPortableSettings();
             Reload(done.Kind);
+            Looks.Refresh();
             Server.Editor?.ClearUndo();
             Server.Notice("settings-restored", ("Settings were restored", "Настройките са възстановени", "Настройки восстановлены"));
         };

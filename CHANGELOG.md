@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- A key whose action is turned off on the PC (risky actions) is grey with a ⊘ mark on the deck; a tap runs nothing at
+  all and says "Turned off in the PC settings". Turning the action on in Settings makes the key normal at once
 - A broken settings.json, layout or recipe file no longer stops Kopche: it is moved aside
   (`settings.broken-2026-12-06-1430.json`, nothing deleted), Kopche starts with the last good copy (kept quietly in
   `last-good\` every time a file reads fine) or the built-in one, and the tray says which file and which line

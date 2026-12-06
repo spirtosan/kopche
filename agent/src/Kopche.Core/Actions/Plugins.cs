@@ -56,6 +56,46 @@ public sealed class PluginRegistry
 
     public bool IsEnabled(IActionPlugin p) =>
         _options.PluginsEnabled.TryGetValue(p.Info.Id, out var on) ? on : p.Info.EnabledByDefault;
+
+    /// <summary>M19: an action that exists but is turned off now (risky actions off in the PC settings).</summary>
+    public bool IsTurnedOff(string actionId) => Get(actionId) is { } p && !IsEnabled(p);
+
+    /// <summary>M19: the first action of <paramref name="key"/> that is turned off now, or null.</summary>
+    public string? TurnedOffIn(Layout.ResolvedKey key, IReadOnlyDictionary<string, JsonObject> recipes) =>
+        StepActions.Used(key, recipes).FirstOrDefault(IsTurnedOff);
+}
+
+/// <summary>
+/// M19: every action a key can run — its tap, on/off and long-press steps, both branches of an "if", and the named
+/// recipes it calls (each once). Steps that a plugin works out when pressed (Go live…) are not looked into.
+/// </summary>
+public static class StepActions
+{
+    public static IReadOnlyList<string> Used(Layout.ResolvedKey key, IReadOnlyDictionary<string, JsonObject> recipes)
+    {
+        var found = new List<string>();
+        var seenRecipes = new HashSet<string>(StringComparer.Ordinal);
+        void Walk(JsonNode? steps, int depth)
+        {
+            if (steps is not JsonArray list || depth > 8) return;
+            foreach (var s in list.OfType<JsonObject>())
+            {
+                var action = s["do"] is JsonValue v && v.TryGetValue<string>(out var a) ? a : null;
+                switch (action)
+                {
+                    case null: break;
+                    case "if": Walk(s["then"], depth + 1); Walk(s["else"], depth + 1); break;
+                    case "recipe":
+                        if (s["name"] is JsonValue nv && nv.TryGetValue<string>(out var name) && seenRecipes.Add(name) && recipes.TryGetValue(name, out var r))
+                        { Walk(r["actions"], depth + 1); Walk(r["on"], depth + 1); Walk(r["off"], depth + 1); }
+                        break;
+                    default: if (!found.Contains(action)) found.Add(action); break;
+                }
+            }
+        }
+        Walk(key.Actions, 0); Walk(key.On, 0); Walk(key.Off, 0); Walk(key.LongPress, 0);
+        return found;
+    }
 }
 
 /// <summary>Reads action parameters from a step object with clear <c>params.invalid</c> errors.</summary>
@@ -155,7 +195,7 @@ public static class ErrorTexts
         ["recipe.not-found"] = ("Recipe not found", "Рецептата не е намерена", "Рецепт не найден"),
         ["recipe.too-deep"] = ("Recipes call each other in a loop", "Рецептите се извикват в кръг", "Рецепты вызывают друг друга по кругу"),
         ["nav.not-found"] = ("Page or profile not found", "Страницата или профилът не са намерени", "Страница или вкладка не найдена"),
-        ["plugin.disabled"] = ("This action is turned off in settings", "Това действие е изключено в настройките", "Это действие выключено в настройках"),
+        ["plugin.disabled"] = ("Turned off in the PC settings", "Изключено в настройките на компютъра", "Выключено в настройках компьютера"),
         ["params.invalid"] = ("Key setup problem", "Грешка в настройката на бутона", "Ошибка в настройке кнопки"),
         ["step.timeout"] = ("Took too long", "Отне твърде дълго", "Заняло слишком много времени"),
         ["internal"] = ("Something went wrong on the PC", "Нещо се обърка на компютъра", "На компьютере что-то пошло не так"),

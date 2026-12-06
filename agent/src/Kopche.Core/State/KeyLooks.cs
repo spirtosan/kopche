@@ -12,7 +12,10 @@ namespace Kopche.Core.State;
 /// </summary>
 public sealed class KeyLooks
 {
-    private sealed record Compiled(Expr? State, string? StateError, Dictionary<string, Expr> Dynamic);
+    private sealed record Compiled(Expr? State, string? StateError, Dictionary<string, Expr> Dynamic, IReadOnlyList<string> Actions);
+
+    /// <summary>M19: the badge of a key whose action is turned off in the PC settings (grey, a tap says why).</summary>
+    public const string TurnedOffBadge = "⊘";
 
     private readonly StateStore _store;
     private readonly StateHub _hub;
@@ -27,6 +30,11 @@ public sealed class KeyLooks
     public void UseVars(VarStore vars) => _vars = vars;
 
     private object? ReadVar(string name) => _vars?.Get(name);
+
+    private Func<string, bool>? _turnedOff;
+
+    /// <summary>Set once by the host (M19): is this action turned off now? Call <see cref="Refresh"/> when that changes.</summary>
+    public void UseTurnedOff(Func<string, bool> turnedOff) => _turnedOff = turnedOff;
 
     public KeyLooks(StateStore store, StateHub hub, ILogger<KeyLooks> log)
     {
@@ -67,7 +75,7 @@ public sealed class KeyLooks
                 dyn.Clear();
                 _log.LogWarning("Config error: {Error}", error);
             }
-            compiled[id] = new Compiled(state, error, dyn);
+            compiled[id] = new Compiled(state, error, dyn, Kopche.Core.Actions.StepActions.Used(key, cfg.Recipes));
         }
         lock (_gate) _keys = compiled;
         Refresh();
@@ -117,6 +125,8 @@ public sealed class KeyLooks
         KeyState state;
         if (c.StateError != null)
             state = new KeyState { Look = "error", Badge = "config" };
+        else if (_turnedOff != null && c.Actions.Any(_turnedOff))
+            state = new KeyState { Look = "unavailable", Badge = TurnedOffBadge }; // M19: risky action off on the PC
         else
         {
             var look = "off";

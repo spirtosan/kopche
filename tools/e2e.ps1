@@ -16,6 +16,7 @@
     private   : real OBS (test scene collection): Private chat, Work call, Hold to mute, stream tile, grey without a source, pulse
     settings  : PC editor Settings page turns "Press keys" on/off -> the phone's action list follows without reconnecting;
                 Restart Kopche -> new copy, same options, phone reconnects; broken settings.json -> no restart, line named
+    offkeys   : a key whose action is turned off is grey; a tap runs nothing; on in Settings -> normal at once
     rescue    : broken settings.json + layout at start-up -> moved aside, last good copies used, phone still works
     restart   : app restarted -> reconnects by itself with the stored pairing
     wifi      : no USB route -> deck finds the PC over Wi-Fi; mDNS sees the PC
@@ -34,12 +35,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, rescue, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, offkeys, rescue, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'offkeys', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1305,6 +1306,44 @@ try {
 Add-Result 'settings: settings.json is back as it was' ([IO.File]::ReadAllText($settingsFile) -eq $settingsCopy)
 } while (Retry-Part) }
 
+if (Want 'offkeys') { Start-Part 'offkeys'; do {
+# ---------- M19: a key whose action is turned off on the PC is grey (with a mark); a tap runs nothing and says why;
+#            turning the action on in the PC Settings makes it normal at once ----------
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+$u = (Invoke-RestMethod "$test/editor").url; $edBase = $u.Substring(0, $u.IndexOf('/edit')); $edSecret = $u.Substring($u.IndexOf('#') + 1)
+$edHeaders = @{ 'X-Kopche-Editor' = $edSecret }
+function Set-Risky([string]$id, [bool]$on) {
+    $body = @{ risky = @{ id = $id; on = $on } } | ConvertTo-Json -Compress
+    Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Method Post -Headers $edHeaders -ContentType 'application/json' -Body $body | Out-Null
+}
+$sendWasOn = [bool]((Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Headers $edHeaders).risky | Where-Object { $_.id -eq 'keys.send' }).on
+try {
+    if ($sendWasOn) { Set-Risky 'keys.send' $false }
+    # The Mic key becomes "mute the mic, then press Win+D" for this test (the file is put back afterwards).
+    $l = $layoutCopy | ConvertFrom-Json
+    $l.keys.mic = [pscustomobject]@{ label = 'Mic'; icon = 'mic'; actions = @(@{ do = 'audio.mute'; device = 'mic'; mute = 'toggle' }, @{ do = 'keys.send'; keys = 'win+d' }) }
+    [IO.File]::WriteAllText($layoutFile, ($l | ConvertTo-Json -Depth 40))
+    Show-KeyTab 'mic'
+    $grey = Wait-Until { $n = Get-KeyNode 'mic'; if ($n -and $n.Desc -match 'look:unavailable') { $n } } 10000 500
+    Add-Result 'offkeys: a key that presses keys (turned off) is grey on the phone' ([bool]$grey) $(if ($grey) { $grey.Desc })
+    Save-Screenshot '19-grey-key.png'
+    $micBefore = [int](& $micTool)
+    $since = (Invoke-RestMethod "$test/health").lastEvent
+    if ($grey) { Invoke-Adb shell input tap $grey.X $grey.Y | Out-Null }
+    $said = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'step-result' -and $_.data.keyId -eq 'mic' -and $_.data.code -eq 'plugin.disabled' } } 5000
+    Start-Sleep -Milliseconds 600
+    Save-Screenshot '19-grey-tap.png'
+    $ran = @(Get-Events $since | Where-Object { $_.kind -eq 'step-resolved' -and $_.data.keyId -eq 'mic' })
+    Add-Result 'offkeys: a tap says "turned off" and runs nothing (the mic is not touched)' ([bool]($said -and $ran.Count -eq 0 -and [int](& $micTool) -eq $micBefore))
+    Set-Risky 'keys.send' $true
+    $normal = Wait-Until { $n = Get-KeyNode 'mic'; if ($n -and $n.Desc -notmatch 'look:unavailable') { $n } } 8000 500
+    Add-Result 'offkeys: turned on in the PC Settings -> the key is normal at once' ([bool]$normal) $(if ($normal) { $normal.Desc })
+} finally {
+    Set-Risky 'keys.send' $sendWasOn
+    [IO.File]::WriteAllText($layoutFile, $layoutCopy)
+    & $micTool -Mute $micOriginal | Out-Null
+}
+} while (Retry-Part) }
 if (Want 'rescue') { Start-Part 'rescue'; do {
 # ---------- M18: broken settings.json + layout at start-up -> moved aside, last good copies used, phone works ----------
 $cfgDir = Join-Path $env:APPDATA 'Kopche'
