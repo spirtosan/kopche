@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   End-to-end test on a real phone over USB and Wi-Fi. Windows PowerShell 5.1 compatible.
 
@@ -17,6 +17,7 @@
     settings  : PC editor Settings page turns "Press keys" on/off -> the phone's action list follows without reconnecting;
                 Restart Kopche -> new copy, same options, phone reconnects; broken settings.json -> no restart, line named
     pcsettings: PC Settings page: OBS address/port shown, a wrong port drops real OBS, the right one reconnects; deck port saved
+    import: PC editor Import -> "Add to mine": the first tab of the own export comes in as "Name (2)", reaches the phone; Undo takes it back
     offkeys   : a key whose action is turned off is grey; a tap runs nothing; on in Settings -> normal at once
     rescue    : broken settings.json + layout at start-up -> moved aside, last good copies used, phone still works
     restart   : app restarted -> reconnects by itself with the stored pairing
@@ -36,12 +37,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, offkeys, rescue, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, offkeys, rescue, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'offkeys', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'offkeys', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1307,6 +1308,40 @@ try {
 Add-Result 'settings: settings.json is back as it was' ([IO.File]::ReadAllText($settingsFile) -eq $settingsCopy)
 } while (Retry-Part) }
 
+if (Want 'import') { Start-Part 'import'; do {
+# ---------- M21: Import -> "Add to mine" in the PC editor: the first tab of this PC's own export comes in as "Name (2)",
+#            reaches the phone; the Undo bar takes it back ----------
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+$u = (Invoke-RestMethod "$test/editor").url
+$tabsBefore = @(($layoutCopy | ConvertFrom-Json).profiles).Count
+$browser = $null
+try {
+    $browser = Start-Browser ($u -replace '/edit(\?[^#]*)?#', '/edit?view=backups#') (Join-Path $out 'browser-profile')
+    $offered = Invoke-Js $browser ('for (let i = 0; i < 60 && !document.querySelector("#bk-import"); i++) await new Promise(r => setTimeout(r, 200)); ' +
+        'const h = { "X-Kopche-Editor": SECRET }; const z = await (await fetch("/edit/api/backups/export", { method: "POST", headers: h })).arrayBuffer(); ' +
+        'const d = await (await fetch("/edit/api/backups/open?locale=en", { method: "POST", headers: h, body: z })).json(); showImportChoice(d); ' +
+        'document.querySelector("#imp-add").click(); await new Promise(r => setTimeout(r, 300)); ' +
+        'const tabs = [...document.querySelectorAll("[data-imp-tab]")]; tabs.slice(1).forEach(t => { t.checked = false; t.dispatchEvent(new Event("change")); }); ' +
+        'return tabs.length + "|" + document.querySelectorAll("[data-imp-key]:checked").length;')
+    Add-Result 'import: "Add to mine" lists the file''s tabs and keys (first tab ticked)' ($offered -match '^[1-9]\d*\|\d+$') $offered
+    $said = Invoke-Js $browser 'document.querySelector("#imp-add-go").click(); await new Promise(r => setTimeout(r, 1500)); return document.querySelector("#toast").textContent;'
+    $added = Wait-Until { $ps = @(([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).profiles); if ($ps.Count -eq $tabsBefore + 1) { $ps[-1] } } 8000 300
+    $addedName = if ($added) { if ($added.name -is [string]) { $added.name } else { $added.name.en } }
+    Add-Result 'import: the ticked tab is added as "Name (2)", nothing else changes' ([bool]($added -and $addedName -match ' \(2\)$')) "$addedName · $said"
+    Open-Settings | Out-Null
+    $onPhone = $added -and [bool](Wait-Until { Find-Node "tab:$($added.id)" } 6000)
+    Save-Screenshot '21-import-added.png'
+    Close-Settings
+    Add-Result 'import: the added tab reaches the phone' ([bool]$onPhone) $(if ($added) { $added.id })
+    $undo = Invoke-Js $browser ('for (let i = 0; i < 40 && document.querySelector("#restored").hidden; i++) await new Promise(r => setTimeout(r, 200)); ' +
+        'if (document.querySelector("#restored").hidden) return false; document.querySelector("#restored-undo").click(); return true;')
+    $gone = $undo -and (Wait-Until { @(([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).profiles).Count -eq $tabsBefore } 8000 300)
+    Add-Result 'import: the Undo bar takes the added tab back' ([bool]$gone)
+} finally {
+    if ($browser) { Stop-Browser $browser }
+    if ((& $norm ([IO.File]::ReadAllText($layoutFile))) -ne (& $norm $layoutCopy)) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
+}
+} while (Retry-Part) }
 if (Want 'pcsettings') { Start-Part 'pcsettings'; do {
 # ---------- M20: PC editor Settings page: OBS connection (real OBS reconnects at once), deck port saved for the next start ----------
 $settingsFile = Join-Path $env:APPDATA 'Kopche\settings.json'

@@ -149,6 +149,19 @@ dialog#ask .buttons { position: static; padding: 12px 0 0; background: none; }
 .set-warn { font-size: 12.5px; margin-top: 8px; }
 #set-lang-note { margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+/* Import: replace or add (M21) */
+#bk-import-box { margin-top: 14px; padding: 12px; border: 1px solid #333741; border-radius: 10px; background: var(--bg); }
+#bk-import-box h3 { margin-top: 0; }
+.imp-text { white-space: pre-line; font-size: 13px; }
+.imp-choice { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.imp-tab { margin: 8px 0; }
+.imp-tab > label { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.imp-keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0 26px; font-size: 13px; }
+.imp-keys label, .imp-tab > label { cursor: pointer; }
+.imp-keys label { display: flex; align-items: center; gap: 5px; }
+.imp-keys .sym { font-size: 16px; color: var(--muted); }
+#bk-import-box input[type=checkbox] { width: auto; margin: 0; }
+
 /* Restore points (backups) */
 #bk-panel { width: 460px; background: var(--surface); border-left: 1px solid #2a2d34; overflow: auto; padding: 16px 18px; }
 #bk-panel h2 { margin: 0 0 12px; font-size: 18px; }

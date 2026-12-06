@@ -180,4 +180,7 @@
     <string name="obs_sources">Sources (Private from stream)</string>
     <string name="obs_sources_note">Which OBS source is your mic, game, Discord, camera… Used by Private chat, Work call, Hold to mute and What the stream hears. Only OBS changes: you and your friends still hear each other.</string>
     <string name="obs_source_missing">OBS has no source \"%1$s\" now</string>
+    <string name="usb_note">Connected over Wi-Fi. Want the cable? Turn on USB debugging.</string>
+    <string name="usb_note_how">How?</string>
+    <string name="usb_note_never">Don\'t show again</string>
 </resources>

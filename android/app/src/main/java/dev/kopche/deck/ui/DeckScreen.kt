@@ -67,10 +67,13 @@ fun DeckScreen(
     /** Show "Hold for Settings" next to the gear (until Settings opens once on this phone). */
     settingsHint: Boolean = false,
     edit: EditCallbacks? = null,
+    /** M22: "Connected over Wi-Fi…" note (null = not shown). */
+    usbNote: UsbNoteCallbacks? = null,
 ) {
     val view = LocalView.current
     Column(Modifier.fillMaxSize().background(KColors.Background).systemBarsPadding()) {
         TopBar(state, onSelectProfile, onOpenSettings, settingsHint)
+        if (usbNote != null && edit == null) UsbNoteBar(usbNote)
         if (edit != null) EditBanner(edit.moving != null, edit.onAdd, edit.onCancelMove, edit.onDone, edit.copied, edit.onPaste, edit.onCancelCopy, edit.onTabs)
 
         val layout = state.layout
@@ -146,6 +149,35 @@ private fun KeyGrid(
                     )
                 }
             }
+        }
+    }
+}
+
+/** M22: what the "Connected over Wi-Fi" note can do. */
+class UsbNoteCallbacks(val onHow: () -> Unit, val onNever: () -> Unit, val onClose: () -> Unit)
+
+@Composable
+private fun UsbNoteBar(note: UsbNoteCallbacks) {
+    // Wi-Fi is fine: the note goes away by itself after a while.
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(20_000); note.onClose() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(KColors.Surface)
+            .semantics { contentDescription = "note:usb" }
+            .padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("usb", fontFamily = Symbols, fontSize = 16.sp, color = KColors.Muted)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.usb_note), color = KColors.Content, fontSize = 12.sp, maxLines = 2, modifier = Modifier.weight(1f))
+        androidx.compose.material3.TextButton(onClick = note.onHow, modifier = Modifier.semantics { contentDescription = "note:usb:how" }) {
+            Text(stringResource(R.string.usb_note_how), color = KColors.Amber, fontSize = 12.sp)
+        }
+        androidx.compose.material3.TextButton(onClick = note.onNever, modifier = Modifier.semantics { contentDescription = "note:usb:never" }) {
+            Text(stringResource(R.string.usb_note_never), color = KColors.Muted, fontSize = 12.sp)
         }
     }
 }

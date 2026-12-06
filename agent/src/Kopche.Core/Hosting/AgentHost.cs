@@ -30,7 +30,6 @@ public sealed class AgentHost : IAsyncDisposable
     private readonly WebApplication _app;
     private ConfigWatcher? _watcher;
     private MdnsAdvertiser? _mdns;
-    private AdbWatcher? _adb;
     private Timer? _safetyNet;
 
     public DeckServer Server { get; }
@@ -134,6 +133,7 @@ public sealed class AgentHost : IAsyncDisposable
         builder.Services.AddSingleton<Backup.BackupService>();
         builder.Services.AddSingleton<Backup.AutoCopy>();
         builder.Services.AddSingleton<Editor.EditorService>();
+        builder.Services.AddSingleton<UsbHelper>();
         builder.Services.AddSingleton<Editor.SettingsPage>();
         builder.Services.AddSingleton<Editor.ILayoutStore>(sp => sp.GetRequiredService<Editor.EditorService>());
         builder.Services.AddSingleton<DeckServer>();
@@ -315,7 +315,7 @@ public sealed class AgentHost : IAsyncDisposable
         test.MapPost("/auto-copy", (string? folder) => { autoCopy.SetFolder(string.IsNullOrEmpty(folder) ? null : folder); return Json(new JsonObject { ["folder"] = autoCopy.Folder, ["lastFile"] = autoCopy.Current.LastFile }); });
         test.MapPost("/auto-copy/check", () => Json(new JsonObject { ["written"] = autoCopy.Check() }));
         test.MapGet("/editor",() => Json(new JsonObject { ["url"] = host.EditorUrl }));
-        test.MapGet("/adb", () => Json(new JsonArray((host._adb?.ReversedSerials ?? []).Select(s => (JsonNode)s!).ToArray())));
+        test.MapGet("/adb", () => Json(new JsonArray((host._app.Services.GetRequiredService<UsbHelper>().ReversedSerials).Select(s => (JsonNode)s!).ToArray())));
         // Restart: the same path as the tray item (a readable settings.json, then a new copy with the same options).
         test.MapPost("/restart", () => Json(host.RequestRestart("en", TimeSpan.FromMilliseconds(200)) is { } problem
             ? new JsonObject { ["ok"] = false, ["message"] = problem }
@@ -364,7 +364,7 @@ public sealed class AgentHost : IAsyncDisposable
             try { _mdns = new MdnsAdvertiser(Options.AgentId, Options.AgentName, Port, log); }
             catch (Exception e) { log.LogWarning("mDNS advertising failed (decks can still connect by QR/IP): {Msg}", e.Message); }
         }
-        if (Options.AutoAdbReverse) _adb = AdbWatcher.Start(Options.AdbPath, Port, log);
+        _app.Services.GetRequiredService<UsbHelper>().Start(Port);
         void Reload(string why)
         {
             try
@@ -390,7 +390,9 @@ public sealed class AgentHost : IAsyncDisposable
             Reload(done.Kind);
             Looks.Refresh();
             Server.Editor?.ClearUndo();
-            Server.Notice("settings-restored", ("Settings were restored", "Настройките са възстановени", "Настройки восстановлены"));
+            Server.Notice("settings-restored", done.Kind == "merge"
+                ? ("Keys were added from a settings file", "Добавени са бутони от файл с настройки", "Добавлены кнопки из файла настроек")
+                : ("Settings were restored", "Настройките са възстановени", "Настройки восстановлены"));
         };
         backups.Start();
         _app.Services.GetRequiredService<Backup.AutoCopy>().Start();
@@ -414,7 +416,6 @@ public sealed class AgentHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        _adb?.Dispose();
         _mdns?.Dispose();
         _watcher?.Dispose();
         _safetyNet?.Dispose();

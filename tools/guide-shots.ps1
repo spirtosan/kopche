@@ -229,6 +229,10 @@ foreach ($l in $Lang) {
         Save-BrowserShot $b (Join-Path $img 'pc-key-form.png')
         [void](Invoke-Js $b 'document.querySelector("#cancel").click(); document.querySelector("#bk-btn").click(); for (let i = 0; i < 30 && !document.querySelector("#bk-list .point"); i++) await new Promise(r => setTimeout(r, 200)); await new Promise(r => setTimeout(r, 400)); return true;')
         Save-BrowserShot $b (Join-Path $img 'pc-restore-points.png')
+        # M21: Import -> "Add to mine" with the demo's own export (every tab name is taken, so the result would say "(2)")
+        [void](Invoke-Js $b 'const h = { "X-Kopche-Editor": SECRET }; const z = await (await fetch(`/edit/api/backups/export?locale=${LANG}`, { method: "POST", headers: h })).arrayBuffer(); const r = await (await fetch(`/edit/api/backups/open?locale=${LANG}`, { method: "POST", headers: h, body: z })).json(); showImportChoice(r); showImportTabs(r); const k = document.querySelectorAll("[data-imp-key]"); if (k.length > 2) k[2].checked = false; const g = document.querySelectorAll("[data-imp-tab]"); if (g.length > 1) { g[g.length - 1].checked = false; g[g.length - 1].dispatchEvent(new Event("change")); } document.querySelector("#bk-import-box").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
+        Save-BrowserShot $b (Join-Path $img 'pc-import-add.png')
+        [void](Invoke-Js $b 'closeImport(); return true;')
     } finally { Stop-Browser $b }
 }
 

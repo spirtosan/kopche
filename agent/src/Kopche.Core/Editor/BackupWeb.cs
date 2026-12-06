@@ -16,6 +16,24 @@ public static class BackupWeb
     private sealed record Pending(string Token, ArchiveContents Contents);
     private static Pending? _pending;
 
+    /// <summary>M21: a file opened elsewhere (tray → Import → Add to mine): the editor page asks for it by this token.</summary>
+    public static string Offer(ArchiveContents contents)
+    {
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
+        _pending = new Pending(token, contents);
+        return token;
+    }
+
+    private static JsonObject Describe(Pending p, string? locale) => new()
+    {
+        ["token"] = p.Token, ["text"] = BackupService.Describe(p.Contents, locale), ["points"] = p.Contents.Points.Count, ["converted"] = p.Contents.Converted,
+        ["tabs"] = new JsonArray(BackupService.OfferTabs(p.Contents, locale).Select(t => (JsonNode)new JsonObject
+        {
+            ["id"] = t.Id, ["name"] = t.Name, ["icon"] = t.Icon,
+            ["keys"] = new JsonArray(t.Keys.Select(k => (JsonNode)new JsonObject { ["id"] = k.Id, ["label"] = k.Label, ["icon"] = k.Icon, ["folderKeys"] = k.FolderKeys }).ToArray()),
+        }).ToArray()),
+    };
+
     public static void Map(WebApplication app, Func<HttpContext, bool> isEditorPort, BackupService backups, string secret)
     {
         bool Authorized(HttpContext ctx) => isEditorPort(ctx) && IPAddress.IsLoopback(ctx.Connection.RemoteIpAddress!) &&
@@ -33,18 +51,18 @@ public static class BackupWeb
             var p = await backups.SaveNowAsync(body?["name"]?.GetValue<string>());
             return Json(new JsonObject { ["ok"] = true, ["id"] = p.Id, ["label"] = BackupService.Label(p.Manifest, locale) });
         });
-        g.MapPost("/rename", async (HttpRequest req, string? locale) => Try(locale, async () =>
+        g.MapPost("/rename", (HttpRequest req, string? locale) => Try(locale, async () =>
         {
             var body = await Body(req);
             backups.Rename(Id(body), body?["name"]?.GetValue<string>());
             return new JsonObject();
         }));
-        g.MapPost("/delete", async (HttpRequest req, string? locale) => Try(locale, async () =>
+        g.MapPost("/delete", (HttpRequest req, string? locale) => Try(locale, async () =>
         {
             if (!backups.Delete(Id(await Body(req)))) throw new BackupException("backup.not-found", "This restore point is gone.");
             return new JsonObject();
         }));
-        g.MapPost("/restore", async (HttpRequest req, string? locale) => Try(locale, async () =>
+        g.MapPost("/restore", (HttpRequest req, string? locale) => Try(locale, async () =>
         {
             var d = await backups.RestoreAsync(Id(await Body(req)), locale);
             return new JsonObject { ["undo"] = d.UndoPointId };
@@ -55,17 +73,32 @@ public static class BackupWeb
             Results.File(backups.Export(points == true), "application/zip", BackupService.ExportFileName(DateTimeOffset.Now)));
 
         // Import in two steps: open (check + "what is inside"), then import (the same file, by token).
-        g.MapPost("/open", async (HttpRequest req, string? locale) => Try(locale, async () =>
+        g.MapPost("/open", (HttpRequest req, string? locale) => Try(locale, async () =>
         {
             using var ms = new MemoryStream();
             await req.Body.CopyToAsync(ms);
             if (ms.Length > 256L * 1024 * 1024) throw new BackupException("backup.broken", "The file is too big.");
             var c = BackupService.Open(ms.ToArray());
-            var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
-            _pending = new Pending(token, c);
-            return new JsonObject { ["token"] = token, ["text"] = BackupService.Describe(c, locale), ["points"] = c.Points.Count, ["converted"] = c.Converted };
+            Offer(c);
+            return Describe(_pending!, locale);
         }));
-        g.MapPost("/import", async (string token, bool? points, string? locale) => Try(locale, async () =>
+        // M21: the file the tray opened ("Add to mine").
+        g.MapGet("/pending", (string token, string? locale) => Try(locale, () =>
+            Task.FromResult(_pending is { } p && p.Token == token ? Describe(p, locale) : throw new BackupException("backup.not-found", "Open the file again."))));
+        // M21: "Add to mine": {"tabs": {"<tab id>": ["<key id>", …]}} — the ticked tabs and their ticked keys.
+        g.MapPost("/merge", (HttpRequest req, string token, string? locale) => Try(locale, async () =>
+        {
+            if (_pending is not { } p || p.Token != token) throw new BackupException("backup.not-found", "Open the file again.");
+            var body = await Body(req);
+            var tabs = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal);
+            foreach (var (id, keys) in body?["tabs"] as JsonObject ?? [])
+                tabs[id] = (keys as JsonArray ?? []).Select(k => k is JsonValue v && v.TryGetValue<string>(out var s) ? s : null).OfType<string>().ToHashSet(StringComparer.Ordinal);
+            if (tabs.Count == 0) throw new BackupException("backup.nothing", "Tick at least one tab.");
+            _pending = null;
+            var (d, r) = await backups.MergeAsync(p.Contents, new LayoutMerge.Selection(tabs), locale);
+            return new JsonObject { ["undo"] = d.UndoPointId, ["tabs"] = new JsonArray(r.AddedTabs.Select(t => (JsonNode)JsonValue.Create(t)).ToArray()), ["keys"] = r.AddedKeys };
+        }));
+        g.MapPost("/import", (string token, bool? points, string? locale) => Try(locale, async () =>
         {
             if (_pending is not { } p || p.Token != token) throw new BackupException("backup.not-found", "Open the file again.");
             _pending = null;

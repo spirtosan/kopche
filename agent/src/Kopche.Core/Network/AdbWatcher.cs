@@ -14,6 +14,9 @@ namespace Kopche.Core.Network;
 public sealed class AdbWatcher : IDisposable
 {
     private readonly string _adb;
+
+    /// <summary>The adb this watcher runs.</summary>
+    public string AdbPath => _adb;
     private readonly int _port;
     private readonly ILogger _log;
     private readonly CancellationTokenSource _cts = new();
@@ -32,12 +35,12 @@ public sealed class AdbWatcher : IDisposable
         _ = Task.Run(() => RunAsync(_cts.Token));
     }
 
-    public static AdbWatcher? Start(string? configuredPath, int port, ILogger log)
+    public static AdbWatcher? Start(string? configuredPath, int port, ILogger log, Func<string?, string?>? find = null)
     {
-        var adb = FindAdb(configuredPath);
+        var adb = (find ?? FindAdb)(configuredPath);
         if (adb == null)
         {
-            log.LogInformation("adb not found: USB decks need manual 'adb reverse' (Wi-Fi still works)");
+            log.LogInformation("adb not found: the USB cable needs the USB helper (PC editor → Settings → USB cable); Wi-Fi still works");
             return null;
         }
         log.LogInformation("adb found at {Adb}: USB decks are set up automatically", adb);
@@ -54,7 +57,8 @@ public sealed class AdbWatcher : IDisposable
         candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Android", "Sdk", "platform-tools", exe));
         foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
             if (dir.Length > 0) candidates.Add(Path.Combine(dir, exe));
-        return candidates.FirstOrDefault(File.Exists);
+        // M22: Kopche's own copy of Google's adb, only when none is installed.
+        return candidates.FirstOrDefault(File.Exists) ?? AdbSetup.Installed();
     }
 
     private async Task RunAsync(CancellationToken ct)

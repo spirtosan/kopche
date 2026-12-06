@@ -67,13 +67,28 @@ They live in `%APPDATA%\Kopche\backups` (tray → **Open config folder**).
 
 1. Install Kopche and start it.
 2. Right-click the Kopche icon → **Backups → Import settings…** and pick the file.
-3. Kopche shows what is inside (tabs, keys, pictures, restore points). Click **Import**.
+3. Kopche shows what is inside (tabs, keys, pictures, restore points). Click **Replace everything**.
 4. Pair your phones with the new PC (tray → **Pair a phone…**). Phones paired with the new PC before stay paired.
 
 Your keys and settings on the new PC are replaced. They are saved as a *Before import* restore point first,
 so you can go back.
 
 The PC editor can do the same: **Restore points → Export settings… / Import settings…**.
+
+### Take only some keys: "Add to mine"
+
+Want a friend's *Gaming* tab, but keep your own keys? Import their file and click **Add to mine…** instead.
+
+1. The PC editor opens with the file's tabs and keys, all ticked.
+2. Untick what you don't want. Unticking a tab leaves it out with all its keys.
+3. Click **Add the ticked keys**.
+
+Nothing of yours changes. A tab with a name you already have comes in with a number:
+**Example:** you have *Gaming*, the file has *Gaming* too → you get *Gaming (2)* next to yours.
+The steps the keys need come along. Keys for OBS scenes are left out (they belong to the other PC's OBS).
+A *Before import* restore point is saved first, so the **Undo** bar takes it all back.
+
+![Add to mine](img/pc-import-add.png)
 
 ### What the file has, and what it doesn't
 

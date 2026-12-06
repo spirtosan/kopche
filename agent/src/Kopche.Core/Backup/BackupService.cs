@@ -256,6 +256,88 @@ public sealed class BackupService : IDisposable
     public Task<RestoreDone> ImportAsync(ArchiveContents contents, bool importPoints = true) =>
         ApplyAsync(contents, PointReason.BeforeImport, "import", contents.Manifest.PcName ?? "", importPoints);
 
+    // ---------- M21: Import → "Add to mine" ----------
+
+    /// <summary>The layout and recipes inside a settings file (or this PC's folder), for "Add to mine".</summary>
+    public static (JsonObject layout, Dictionary<string, JsonObject> recipes) LayoutOf(IReadOnlyDictionary<string, byte[]> files)
+    {
+        var layout = files.TryGetValue("layouts/default.json", out var l) && SettingsFiles.Parse(l) is JsonObject lo ? lo : new JsonObject { ["profiles"] = new JsonArray(), ["keys"] = new JsonObject() };
+        var recipes = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        foreach (var (rel, bytes) in files.Where(f => f.Key.StartsWith("recipes/", StringComparison.OrdinalIgnoreCase)).OrderBy(f => f.Key, StringComparer.OrdinalIgnoreCase))
+            if (SettingsFiles.Parse(bytes)?["recipes"] is JsonObject rs)
+                foreach (var (name, def) in rs)
+                    if (def is JsonObject o) recipes[name] = o;
+        return (layout, recipes);
+    }
+
+    /// <summary>What "Add to mine" offers from this file: its tabs and their keys.</summary>
+    public static IReadOnlyList<LayoutMerge.TabInfo> OfferTabs(ArchiveContents contents, string? locale)
+    {
+        var (layout, recipes) = LayoutOf(contents.Files);
+        return LayoutMerge.Offer(layout, recipes, locale);
+    }
+
+    /// <summary>
+    /// Adds the ticked tabs and keys of <paramref name="contents"/> to this PC's layout. A restore point first ("Before
+    /// import"), so it can be undone like any import. Nothing of mine is changed or removed.
+    /// </summary>
+    public async Task<(RestoreDone done, LayoutMerge.Result result)> MergeAsync(ArchiveContents contents, LayoutMerge.Selection selection, string? locale)
+    {
+        await WriteLock.WaitAsync();
+        Interlocked.Exchange(ref _applying, 1);
+        RestoreDone done;
+        LayoutMerge.Result result;
+        try
+        {
+            var dir = _options.ConfigDir;
+            lock (_gate)
+            {
+                var now = _clock.GetUtcNow();
+                SortedDictionary<string, byte[]> current;
+                try { current = SettingsFiles.Read(dir); }
+                catch (IOException e) { throw new BackupException("backup.locked", $"A settings file is in use by another program, so nothing was changed. ({e.Message})"); }
+                var (mine, myRecipes) = LayoutOf(current);
+                var (theirs, theirRecipes) = LayoutOf(contents.Files);
+                result = LayoutMerge.Merge(mine, myRecipes, theirs, theirRecipes, selection, locale);
+                var before = Save(current, PointReason.BeforeImport, contents.Manifest.PcName ?? "", now);
+                var json = new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+                try
+                {
+                    if (result.NewRecipes != null)
+                    {
+                        var rel = Path.Combine("recipes", $"imported-{now.LocalDateTime:yyyy-MM-dd-HHmmss}.json");
+                        Directory.CreateDirectory(Path.Combine(dir, "recipes"));
+                        RestorePointStore.WriteAtomic(Path.Combine(dir, rel), System.Text.Encoding.UTF8.GetBytes(result.NewRecipes.ToJsonString(json)));
+                    }
+                    Directory.CreateDirectory(Path.Combine(dir, "layouts"));
+                    RestorePointStore.WriteAtomic(Path.Combine(dir, "layouts", "default.json"), System.Text.Encoding.UTF8.GetBytes(result.Layout.ToJsonString(json)));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    throw new BackupException("backup.write-failed", $"Could not write the settings. ({e.Message})");
+                }
+                AddImages(contents);
+                _baseline = SettingsFiles.Read(dir);
+                _sessionStart = null;
+                _policy.Reset();
+                _quietTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                done = new RestoreDone(_clock.GetUtcNow(), "merge", contents.Manifest.PcName ?? "", before.Id);
+            }
+            LastRestore = done;
+            _log.LogInformation("Settings import (add to mine): {Tabs} tab(s), {Keys} key(s) (undo: point {Undo})", result.AddedTabs.Count, result.AddedKeys, done.UndoPointId);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _applying, 0);
+            WriteLock.Release();
+        }
+        foreach (var r in _reloadables)
+            try { r.ReloadFromDisk(); } catch (Exception e) { _log.LogWarning(e, "Reload after import failed in {Part}", r.GetType().Name); }
+        Restored?.Invoke(done);
+        PointsChanged?.Invoke();
+        return (done, result);
+    }
+
     private async Task<RestoreDone> ApplyAsync(ArchiveContents contents, string beforeReason, string kind, string what, bool importPoints)
     {
         await WriteLock.WaitAsync();
@@ -463,6 +545,7 @@ public sealed class BackupService : IDisposable
         ["backup.write-failed"] = ("Could not write the settings (is the disk full?). Nothing was changed.", "Настройките не могат да се запишат (пълен ли е дискът?). Нищо не е променено.", "Не удалось записать настройки (диск заполнен?). Ничего не изменено."),
         ["backup.locked"] = ("A settings file is open in another program. Close it and try again. Nothing was changed.", "Файл с настройки е отворен в друга програма. Затворете я и опитайте пак. Нищо не е променено.", "Файл настроек открыт в другой программе. Закройте её и попробуйте снова. Ничего не изменено."),
         ["backup.not-found"] = ("This restore point is gone.", "Тази точка за връщане вече я няма.", "Этой точки восстановления больше нет."),
+        ["backup.nothing"] = ("Tick at least one tab.", "Отметнете поне един раздел.", "Отметьте хотя бы одну вкладку."),
     };
 
     /// <summary>A clear message for a refused zip or a failed restore, in the person's language.</summary>

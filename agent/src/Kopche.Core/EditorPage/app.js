@@ -33,8 +33,10 @@ const TEXT = {
     obs: "OBS scenes", obsIntro: "Pick which OBS scene does each job. Go live, BRB and slot keys use these. Add your own slots (Gameplay, Just chatting…).", obsNone: "— not chosen —", obsClosed: "OBS is not connected: start OBS to pick from your scenes.", obsMissing: "OBS has no scene «{0}» now.", obsAdd: "Add slot", obsNewSlot: "New slot", obsRename: "Rename slot", obsConfirmDelete: "Delete the slot «{0}»? Keys using it will do nothing.", close: "Close",
     bk: "Restore points", bkIntro: "Kopche saves your keys and settings by itself before you change them, and again 30 minutes after you stop. Go back to any point with Restore — the state before the restore is saved too, so a restore can be undone.", bkName: "Name (optional)", bkSave: "Save restore point", bkSaved: "Restore point saved", bkExport: "Export settings…", bkExportPoints: "Include restore points", bkImport: "Import settings…", bkList: "Saved points", bkEmpty: "No restore points yet. One is made by itself the first time you change something.", bkRestore: "Restore", bkRename: "Rename", bkConfirmRestore: "Go back to «{0}»? Your keys now are saved first, so you can undo this.", bkConfirmDelete: "Delete the restore point «{0}»?", bkConfirmImport: "Import these settings? Your keys and settings now are replaced (saved first as a restore point, so you can undo it). Paired phones stay paired.\n\n{0}", bkImportPoints: "Also add the restore points in the file ({0})?", bkOther: "from other PC", bkKept: "kept", bkRestored: "Settings were restored: {0}.", bkImported: "Settings were imported.", bkUndo: "Undo", bkUndone: "Restore undone",
     setObs: "OBS connection", setObsIntro: "How Kopche reaches OBS (in OBS: Tools → WebSocket Server Settings). For OBS on this PC the usual values just work.", setObsOn: "Connect to OBS", setObsOnText: "Off: OBS keys stay grey and Kopche never tries to reach OBS.", setObsHost: "Address", setObsPort: "Port", setObsPassword: "Password", setObsPwAuto: "Automatic (read from OBS on this PC)", setObsPwSaved: "Saved (hidden). Type to change it.", setObsPwForget: "Use automatic", setSave: "Save", setObsSaved: "OBS connection saved", setObsStatus: { connected: "Connected to OBS", "not-running": "OBS can't be reached (closed, or another address or port)", "auth-failed": "OBS refused the password", disabled: "Off" },
+    setUsb: "USB cable", setUsbIntro: "A phone on a cable connects even without Wi-Fi. Kopche needs Google's small adb tool for it (the phone also needs USB debugging on: see the guide, \"USB cable\").", setUsbInstalled: "Ready: adb is installed on this PC ({0}).", setUsbKopche: "Ready: Kopche's copy of Google's adb {0}.", setUsbMissing: "Not set up yet. Wi-Fi works without it.", setUsbDownloading: "Downloading Google's adb…", setUsbOff: "Turned off in settings.json (autoAdbReverse).", setUsbGet: "Get Google's adb (about 8 MB)", setUsbConfirm: "Kopche will download Google's free adb tool (about 8 MB) from google.com and keep it for this PC only. Google's terms for it apply (developer.android.com). Download now?", setUsbDone: "The USB cable is ready. Plug in the phone.", setUsbTerms: "Google's terms",
     setStartTitle: "Start-up", setStart: "Start with Windows", setStartText: "Kopche starts by itself when you sign in to Windows. The same as the tick in the tray menu.", setStartNA: "This copy of Kopche can't change that (a test run).",
     setPort: "Deck port", setPortIntro: "The number phones connect to. Change it only if another program needs it (Kopche's own is 48200).", setPortWarn: "After a change, restart Kopche. Phones paired before remember the old number: pair them again (tray → Pair a phone…).", setPortReset: "Reset to default", setPortConfirm: "Change the deck port to {0}?\n\nPhones paired before will need to be paired again after the restart.", setPortSaved: "Port saved. Restart Kopche to use it.",
+    impTitle: "Import", impReplace: "Replace everything", impReplaceText: "Your keys and settings now are replaced (saved first as a restore point, so you can undo it).", impAdd: "Add to mine", impAddText: "Tick the tabs and keys to take. Nothing of yours changes. A tab with a name you have comes in as \"Name (2)\".", impAddGo: "Add the ticked keys", impFolder: "folder, {0} keys", impNone: "Tick at least one tab.", impAdded: "Added: {0} tab(s), {1} key(s).", impCancel: "Cancel",
     set: "Settings", setRisky: "Risky actions", setRiskyIntro: "These are off at first. Turn one on only if you need it. It works at once, and phones update by themselves.", setAllow: "Allow «{0}»?\n\n{1}", setOn: "On: {0}", setOff: "Off: {0}", setLang: "Language", setLangNames: { auto: "Automatic (like Windows)", en: "English", bg: "Български", ru: "Русский" }, setLangNote: "Restart Kopche to use the new language.", setRestartTitle: "Restart Kopche", setRestartIntro: "Changed settings.json by hand (Notepad, Notepad++)? Restart Kopche to use it. Phones reconnect by themselves.", setRestart: "Restart Kopche", setRestarting: "Kopche is restarting…", setRestarted: "Kopche restarted",
     obsSlots: "What each job uses", obsKeys: "Scene keys on the deck", obsKeysNote: "Tick a scene to put its key in the next free square of the tab you have open ({0}). Untick to remove it. You can move it like any key.", obsGone: "Keys for scenes OBS no longer has", remove: "Remove",
     obsSrc: "Sources (Private from stream)", obsSrcIntro: "Which OBS source is your mic, your game, Discord, the camera… The keys Private chat, Work call and Hold to mute and the tile What the stream hears use them. They change OBS only: you and your friends still hear each other.", obsSrcMissing: "OBS has no source \"{0}\" now",
@@ -65,8 +67,10 @@ const TEXT = {
     obs: "OBS сцени", obsIntro: "Избери коя OBS сцена за какво е. Бутоните На живо, BRB и бутоните за слотове ги ползват. Добави свои слотове (Игра, Разговор…).", obsNone: "— не е избрана —", obsClosed: "OBS не е свързан: пусни OBS, за да избереш от сцените си.", obsMissing: "В OBS вече няма сцена «{0}».", obsAdd: "Добави слот", obsNewSlot: "Нов слот", obsRename: "Преименувай слота", obsConfirmDelete: "Да изтрия слота «{0}»? Бутоните, които го ползват, няма да правят нищо.", close: "Затвори",
     bk: "Точки за връщане", bkIntro: "Kopche сам запазва бутоните и настройките преди да ги промените и пак 30 минути след като спрете. Върнете се към която и да е точка с „Върни“ — състоянието преди връщането също се запазва, така че връщането може да се отмени.", bkName: "Име (по желание)", bkSave: "Запази точка за връщане", bkSaved: "Точката за връщане е запазена", bkExport: "Изнеси настройките…", bkExportPoints: "С точките за връщане", bkImport: "Внеси настройки…", bkList: "Запазени точки", bkEmpty: "Още няма точки. Първата се прави сама, щом промените нещо.", bkRestore: "Върни", bkRename: "Преименувай", bkConfirmRestore: "Да се върна ли към «{0}»? Сегашните бутони се запазват първо, така че може да отмените.", bkConfirmDelete: "Да изтрия ли точката «{0}»?", bkConfirmImport: "Да внеса ли тези настройки? Сегашните бутони и настройки се заменят (първо се запазват като точка, така че може да отмените). Сдвоените телефони остават сдвоени.\n\n{0}", bkImportPoints: "Да добавя ли и точките за връщане от файла ({0})?", bkOther: "от друг компютър", bkKept: "пази се", bkRestored: "Настройките са възстановени: {0}.", bkImported: "Настройките са внесени.", bkUndo: "Отмени", bkUndone: "Връщането е отменено",
     setObs: "Връзка с OBS", setObsIntro: "Как Kopche стига до OBS (в OBS: Tools → WebSocket Server Settings). За OBS на този компютър обичайните стойности просто работят.", setObsOn: "Свързвай се с OBS", setObsOnText: "Изключено: бутоните за OBS остават сиви и Kopche не търси OBS.", setObsHost: "Адрес", setObsPort: "Порт", setObsPassword: "Парола", setObsPwAuto: "Автоматично (чете се от OBS на този компютър)", setObsPwSaved: "Запазена (скрита). Напишете нова, за да я смените.", setObsPwForget: "Автоматично", setSave: "Запази", setObsSaved: "Връзката с OBS е запазена", setObsStatus: { connected: "Свързан с OBS", "not-running": "OBS не се открива (затворен е или адресът или портът е друг)", "auth-failed": "OBS отказа паролата", disabled: "Изключено" },
+    setUsb: "USB кабел", setUsbIntro: "Телефон на кабел се свързва и без Wi-Fi. За това Kopche ползва малкия инструмент adb на Google (на телефона трябва и „Отстраняване на грешки през USB“: виж ръководството, „USB кабел“).", setUsbInstalled: "Готово: adb е инсталиран на компютъра ({0}).", setUsbKopche: "Готово: копието на Kopche на adb от Google {0}.", setUsbMissing: "Още не е настроено. Wi-Fi работи и без него.", setUsbDownloading: "Изтегля се adb от Google…", setUsbOff: "Изключено в settings.json (autoAdbReverse).", setUsbGet: "Изтегли adb от Google (около 8 MB)", setUsbConfirm: "Kopche ще изтегли безплатния инструмент adb на Google (около 8 MB) от google.com и ще го пази само за този компютър. Важат условията на Google за него (developer.android.com). Да се изтегли ли сега?", setUsbDone: "USB кабелът е готов. Включи телефона.", setUsbTerms: "Условията на Google",
     setStartTitle: "Пускане", setStart: "Стартиране с Windows", setStartText: "Kopche тръгва сам, когато влезете в Windows. Същото като отметката в менюто в трея.", setStartNA: "Това копие на Kopche не може да го промени (тестово пускане).",
     setPort: "Порт за пултовете", setPortIntro: "Числото, към което се свързват телефоните. Сменете го само ако друга програма се нуждае от него (на Kopche е 48200).", setPortWarn: "След смяна рестартирайте Kopche. Сдвоените преди това телефони помнят старото число: сдвоете ги отново (трей → Сдвои телефон…).", setPortReset: "Върни по подразбиране", setPortConfirm: "Да сменя ли порта на {0}?\n\nСдвоените преди това телефони трябва да се сдвоят отново след рестарта.", setPortSaved: "Портът е запазен. Рестартирайте Kopche, за да се използва.",
+    impTitle: "Внасяне", impReplace: "Замени всичко", impReplaceText: "Сегашните ви бутони и настройки се заменят (първо се пазят като точка за връщане, така че може да се отмени).", impAdd: "Добави към моите", impAddText: "Отметнете кои раздели и бутони да вземете. Вашите не се променят. Раздел с име, което вече имате, идва като „Име (2)“.", impAddGo: "Добави отметнатите", impFolder: "папка, {0} бутона", impNone: "Отметнете поне един раздел.", impAdded: "Добавени: раздели {0}, бутони {1}.", impCancel: "Отказ",
     set: "Настройки", setRisky: "Рискови действия", setRiskyIntro: "В началото са изключени. Включете някое само ако ви трябва. Действа веднага, а телефоните се обновяват сами.", setAllow: "Да разреша ли «{0}»?\n\n{1}", setOn: "Включено: {0}", setOff: "Изключено: {0}", setLang: "Език", setLangNames: { auto: "Автоматично (като Windows)", en: "English", bg: "Български", ru: "Русский" }, setLangNote: "Рестартирайте Kopche, за да се смени езикът.", setRestartTitle: "Рестартирай Kopche", setRestartIntro: "Променихте settings.json на ръка (Notepad, Notepad++)? Рестартирайте Kopche, за да се приложи. Телефоните се свързват сами.", setRestart: "Рестартирай Kopche", setRestarting: "Kopche се рестартира…", setRestarted: "Kopche се рестартира",
     obsSlots: "Коя сцена за какво", obsKeys: "Бутони за сцени", obsKeysNote: "Отметни сцена, за да сложиш бутона й на първото свободно място в отворения раздел ({0}). Махни отметката, за да го премахнеш. Местиш го като всеки бутон.", obsGone: "Бутони за сцени, които вече ги няма в OBS", remove: "Премахни",
     obsSrc: "Източници (Лично, не за стрийма)", obsSrcIntro: "Кой източник в OBS е микрофонът, играта, Discord, камерата… Бутоните Личен разговор, Служебен разговор и Задръж за тишина и плочката Какво чува стриймът ги ползват. Променят само OBS: ти и приятелите ти продължавате да се чувате.", obsSrcMissing: "В OBS вече няма източник „{0}“",
@@ -97,8 +101,10 @@ const TEXT = {
     obs: "OBS сцены", obsIntro: "Выберите, какая сцена OBS для чего. Их используют кнопки В эфир, BRB и кнопки слотов. Добавляйте свои слоты (Игра, Общение…).", obsNone: "— не выбрана —", obsClosed: "OBS не подключён: запустите OBS, чтобы выбрать из своих сцен.", obsMissing: "В OBS сейчас нет сцены «{0}».", obsAdd: "Добавить слот", obsNewSlot: "Новый слот", obsRename: "Переименовать слот", obsConfirmDelete: "Удалить слот «{0}»? Кнопки с ним перестанут что-либо делать.", close: "Закрыть",
     bk: "Точки восстановления", bkIntro: "Kopche сам сохраняет кнопки и настройки перед тем, как вы их меняете, и ещё раз через 30 минут после последнего изменения. Вернитесь к любой точке кнопкой «Вернуть» — состояние до возврата тоже сохраняется, так что возврат можно отменить.", bkName: "Название (необязательно)", bkSave: "Сохранить точку восстановления", bkSaved: "Точка восстановления сохранена", bkExport: "Экспорт настроек…", bkExportPoints: "С точками восстановления", bkImport: "Импорт настроек…", bkList: "Сохранённые точки", bkEmpty: "Точек пока нет. Первая появится сама, как только вы что-то измените.", bkRestore: "Вернуть", bkRename: "Переименовать", bkConfirmRestore: "Вернуться к «{0}»? Текущие кнопки сначала сохранятся, так что это можно отменить.", bkConfirmDelete: "Удалить точку «{0}»?", bkConfirmImport: "Импортировать эти настройки? Текущие кнопки и настройки будут заменены (сначала сохранятся как точка, так что можно отменить). Сопряжённые телефоны останутся сопряжёнными.\n\n{0}", bkImportPoints: "Добавить и точки восстановления из файла ({0})?", bkOther: "с другого ПК", bkKept: "хранится", bkRestored: "Настройки восстановлены: {0}.", bkImported: "Настройки импортированы.", bkUndo: "Отменить", bkUndone: "Возврат отменён",
     setObs: "Подключение к OBS", setObsIntro: "Как Kopche находит OBS (в OBS: Tools → WebSocket Server Settings). Для OBS на этом компьютере обычные значения просто работают.", setObsOn: "Подключаться к OBS", setObsOnText: "Выключено: кнопки OBS серые, и Kopche не ищет OBS.", setObsHost: "Адрес", setObsPort: "Порт", setObsPassword: "Пароль", setObsPwAuto: "Автоматически (берётся из OBS на этом компьютере)", setObsPwSaved: "Сохранён (скрыт). Введите новый, чтобы сменить.", setObsPwForget: "Автоматически", setSave: "Сохранить", setObsSaved: "Подключение к OBS сохранено", setObsStatus: { connected: "Подключено к OBS", "not-running": "OBS не найден (закрыт, или другой адрес или порт)", "auth-failed": "OBS не принял пароль", disabled: "Выключено" },
+    setUsb: "USB-кабель", setUsbIntro: "Телефон на кабеле подключается и без Wi-Fi. Для этого Kopche нужен небольшой инструмент Google adb (на телефоне также нужна «Отладка по USB»: см. руководство, «USB-кабель»).", setUsbInstalled: "Готово: adb установлен на этом ПК ({0}).", setUsbKopche: "Готово: копия Kopche инструмента Google adb {0}.", setUsbMissing: "Ещё не настроено. Wi-Fi работает и без этого.", setUsbDownloading: "Загружается adb от Google…", setUsbOff: "Выключено в settings.json (autoAdbReverse).", setUsbGet: "Загрузить adb от Google (около 8 МБ)", setUsbConfirm: "Kopche загрузит бесплатный инструмент Google adb (около 8 МБ) с google.com и сохранит его только для этого ПК. Для него действуют условия Google (developer.android.com). Загрузить сейчас?", setUsbDone: "USB-кабель готов. Подключите телефон.", setUsbTerms: "Условия Google",
     setStartTitle: "Запуск", setStart: "Запускать вместе с Windows", setStartText: "Kopche запускается сам, когда вы входите в Windows. То же, что галочка в меню в трее.", setStartNA: "Эта копия Kopche не может это изменить (тестовый запуск).",
     setPort: "Порт для пультов", setPortIntro: "Число, к которому подключаются телефоны. Меняйте, только если оно нужно другой программе (у Kopche это 48200).", setPortWarn: "После смены перезапустите Kopche. Связанные раньше телефоны помнят старое число: свяжите их заново (трей → Связать телефон…).", setPortReset: "Вернуть по умолчанию", setPortConfirm: "Сменить порт на {0}?\n\nСвязанные раньше телефоны нужно будет связать заново после перезапуска.", setPortSaved: "Порт сохранён. Перезапустите Kopche, чтобы он заработал.",
+    impTitle: "Импорт", impReplace: "Заменить всё", impReplaceText: "Ваши кнопки и настройки заменяются (сначала сохраняются как точка восстановления, так что это можно отменить).", impAdd: "Добавить к моим", impAddText: "Отметьте, какие вкладки и кнопки взять. Ваши не меняются. Вкладка с уже знакомым именем придёт как «Имя (2)».", impAddGo: "Добавить отмеченные", impFolder: "папка, кнопок: {0}", impNone: "Отметьте хотя бы одну вкладку.", impAdded: "Добавлено: вкладок {0}, кнопок {1}.", impCancel: "Отмена",
     set: "Настройки", setRisky: "Опасные действия", setRiskyIntro: "Сначала они выключены. Включайте только то, что нужно. Срабатывает сразу, телефоны обновятся сами.", setAllow: "Разрешить «{0}»?\n\n{1}", setOn: "Включено: {0}", setOff: "Выключено: {0}", setLang: "Язык", setLangNames: { auto: "Автоматически (как в Windows)", en: "English", bg: "Български", ru: "Русский" }, setLangNote: "Перезапустите Kopche, чтобы сменить язык.", setRestartTitle: "Перезапустить Kopche", setRestartIntro: "Изменили settings.json вручную (Notepad, Notepad++)? Перезапустите Kopche, чтобы применить. Телефоны подключатся сами.", setRestart: "Перезапустить Kopche", setRestarting: "Kopche перезапускается…", setRestarted: "Kopche перезапущен",
     obsSlots: "Какая сцена для чего", obsKeys: "Кнопки сцен", obsKeysNote: "Отметьте сцену, чтобы её кнопка встала на первое свободное место открытой вкладки ({0}). Снимите отметку, чтобы убрать её. Перемещается как любая кнопка.", obsGone: "Кнопки сцен, которых больше нет в OBS", remove: "Убрать",
     obsSrc: "Источники (лично, не для стрима)", obsSrcIntro: "Какой источник в OBS — ваш микрофон, игра, Discord, камера… Их используют кнопки Личный разговор, Рабочий звонок и Удерживать для тишины и плитка Что слышит стрим. Меняется только OBS: вы и друзья по-прежнему слышите друг друга.", obsSrcMissing: "В OBS больше нет источника «{0}»",
@@ -963,7 +969,7 @@ async function checkRestored() {
   sessionStorage.setItem("kopche.seenRestore", "1");
   closeForm();
   S.rev = -1; await refresh(true);
-  $("restored-text").textContent = last.kind === "import" ? TEXT.bkImported : TEXT.bkRestored.replace("{0}", last.what);
+  $("restored-text").textContent = last.kind === "import" || last.kind === "merge" ? TEXT.bkImported : TEXT.bkRestored.replace("{0}", last.what);
   $("restored").hidden = false;
   $("restored-undo").onclick = async () => {
     $("restored").hidden = true;
@@ -998,11 +1004,78 @@ async function importSettings(file) {
     const r = await fetch(`/edit/api/backups/open?locale=${LANG}`, { method: "POST", headers: { "X-Kopche-Editor": SECRET }, body: await file.arrayBuffer() });
     const d = await r.json();
     if (d.ok === false) throw new Error(d.message || d.code);
+    showImportChoice(d);
+  } catch (e) { toast(e.message, true); }
+}
+
+// M21: an opened file: "Replace everything" (as before) or "Add to mine" (tick tabs and keys).
+function closeImport() { $("bk-import-box").hidden = true; $("bk-import-box").replaceChildren(); }
+
+function showImportChoice(d) {
+  const box = $("bk-import-box");
+  box.hidden = false;
+  const replace = async () => {
     if (!confirm(TEXT.bkConfirmImport.replace("{0}", d.text))) return;
     const points = d.points > 0 ? confirm(TEXT.bkImportPoints.replace("{0}", d.points)) : false;
-    await bkApi(`/import?token=${d.token}&points=${points}`, {});
-  } catch (e) { toast(e.message, true); return; }
-  await afterRestore();
+    try { await bkApi(`/import?token=${d.token}&points=${points}`, {}); } catch (e) { toast(e.message, true); return; }
+    closeImport();
+    await afterRestore();
+  };
+  box.replaceChildren(
+    el("h3", { text: TEXT.impTitle }),
+    el("p", { class: "imp-text", text: d.text }),
+    el("div", { class: "imp-choice" },
+      el("button", { type: "button", id: "imp-replace", class: "ghost", onclick: replace }, sym("swap_horiz"), " " + TEXT.impReplace),
+      el("button", { type: "button", id: "imp-add", class: "primary", onclick: () => showImportTabs(d) }, sym("playlist_add"), " " + TEXT.impAdd),
+      el("button", { type: "button", class: "ghost", onclick: closeImport, text: TEXT.impCancel })),
+    el("p", { class: "muted", text: TEXT.impReplaceText }));
+  box.scrollIntoView({ block: "nearest" });
+}
+
+function showImportTabs(d) {
+  const box = $("bk-import-box");
+  const tabs = d.tabs.map((t) => {
+    const tabBox = el("input", { type: "checkbox", "data-imp-tab": t.id });
+    tabBox.checked = true;
+    const keyBoxes = t.keys.map((k) => {
+      const kb = el("input", { type: "checkbox", "data-imp-key": `${t.id}/${k.id}` });
+      kb.checked = true;
+      kb.addEventListener("change", () => { if (kb.checked) tabBox.checked = true; });
+      return el("label", {}, kb, k.icon ? sym(k.icon) : null, el("span", { text: k.label + (k.folderKeys ? ` (${TEXT.impFolder.replace("{0}", k.folderKeys)})` : "") }));
+    });
+    tabBox.addEventListener("change", () => keyBoxes.forEach((l) => { l.querySelector("input").checked = tabBox.checked; }));
+    return el("div", { class: "imp-tab" },
+      el("label", {}, tabBox, t.icon ? sym(t.icon) : null, el("span", { text: t.name })),
+      el("div", { class: "imp-keys" }, ...keyBoxes));
+  });
+  const go = async () => {
+    const pick = {};
+    box.querySelectorAll("[data-imp-tab]").forEach((tb) => {
+      if (!tb.checked) return;
+      const id = tb.dataset.impTab;
+      pick[id] = [...box.querySelectorAll("[data-imp-key]")].filter((kb) => kb.checked && kb.dataset.impKey.startsWith(id + "/")).map((kb) => kb.dataset.impKey.slice(id.length + 1));
+    });
+    if (!Object.keys(pick).length) { toast(TEXT.impNone, true); return; }
+    let r;
+    try { r = await bkApi(`/merge?token=${d.token}`, { tabs: pick }); } catch (e) { toast(e.message, true); return; }
+    closeImport();
+    toast(TEXT.impAdded.replace("{0}", r.tabs.length).replace("{1}", r.keys));
+    await afterRestore();
+  };
+  box.replaceChildren(
+    el("h3", { text: TEXT.impAdd }),
+    el("p", { class: "muted", text: TEXT.impAddText }),
+    ...tabs,
+    el("div", { class: "imp-choice" },
+      el("button", { type: "button", id: "imp-add-go", class: "primary", onclick: go }, TEXT.impAddGo),
+      el("button", { type: "button", class: "ghost", onclick: closeImport, text: TEXT.impCancel })));
+}
+
+// The tray's Import → "Add to mine" opens this page with ?view=import&token=…
+async function openTrayImport(token) {
+  await openBackups();
+  try { const d = await bkApi(`/pending?token=${encodeURIComponent(token)}`); showImportChoice(d); showImportTabs(d); }
+  catch (e) { toast(e.message, true); }
 }
 
 // ---------- Settings: risky actions on/off, language, Restart Kopche ----------
@@ -1039,7 +1112,28 @@ function drawSettings(d) {
   $("set-lang-note").hidden = !d.restartNeeded;
   drawObsConnection(d.obs);
   drawStartWithWindows(d.startWithWindows);
+  drawUsb(d.usb);
   drawPort(d);
+}
+
+// M22: the USB cable helper (Google's adb, downloaded only when the person agrees).
+function drawUsb(u) {
+  $("set-usb-title").hidden = $("set-usb-intro").hidden = !u;
+  if (!u) { $("set-usb").replaceChildren(); return; }
+  const text = { installed: TEXT.setUsbInstalled.replace("{0}", u.path || ""), kopche: TEXT.setUsbKopche.replace("{0}", u.version || ""),
+    missing: TEXT.setUsbMissing, downloading: TEXT.setUsbDownloading, off: TEXT.setUsbOff }[u.status] || u.status;
+  const ready = u.status === "installed" || u.status === "kopche";
+  $("set-usb").replaceChildren(
+    el("p", { class: "set-status" + (ready ? " good" : ""), id: "set-usb-status" }, sym(ready ? "check_circle" : u.status === "downloading" ? "downloading" : "usb"), " " + text),
+    u.status === "missing" ? el("div", { class: "set-buttons" },
+      el("button", { type: "button", id: "set-usb-get", class: "primary", text: TEXT.setUsbGet, onclick: async (e) => {
+        if (!confirm(TEXT.setUsbConfirm)) return;
+        e.target.disabled = true;
+        $("set-usb-status").replaceChildren(sym("downloading"), " " + TEXT.setUsbDownloading);
+        try { drawSettings(await setApi("settings", { usb: "setup" })); toast(TEXT.setUsbDone); }
+        catch (err) { toast(err.message, true); drawSettings(); }
+      } }),
+      el("a", { href: u.terms, target: "_blank", rel: "noopener", text: TEXT.setUsbTerms })) : null);
 }
 
 // M20: a switch row like the risky ones (icon, name, line under it).
@@ -1179,6 +1273,7 @@ function init() {
   $("restored-close").addEventListener("click", () => ($("restored").hidden = true));
   t("t-set", TEXT.set); t("set-title", TEXT.set); t("set-risky-title", TEXT.setRisky); t("set-risky-intro", TEXT.setRiskyIntro);
   t("set-obs-title", TEXT.setObs); t("set-obs-intro", TEXT.setObsIntro); t("set-start-title", TEXT.setStartTitle);
+  t("set-usb-title", TEXT.setUsb); t("set-usb-intro", TEXT.setUsbIntro);
   t("set-port-title", TEXT.setPort); t("set-port-intro", TEXT.setPortIntro);
   // The tray tick can change "Start with Windows" while the page is open: read it again when the page comes back.
   window.addEventListener("focus", () => { if (!$("set-panel").hidden) drawSettings(); });
@@ -1191,6 +1286,7 @@ function init() {
   $("set-restart").addEventListener("click", restartKopche);
   // The tray's "Settings…" opens this page with ?view=settings.
   if (new URLSearchParams(location.search).get("view") === "settings") openSettings();
+  if (new URLSearchParams(location.search).get("view") === "import") openTrayImport(new URLSearchParams(location.search).get("token") || "");
   checkRestored(); setInterval(checkRestored, 2000);
   // The tray's "Restore points…" opens this page with ?view=backups.
   if (new URLSearchParams(location.search).get("view") === "backups") openBackups();

@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                 val dimRequests by vm.dimRequests.collectAsStateWithLifecycle()
                 val dedicated by vm.dedicated.collectAsStateWithLifecycle()
                 val settingsHint by vm.settingsHint.visible.collectAsStateWithLifecycle()
+                val usbNoteOpen by vm.usbNote.visible.collectAsStateWithLifecycle()
                 var showReliable by remember { mutableStateOf(false) }
                 var showSettings by remember { mutableStateOf(false) }
                 var showObs by remember { mutableStateOf(false) }
@@ -118,6 +119,16 @@ class MainActivity : ComponentActivity() {
                             onSelectPage = vm::selectPage,
                             onOpenSettings = { vm.settingsHint.settingsOpened(); showSettings = true },
                             settingsHint = settingsHint && !editMode,
+                            usbNote = if (usbNoteOpen && !settingsHint && state.connection.state == dev.kopche.deck.state.Conn.CONNECTED &&
+                                state.connection.transport == "wifi" && state.layout != null) dev.kopche.deck.ui.UsbNoteCallbacks(
+                                onHow = {
+                                    vm.usbNote.closeForNow()
+                                    runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(dev.kopche.deck.store.UsbNote.guideUrl(java.util.Locale.getDefault().language)))) }
+                                },
+                                onNever = vm.usbNote::dontShowAgain,
+                                onClose = vm.usbNote::closeForNow,
+                            ) else null,
                             edit = if (!editMode) null else EditCallbacks(
                                 moving = moving,
                                 onEdit = { k -> editing = k.id to Unit },

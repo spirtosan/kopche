@@ -42,9 +42,11 @@ public static class SettingsWeb
                         Get<bool>(o, "passwordAuto") == true, locale);
                 else if (body?["startWithWindows"] is JsonValue sw && sw.TryGetValue<bool>(out var swOn))
                     await page.SetStartWithWindowsAsync(swOn, locale);
+                else if (body?["usb"] is JsonValue u && u.TryGetValue<string>(out var usbDo) && usbDo == "setup")
+                    await page.SetUpUsbAsync(locale);
                 else if (body?["port"] is JsonValue pv && pv.TryGetValue<int>(out var port))
                     await page.SetPortAsync(port, locale);
-                else return Json(new JsonObject { ["ok"] = false, ["code"] = "settings.invalid", ["message"] = "Send {risky:{id,on}}, {language}, {obs:{…}}, {startWithWindows} or {port}." });
+                else return Json(new JsonObject { ["ok"] = false, ["code"] = "settings.invalid", ["message"] = "Send {risky:{id,on}}, {language}, {obs:{…}}, {startWithWindows}, {port} or {usb:\"setup\"}." });
                 return Json(Ok(page.State(locale)));
             }
             catch (SettingsException e) { return Json(new JsonObject { ["ok"] = false, ["code"] = e.Code, ["message"] = e.Message }); }

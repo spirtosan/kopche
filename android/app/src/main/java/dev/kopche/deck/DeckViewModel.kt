@@ -64,6 +64,7 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
     private val prefs = app.getSharedPreferences("kopche", Context.MODE_PRIVATE)
     /** "Hold for Settings" next to the gear until Settings opens once on this phone. */
     val settingsHint = dev.kopche.deck.store.SettingsHint.of(prefs)
+    val usbNote = dev.kopche.deck.store.UsbNote.of(prefs)
     private val pairingStore = PairingStore(app)
     private val feedback = Feedback(app)
     /** Battery tiles (M11): report this phone's battery to the PC on connect and on every change. */

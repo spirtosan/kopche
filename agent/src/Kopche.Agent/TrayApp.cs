@@ -55,6 +55,13 @@ internal sealed class TrayApp : ApplicationContext
             menu.Items.Add(edit);
             // The editor's Settings page: risky actions on/off, language, Restart.
             menu.Items.Add(Strings.Get("MenuSettings"), null, (_, _) => Open(WithView(editUrl, "settings")));
+            // M22: only while the USB cable has no adb (the Settings page offers Google's).
+            if (host.Services.GetService(typeof(Kopche.Core.Network.UsbHelper)) is Kopche.Core.Network.UsbHelper usb)
+            {
+                var usbItem = new ToolStripMenuItem(Strings.Get("MenuUsbSetup"), null, (_, _) => Open(WithView(editUrl, "settings")));
+                menu.Items.Add(usbItem);
+                menu.Opening += (_, _) => usbItem.Visible = usb.Status == "missing";
+            }
         }
         menu.Items.Add(Strings.Get("MenuPair"), null, (_, _) => ShowPairWindow());
         if (host.GuideUrl is { } guideUrl) menu.Items.Add(Strings.Get("MenuGuide"), null, (_, _) => Open(guideUrl));
@@ -261,11 +268,18 @@ internal sealed class TrayApp : ApplicationContext
         {
             Caption = "Kopche", Heading = Strings.Get("ImportHeading"),
             Text = Strings.Get("ImportText", Kopche.Core.Backup.BackupService.Describe(contents, Locale)),
-            Buttons = { new TaskDialogButton(Strings.Get("ImportButton")), TaskDialogButton.Cancel },
+            Buttons = { new TaskDialogButton(Strings.Get("ImportButton")), new TaskDialogButton(Strings.Get("ImportMerge")), TaskDialogButton.Cancel },
             AllowCancel = true,
         };
         if (contents.Points.Count > 0) page.Verification = new TaskDialogVerificationCheckBox(Strings.Get("ImportPoints", contents.Points.Count)) { Checked = true };
-        if (TaskDialog.ShowDialog(page) == TaskDialogButton.Cancel) return;
+        var choice = TaskDialog.ShowDialog(page);
+        if (choice == TaskDialogButton.Cancel) return;
+        if (choice.Text == Strings.Get("ImportMerge"))
+        {
+            // M21: the PC editor shows the file's tabs and keys to tick.
+            if (_host.EditorUrl is { } url) Open(WithView(url, "import&token=" + Kopche.Core.Editor.BackupWeb.Offer(contents)));
+            return;
+        }
         try
         {
             var withPoints = page.Verification?.Checked == true;

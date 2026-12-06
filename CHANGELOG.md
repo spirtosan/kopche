@@ -5,6 +5,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Import: choose **Replace everything** or **Add to mine**. "Add to mine" lists the file's tabs and keys to tick;
+  nothing of yours changes, a tab with a name you have comes in as "Name (2)", the steps the keys use come along. A
+  restore point is saved first, so the Undo bar takes it back
 - More on the PC Settings page: **OBS connection** (on/off, address, port, password as dots; works at once, shows
   whether OBS is reached; the password is never in exports or restore points), **Start with Windows** (same as the
   tray tick) and the **deck port** with *Reset to default* and a warning that paired phones must be paired again

@@ -20,6 +20,7 @@ public sealed class SettingsPage
     private readonly Backup.BackupService? _backups;
     private readonly IReadOnlyList<State.IAgentStatusPart> _status;
     private readonly StartAtLogin? _autoStart;
+    private readonly Network.UsbHelper? _usb;
 
     /// <summary>The languages offered (settings.json "language"); "auto" = follow Windows.</summary>
     public static readonly string[] Languages = ["auto", .. Lang.All];
@@ -28,8 +29,9 @@ public sealed class SettingsPage
     public event Action<string, bool>? RiskyChanged;
 
     public SettingsPage(AgentOptions options, PluginRegistry plugins, Backup.BackupService? backups = null,
-        IEnumerable<State.IAgentStatusPart>? status = null, StartAtLogin? autoStart = null)
+        IEnumerable<State.IAgentStatusPart>? status = null, StartAtLogin? autoStart = null, Network.UsbHelper? usb = null)
     {
+        _usb = usb;
         _options = options;
         _plugins = plugins;
         _manifests = new ManifestCatalog(plugins);
@@ -82,6 +84,14 @@ public sealed class SettingsPage
             // M20: null = this copy of Kopche doesn't manage it (a test or demo run).
             ["startWithWindows"] = _autoStart?.IsOn,
             ["port"] = savedPort,
+            // M22: the USB cable helper (adb): off / installed / kopche / downloading / missing.
+            ["usb"] = _usb == null ? null : new JsonObject
+            {
+                ["status"] = _usb.Status,
+                ["path"] = _usb.AdbPath,
+                ["version"] = _usb.Status == "kopche" ? Network.AdbSetup.Version() : null,
+                ["terms"] = Network.AdbSetup.TermsUrl,
+            },
             ["portInUse"] = _options.Port,
             ["portDefault"] = AgentOptions.DefaultPort,
             ["risky"] = new JsonArray(Risky.Select(p => (JsonNode)new JsonObject
@@ -152,6 +162,20 @@ public sealed class SettingsPage
             { throw new SettingsException("settings.write-failed", WriteFailed(locale)); }
         }
         finally { gate?.Release(); }
+    }
+
+    /// <summary>M22: downloads Google's adb (the user agreed on the page) and starts the USB cable route.</summary>
+    public async Task SetUpUsbAsync(string? locale)
+    {
+        if (_usb == null) throw new SettingsException("settings.unavailable", Lang.Pick(locale, ("This copy of Kopche can't change that (a test run).", "Това копие на Kopche не може да го промени (тестово пускане).", "Эта копия Kopche не может это изменить (тестовый запуск).")));
+        try { await _usb.SetUpAsync(); }
+        catch (Network.AdbSetupException e)
+        {
+            throw new SettingsException(e.Code, Lang.Pick(locale, (
+                $"The USB helper could not be set up: {e.Message} Wi-Fi still works.",
+                $"USB помощникът не можа да се настрои: {e.Message} Wi-Fi продължава да работи.",
+                $"Не удалось настроить помощник USB: {e.Message} Wi-Fi продолжает работать.")));
+        }
     }
 
     /// <summary>M20: the deck port (used from the next start). Paired phones remember the old one.</summary>

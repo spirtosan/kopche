@@ -48,9 +48,12 @@
   <data name="ImportHeading" xml:space="preserve"><value>Import these settings?</value></data>
   <data name="ImportText" xml:space="preserve"><value>{0}
 
-Your keys and settings now are replaced. They are saved first as a restore point, so you can undo this (Restore points…). Paired phones stay paired; phones update at once.</value></data>
+Replace everything: your keys and settings now are replaced. They are saved first as a restore point, so you can undo this (Restore points…). Paired phones stay paired; phones update at once.
+
+Add to mine: you tick the tabs and keys to take; nothing of yours changes. A tab with a name you have comes in as "Name (2)".</value></data>
   <data name="ImportPoints" xml:space="preserve"><value>Also add the restore points in the file ({0})</value></data>
-  <data name="ImportButton" xml:space="preserve"><value>Import</value></data>
+  <data name="ImportButton" xml:space="preserve"><value>Replace everything</value></data>
+  <data name="ImportMerge" xml:space="preserve"><value>Add to mine…</value></data>
   <data name="ImportDone" xml:space="preserve"><value>Settings were imported. To undo: Restore points… → "Before import".</value></data>
   <data name="FileFilter" xml:space="preserve"><value>Kopche settings (*.zip)|*.zip</value></data>
   <data name="MenuAutoCopy" xml:space="preserve"><value>Automatic backup copy…</value></data>
@@ -67,5 +70,6 @@ Now: {0}</value></data>
   <data name="AskOpenFolder" xml:space="preserve"><value>Open the Kopche folder?</value></data>
   <data name="MenuRestart" xml:space="preserve"><value>Restart Kopche</value></data>
   <data name="BalloonRestarted" xml:space="preserve"><value>Kopche restarted. Phones reconnect by themselves.</value></data>
+  <data name="MenuUsbSetup" xml:space="preserve"><value>Set up the USB cable…</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Settings…</value></data>
 </root>

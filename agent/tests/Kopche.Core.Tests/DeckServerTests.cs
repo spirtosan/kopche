@@ -999,6 +999,35 @@ public sealed class DeckServerTests : IAsyncLifetime
 
     }
 
+    // ---------- M21: Import → "Add to mine" ----------
+
+    [Fact]
+    public async Task Import_add_to_mine_adds_the_ticked_tab_after_a_restore_point_and_can_be_undone()
+    {
+        var backups = _host.Services.GetRequiredService<Kopche.Core.Backup.BackupService>();
+        var zip = backups.Export(includePoints: false); // this PC's own keys: every tab name is taken
+        var before = LayoutJson;
+        using var http = PcEditor();
+        var opened = JsonNode.Parse(await (await http.PostAsync("/edit/api/backups/open?locale=en", new ByteArrayContent(zip))).Content.ReadAsStringAsync())!;
+        Assert.True(opened["ok"]!.GetValue<bool>());
+        var tab = opened["tabs"]![0]!;
+        var tabId = tab["id"]!.GetValue<string>();
+        var firstKey = tab["keys"]![0]!["id"]!.GetValue<string>();
+        var token = opened["token"]!.GetValue<string>();
+        Assert.Equal(tabId, JsonNode.Parse(await http.GetStringAsync($"/edit/api/backups/pending?token={token}&locale=en"))!["tabs"]![0]!["id"]!.GetValue<string>());
+
+        var body = new JsonObject { ["tabs"] = new JsonObject { [tabId] = new JsonArray(firstKey) } };
+        var merged = JsonNode.Parse(await (await http.PostAsync($"/edit/api/backups/merge?token={token}&locale=en", new StringContent(body.ToJsonString()))).Content.ReadAsStringAsync())!;
+        Assert.True(merged["ok"]!.GetValue<bool>(), merged.ToJsonString());
+        Assert.Equal(1, merged["keys"]!.GetValue<int>());
+        Assert.EndsWith(" (2)", merged["tabs"]![0]!.GetValue<string>());
+        await WaitUntilAsync(() => _host.Server.Layout.Profiles.Count == JsonNode.Parse(before)!["profiles"]!.AsArray().Count + 1, "the added tab in the running layout");
+        // The token is used up; the restore point before it undoes it.
+        Assert.False(JsonNode.Parse(await (await http.PostAsync($"/edit/api/backups/merge?token={token}", new StringContent(body.ToJsonString()))).Content.ReadAsStringAsync())!["ok"]!.GetValue<bool>());
+        await backups.RestoreAsync(merged["undo"]!.GetValue<string>());
+        Assert.Equal(JsonNode.Parse(before)!["profiles"]!.ToJsonString(), JsonNode.Parse(LayoutJson)!["profiles"]!.ToJsonString());
+    }
+
     // ---------- M20: OBS connection, Start with Windows, deck port on the Settings page ----------
 
     [Fact]

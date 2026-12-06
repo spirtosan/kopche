@@ -178,4 +178,7 @@
     <string name="obs_sources">Източници (Лично, не за стрийма)</string>
     <string name="obs_sources_note">Кой източник в OBS е микрофонът, играта, Discord, камерата… Ползват ги Личен разговор, Служебен разговор, Задръж за тишина и Какво чува стриймът. Променя се само OBS: ти и приятелите ти продължавате да се чувате.</string>
     <string name="obs_source_missing">В OBS вече няма източник „%1$s“</string>
+    <string name="usb_note">Свързан през Wi-Fi. Искаш кабел? Включи „Отстраняване на грешки през USB“.</string>
+    <string name="usb_note_how">Как?</string>
+    <string name="usb_note_never">Не показвай пак</string>
 </resources>

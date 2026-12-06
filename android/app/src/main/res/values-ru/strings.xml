@@ -178,4 +178,7 @@
     <string name="obs_sources">Источники (лично, не для стрима)</string>
     <string name="obs_sources_note">Какой источник в OBS — микрофон, игра, Discord, камера… Их используют Личный разговор, Рабочий звонок, Удерживать для тишины и Что слышит стрим. Меняется только OBS: вы и друзья по-прежнему слышите друг друга.</string>
     <string name="obs_source_missing">В OBS больше нет источника «%1$s»</string>
+    <string name="usb_note">Подключено по Wi-Fi. Нужен кабель? Включите отладку по USB.</string>
+    <string name="usb_note_how">Как?</string>
+    <string name="usb_note_never">Больше не показывать</string>
 </resources>
