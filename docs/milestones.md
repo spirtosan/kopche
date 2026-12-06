@@ -244,7 +244,7 @@ Part 2 — "Private from stream" (mute in OBS only, Windows audio untouched):
 4. ☑ Tests (unit + e2e part `private` with the real OBS), guide page "Keep things off stream" (en/bg/ru).
 
 Part 3 (bonus) — weekly automatic export:
-1. ☐ Setting + tray item "Automatic backup copy" (off / weekly, a folder; Google Drive / OneDrive suggested), the
+1. ☑ Tray item "Automatic backup copy" (off / weekly, a folder; Google Drive / OneDrive suggested), the
    last 8 copies kept, missed weeks retried, a tray notice after 2 missed weeks.
 
 **Definition of done:** every ☐ above ticked; unit tests and the full e2e pass on the Redmi; guide pages and pictures

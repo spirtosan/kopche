@@ -53,4 +53,14 @@
   <data name="ImportButton" xml:space="preserve"><value>Внеси</value></data>
   <data name="ImportDone" xml:space="preserve"><value>Настройките са внесени. За отмяна: Точки за връщане… → „Преди внасяне“.</value></data>
   <data name="FileFilter" xml:space="preserve"><value>Настройки на Kopche (*.zip)|*.zip</value></data>
+  <data name="MenuAutoCopy" xml:space="preserve"><value>Автоматично резервно копие…</value></data>
+  <data name="AutoCopyHeading" xml:space="preserve"><value>Автоматично резервно копие</value></data>
+  <data name="AutoCopyText" xml:space="preserve"><value>Веднъж седмично Kopche слага копие на бутоните и настройките ти в папка. Пазят се последните 8 копия. Папка в OneDrive или Google Drive го пази и в облака.
+
+Сега: {0}</value></data>
+  <data name="AutoCopyOff" xml:space="preserve"><value>изключено</value></data>
+  <data name="AutoCopyChoose" xml:space="preserve"><value>Избери папка…</value></data>
+  <data name="AutoCopyTurnOff" xml:space="preserve"><value>Изключи</value></data>
+  <data name="AutoCopyOn" xml:space="preserve"><value>Всяка седмица копие отива в {0}</value></data>
+  <data name="AutoCopyMissed" xml:space="preserve"><value>Няма резервно копие от 2 седмици: папката {0} я няма. Трей → Резервни копия → Автоматично резервно копие.</value></data>
 </root>

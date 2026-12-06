@@ -103,6 +103,7 @@ public sealed class AgentHost : IAsyncDisposable
         builder.Services.AddSingleton<RecipeRunner>();
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<Backup.BackupService>();
+        builder.Services.AddSingleton<Backup.AutoCopy>();
         builder.Services.AddSingleton<Editor.EditorService>();
         builder.Services.AddSingleton<Editor.ILayoutStore>(sp => sp.GetRequiredService<Editor.EditorService>());
         builder.Services.AddSingleton<DeckServer>();
@@ -260,6 +261,9 @@ public sealed class AgentHost : IAsyncDisposable
             try { var d = await backups.ImportAsync(Backup.BackupService.Open(File.ReadAllBytes(path))); return Json(new JsonObject { ["ok"] = true, ["undo"] = d.UndoPointId }); }
             catch (Backup.BackupException e) { return Json(new JsonObject { ["ok"] = false, ["code"] = e.Code, ["message"] = e.Message }); }
         });
+        var autoCopy = app.Services.GetRequiredService<Backup.AutoCopy>();
+        test.MapPost("/auto-copy", (string? folder) => { autoCopy.SetFolder(string.IsNullOrEmpty(folder) ? null : folder); return Json(new JsonObject { ["folder"] = autoCopy.Folder, ["lastFile"] = autoCopy.Current.LastFile }); });
+        test.MapPost("/auto-copy/check", () => Json(new JsonObject { ["written"] = autoCopy.Check() }));
         test.MapGet("/editor",() => Json(new JsonObject { ["url"] = host.EditorUrl }));
         test.MapGet("/adb", () => Json(new JsonArray((host._adb?.ReversedSerials ?? []).Select(s => (JsonNode)s!).ToArray())));
         test.MapPost("/quit", () => { _ = Task.Run(async () => { await Task.Delay(100); host.QuitRequested?.Invoke(); }); return Json(new JsonObject { ["ok"] = true }); });
@@ -320,6 +324,7 @@ public sealed class AgentHost : IAsyncDisposable
             Server.Notice("settings-restored", ("Settings were restored", "Настройките са възстановени", "Настройки восстановлены"));
         };
         backups.Start();
+        _app.Services.GetRequiredService<Backup.AutoCopy>().Start();
         foreach (var g in _app.Services.GetServices<IKeyGenerator>()) g.Changed += () => Reload(g.Name + " changed");
         // A generator may have changed between the first layout build and the subscription above.
         if (_app.Services.GetServices<IKeyGenerator>().Any()) Reload("start");

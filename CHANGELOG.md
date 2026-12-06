@@ -11,6 +11,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   the OBS scenes screen (phone and PC). A second tap puts back exactly what the key changed; a gentle pulse reminds you
   after 5 minutes; grey with "!" when a source is not chosen. [PROTOCOL CHANGE] press down/up, key hold, pulse, chips
 - Guide page "Keep things off stream" (en/bg/ru)
+- Automatic backup copy (tray → Backups): once a week an export goes to a folder you choose (OneDrive / Google Drive
+  suggested when found); the last 8 copies stay; a missing folder is tried again every hour, a tray message after 2
+  weeks without a copy
 - PC app starts with Windows (on by default; tray → **Start with Windows** turns it off and on). A second copy quits quietly
   instead of showing a message; started by hand, the running copy shows a tray balloon
 - Phone: a small "Hold for Settings" hint next to the gear until Settings is opened once on that phone; a quick tap

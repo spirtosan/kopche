@@ -100,3 +100,21 @@ settings. If OBS on the new PC has a password, see [OBS (streaming)](obs.md).
 In all of these cases **nothing was changed**.
 
 A zip made by an older Kopche, or your settings folder zipped by hand, is converted and imported.
+
+## Automatic backup copy (every week)
+
+Kopche can put a copy of your keys and settings in a folder once a week, by itself. Choose a folder of OneDrive or
+Google Drive, and the copy is also safe in the cloud — even if the PC breaks.
+
+1. Right-click the Kopche icon → **Backups → Automatic backup copy…**
+2. Click **OneDrive** or **Google Drive** (shown if they are on this PC), or **Choose a folder…**
+3. The first copy is made at once, in a folder *Kopche backups*. Then one every week.
+
+- The last **8** copies stay; older ones are deleted. Other files in the folder are not touched.
+- A copy is a normal export file: bring it back with **Import settings…** (see above).
+- If the folder is not there (e.g. a USB drive is not plugged in), Kopche tries again every hour. After 2 weeks
+  without a copy, a message by the tray icon tells you.
+- To stop: the same menu → **Turn off**. A tick in the menu shows that it is on.
+
+Example: you choose OneDrive. Every Sunday a file like `Kopche backup 2026-12-06 2000.zip` appears in
+*OneDrive → Kopche backups*, and OneDrive puts it in the cloud.

@@ -90,6 +90,11 @@ for source slots.
   mute the Game source for a private moment.
 - Tests with the real OBS use a separate scene collection "Kopche test" (tools/obs-test.mjs); OBS is switched back to
   your own collection afterwards. The "Kopche test" collection stays in OBS (OBS can't delete it from outside).
+- Part 3: the automatic copy setting lives in `auto-copy.json` (this PC only), not in settings.json, so a restore or
+  import never changes where this PC copies to. The weekly copy has no restore points (keeps it small). File name
+  `Kopche backup yyyy-MM-dd HHmm.zip`; only those files count for "keep 8". First check 2 minutes after start,
+  then hourly (start-up is never slowed). Google Drive is found by its usual folders or a drive labelled "Google…"
+  (drives C and D are not scanned for it).
 - Guide pictures for this page: a new `--demo-obs` start option (demo setup, but OBS connected and keys really run).
 
 ### Needs you in the morning

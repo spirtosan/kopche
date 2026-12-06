@@ -53,4 +53,14 @@ Your keys and settings now are replaced. They are saved first as a restore point
   <data name="ImportButton" xml:space="preserve"><value>Import</value></data>
   <data name="ImportDone" xml:space="preserve"><value>Settings were imported. To undo: Restore points… → "Before import".</value></data>
   <data name="FileFilter" xml:space="preserve"><value>Kopche settings (*.zip)|*.zip</value></data>
+  <data name="MenuAutoCopy" xml:space="preserve"><value>Automatic backup copy…</value></data>
+  <data name="AutoCopyHeading" xml:space="preserve"><value>Automatic backup copy</value></data>
+  <data name="AutoCopyText" xml:space="preserve"><value>Once a week Kopche puts a copy of your keys and settings in a folder. The last 8 copies stay. A OneDrive or Google Drive folder also keeps it safe in the cloud.
+
+Now: {0}</value></data>
+  <data name="AutoCopyOff" xml:space="preserve"><value>off</value></data>
+  <data name="AutoCopyChoose" xml:space="preserve"><value>Choose a folder…</value></data>
+  <data name="AutoCopyTurnOff" xml:space="preserve"><value>Turn off</value></data>
+  <data name="AutoCopyOn" xml:space="preserve"><value>Every week a copy goes to {0}</value></data>
+  <data name="AutoCopyMissed" xml:space="preserve"><value>No backup copy for 2 weeks: the folder {0} is not there. Tray → Backups → Automatic backup copy.</value></data>
 </root>

@@ -68,6 +68,14 @@ internal sealed class TrayApp : ApplicationContext
             bk.DropDownItems.Add(new ToolStripSeparator());
             bk.DropDownItems.Add(Strings.Get("MenuExport"), null, (_, _) => Export(backups));
             bk.DropDownItems.Add(Strings.Get("MenuImport"), null, (_, _) => Import(backups));
+            if (host.Services.GetService(typeof(Kopche.Core.Backup.AutoCopy)) is Kopche.Core.Backup.AutoCopy autoCopy)
+            {
+                bk.DropDownItems.Add(new ToolStripSeparator());
+                var auto = new ToolStripMenuItem(Strings.Get("MenuAutoCopy"), null, (_, _) => ChooseAutoCopy(autoCopy));
+                bk.DropDownItems.Add(auto);
+                bk.DropDownOpening += (_, _) => auto.Checked = autoCopy.Folder != null;
+                autoCopy.Missed += folder => _ui.Post(_ => _icon.ShowBalloonTip(8000, "Kopche", Strings.Get("AutoCopyMissed", folder), ToolTipIcon.Warning), null);
+            }
             menu.Items.Add(bk);
         }
         menu.Items.Add(new ToolStripSeparator());
@@ -119,6 +127,44 @@ internal sealed class TrayApp : ApplicationContext
     }
 
     private static string Locale => System.Globalization.CultureInfo.CurrentUICulture.Name;
+
+    /// <summary>Tray → Backups → Automatic backup copy…: a cloud folder found on this PC, another folder, or off.</summary>
+    private void ChooseAutoCopy(Kopche.Core.Backup.AutoCopy autoCopy)
+    {
+        var page = new TaskDialogPage
+        {
+            Caption = "Kopche", Heading = Strings.Get("AutoCopyHeading"),
+            Text = Strings.Get("AutoCopyText", autoCopy.Folder ?? Strings.Get("AutoCopyOff")),
+            AllowCancel = true,
+        };
+        var suggested = new Dictionary<TaskDialogButton, string>();
+        foreach (var (name, folder) in Kopche.Core.Backup.AutoCopy.Suggestions())
+        {
+            var b = new TaskDialogButton(name);
+            suggested[b] = folder;
+            page.Buttons.Add(b);
+        }
+        var choose = new TaskDialogButton(Strings.Get("AutoCopyChoose"));
+        var off = new TaskDialogButton(Strings.Get("AutoCopyTurnOff"));
+        page.Buttons.Add(choose);
+        if (autoCopy.Folder != null) page.Buttons.Add(off);
+        page.Buttons.Add(TaskDialogButton.Cancel);
+        var answer = TaskDialog.ShowDialog(page);
+        string? target = null;
+        if (answer == off) { autoCopy.SetFolder(null); return; }
+        if (suggested.TryGetValue(answer, out var f)) target = f;
+        else if (answer == choose)
+        {
+            using var pick = new FolderBrowserDialog { Description = Strings.Get("AutoCopyHeading"), UseDescriptionForTitle = true, SelectedPath = autoCopy.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) };
+            if (pick.ShowDialog() != DialogResult.OK) return;
+            target = pick.SelectedPath;
+        }
+        if (target == null) return;
+        try { Directory.CreateDirectory(target); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MessageBox.Show(Strings.Get("ExportFailed", e.Message), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        Task.Run(() => autoCopy.SetFolder(target));   // the first copy is written now, off the tray's thread
+        _icon.ShowBalloonTip(4000, "Kopche", Strings.Get("AutoCopyOn", target), ToolTipIcon.None);
+    }
 
     private void Export(Kopche.Core.Backup.BackupService backups)
     {
