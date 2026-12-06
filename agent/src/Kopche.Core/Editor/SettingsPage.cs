@@ -21,6 +21,7 @@ public sealed class SettingsPage
     private readonly IReadOnlyList<State.IAgentStatusPart> _status;
     private readonly StartAtLogin? _autoStart;
     private readonly Network.UsbHelper? _usb;
+    private readonly Chat.ChatHub? _chat;
 
     /// <summary>The languages offered (settings.json "language"); "auto" = follow Windows.</summary>
     public static readonly string[] Languages = ["auto", .. Lang.All];
@@ -29,8 +30,10 @@ public sealed class SettingsPage
     public event Action<string, bool>? RiskyChanged;
 
     public SettingsPage(AgentOptions options, PluginRegistry plugins, Backup.BackupService? backups = null,
-        IEnumerable<State.IAgentStatusPart>? status = null, StartAtLogin? autoStart = null, Network.UsbHelper? usb = null)
+        IEnumerable<State.IAgentStatusPart>? status = null, StartAtLogin? autoStart = null, Network.UsbHelper? usb = null,
+        Chat.ChatHub? chat = null)
     {
+        _chat = chat;
         _usb = usb;
         _options = options;
         _plugins = plugins;
@@ -92,6 +95,8 @@ public sealed class SettingsPage
                 ["version"] = _usb.Status == "kopche" ? Network.AdbSetup.Version() : null,
                 ["terms"] = Network.AdbSetup.TermsUrl,
             },
+            // M27: the chat tab's Twitch channel and whether it is being read now (live / connecting / error / no-channel / off).
+            ["chat"] = new JsonObject { ["twitch"] = _options.TwitchChannel ?? "", ["status"] = _chat?.Status ?? "off" },
             ["portInUse"] = _options.Port,
             ["portDefault"] = AgentOptions.DefaultPort,
             ["risky"] = new JsonArray(Risky.Select(p => (JsonNode)new JsonObject
@@ -176,6 +181,22 @@ public sealed class SettingsPage
                 $"USB помощникът не можа да се настрои: {e.Message} Wi-Fi продължава да работи.",
                 $"Не удалось настроить помощник USB: {e.Message} Wi-Fi продолжает работать.")));
         }
+    }
+
+    /// <summary>
+    /// M27: the Twitch channel the chat tab reads ("" = none). "MyChannel", "@mychannel" and a twitch.tv link all
+    /// work. Works at once: the chat tab on every phone follows.
+    /// </summary>
+    public async Task SetTwitchAsync(string text, string? locale)
+    {
+        var channel = Chat.TwitchIrc.NormalizeChannel(text)
+            ?? throw new SettingsException("settings.invalid", Lang.Pick(locale, (
+                "Type the Twitch channel's name as in its link: twitch.tv/name (letters, numbers and _).",
+                "Напишете името на канала в Twitch както е във връзката: twitch.tv/име (букви, цифри и _).",
+                "Введите имя канала Twitch, как в ссылке: twitch.tv/имя (буквы, цифры и _).")));
+        if (channel == (_options.TwitchChannel ?? "")) return;
+        await WriteAsync(["chat", "twitch"], channel, locale);
+        _options.ReloadPortableSettings(); // the file is the truth; the chat hub follows
     }
 
     /// <summary>M20: the deck port (used from the next start). Paired phones remember the old one.</summary>

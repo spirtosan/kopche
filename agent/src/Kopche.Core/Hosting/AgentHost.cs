@@ -135,6 +135,9 @@ public sealed class AgentHost : IAsyncDisposable
         builder.Services.AddSingleton<Editor.EditorService>();
         builder.Services.AddSingleton<UsbHelper>();
         builder.Services.AddSingleton<Editor.SettingsPage>();
+        builder.Services.TryAddSingleton<Chat.IChatConnection, Chat.TwitchConnection>();
+        builder.Services.AddSingleton<Chat.ChatHub>();
+        builder.Services.AddSingleton(new Chat.EmoteCache(Path.Combine(options.ConfigDir, "cache", "emotes")));
         builder.Services.AddSingleton<Editor.ILayoutStore>(sp => sp.GetRequiredService<Editor.EditorService>());
         builder.Services.AddSingleton<DeckServer>();
         // Quit must be quick: decks are told immediately (CloseAll), nothing should hold the process for 30 s.
@@ -174,6 +177,19 @@ public sealed class AgentHost : IAsyncDisposable
             if (path == null) return Results.NotFound();
             ctx.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
             return Results.File(path, path.EndsWith(".png") ? "image/png" : "image/jpeg");
+        });
+
+        // M27: Twitch emote pictures for the chat tab, fetched once from Twitch and kept on this PC (same login as /img).
+        var emotes = app.Services.GetRequiredService<Chat.EmoteCache>();
+        app.MapGet("/emote/{id}", async (HttpContext ctx, string id) =>
+        {
+            if (!IsDeckPort(ctx, host)) return Results.NotFound();
+            var auth = ctx.Request.Headers.Authorization.ToString().Split(' ');
+            if (auth is not ["Kopche", var dev, var token] || server.Registry.Verify(dev, token) != Devices.DeviceRegistry.Check.Ok) return Results.StatusCode(401);
+            var path = await emotes.GetAsync(id, ctx.RequestAborted);
+            if (path == null) return Results.NotFound();
+            ctx.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+            return Results.File(path, "image/png");
         });
 
         if (editorPort != 0)
@@ -324,6 +340,19 @@ public sealed class AgentHost : IAsyncDisposable
             ? Json(new JsonObject { ["ok"] = draw(path) }) : Results.NotFound());
         test.MapGet("/process", () => Json(new JsonObject { ["pid"] = Environment.ProcessId, ["args"] = new JsonArray(Environment.GetCommandLineArgs().Skip(1).Select(a => (JsonNode)a!).ToArray()), ["editorPort"] = host.EditorPort }));
         test.MapPost("/quit", () => { _ = Task.Run(async () => { await Task.Delay(100); host.QuitRequested?.Invoke(); }); return Json(new JsonObject { ["ok"] = true }); });
+        // M27 chat: no real Twitch; lines are sent here ({"user","text","color"?,"emotes"?,"me"?} or {"raw": "<twitch line>"}).
+        var chat = app.Services.GetRequiredService<Chat.ChatHub>();
+        test.MapPost("/chat/fake", () => { chat.UseFake(); return Json(new JsonObject { ["status"] = chat.Status }); });
+        test.MapPost("/chat", async (HttpRequest req) =>
+        {
+            var b = await JsonNode.ParseAsync(req.Body) as JsonObject;
+            var raw = b?["raw"]?.GetValue<string>() ?? Chat.TestLines.Message(b?["user"]?.GetValue<string>() ?? "viewer", b?["text"]?.GetValue<string>() ?? "",
+                b?["color"]?.GetValue<string>(), b?["emotes"]?.GetValue<string>(), b?["me"]?.GetValue<bool>() == true, b?["id"]?.GetValue<string>());
+            chat.Receive(raw);
+            chat.Flush();
+            return Json(new JsonObject { ["ok"] = true });
+        });
+        test.MapGet("/chat", () => Json(JsonNode.Parse(MessageCodec.Encode(chat.Snapshot()))!));
         test.MapPost("/reset", () => { server.Events.Clear(); return Json(new JsonObject { ["ok"] = true, ["lastEvent"] = server.Events.Last }); });
     }
 

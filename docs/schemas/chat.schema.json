@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kopche.dev/v1/chat.schema.json",
+  "title": "chat",
+  "description": "A->D (M27). The chat tab's content, sent only when the layout has a chat tab: first (after the layout and snapshot) the status and the last lines with replace=true, then new lines in small batches. Read only: the deck never writes to the chat.",
+  "type": "object",
+  "required": ["type", "v", "status"],
+  "properties": {
+    "type": { "const": "chat" },
+    "v": { "$ref": "common.schema.json#/$defs/v" },
+    "route": { "$ref": "common.schema.json#/$defs/route" },
+    "status": { "enum": ["live", "connecting", "error", "no-channel", "off"], "description": "live = reading the channel; error = the PC can't reach Twitch (it keeps trying); no-channel = none set on the PC's Settings page; off = no chat tab" },
+    "channel": { "type": ["string", "null"], "pattern": "^[a-z0-9_]{2,25}$" },
+    "lines": { "type": ["array", "null"], "maxItems": 100, "items": { "$ref": "#/$defs/line" } },
+    "replace": { "type": ["boolean", "null"], "description": "true = these lines are the whole list (first message, a new channel, 'clear chat'); otherwise they come after the deck's lines" },
+    "remove": { "type": ["array", "null"], "items": { "type": "string", "maxLength": 64 }, "description": "Ids of deleted messages (a moderator deleted one, a timeout or ban)" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "line": {
+      "type": "object",
+      "required": ["id", "ts", "platform", "user", "parts"],
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "ts": { "type": "integer", "description": "Unix ms (Twitch's time)" },
+        "platform": { "enum": ["twitch"] },
+        "user": { "type": "string", "maxLength": 64, "description": "Display name" },
+        "color": { "type": ["string", "null"], "pattern": "^#[0-9A-F]{6}$", "description": "The name's colour; null = the deck picks one" },
+        "kind": { "enum": ["me", "event", null], "description": "null = a message; me = '/me' text; event = a sub, raid or gift (Twitch's own words)" },
+        "parts": {
+          "type": "array", "minItems": 1, "maxItems": 300,
+          "items": {
+            "type": "object",
+            "required": ["text"],
+            "properties": {
+              "text": { "type": "string", "maxLength": 1000 },
+              "emote": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_]{1,64}$", "description": "Twitch emote id: picture at GET /emote/<id> (same Authorization as /img); text = its name" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

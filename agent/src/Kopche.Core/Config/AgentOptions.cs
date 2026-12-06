@@ -49,6 +49,11 @@ public sealed class AgentOptions
     public string? ObsPassword { get; set; }
     /// <summary>settings.json obs.roles: which OBS scene plays which part in Go live / BRB (starting, main, brb, ending).</summary>
     public Dictionary<string, string> ObsRoles { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>M27: settings.json chat.twitch — the Twitch channel the chat tab reads (null = none).</summary>
+    public string? TwitchChannel { get; set; }
+    /// <summary>M27: the chat channel changed (Settings page, restore, import): the chat tab follows.</summary>
+    public event Action? ChatSettingsChanged;
+
     /// <summary>How often to retry while OBS is closed.</summary>
     public TimeSpan ObsRetry { get; set; } = TimeSpan.FromSeconds(5);
     /// <summary>OBS sends no event when scenes are dragged into a new order, so the scene list (only) is re-read this often.</summary>
@@ -93,6 +98,7 @@ public sealed class AgentOptions
                 foreach (var (role, scene) in roles)
                     if (scene?.GetValue<string>() is { Length: > 0 } s) ObsRoles[role] = s;
         }
+        TwitchChannel = ReadTwitch(o);
         if (o["heartbeat"] is JsonObject hb)
         {
             HeartbeatIntervalMs = hb["intervalMs"]?.GetValue<int>() ?? HeartbeatIntervalMs;
@@ -117,7 +123,13 @@ public sealed class AgentOptions
                 if (v is JsonValue jv && jv.TryGetValue<bool>(out var on)) PluginsEnabled[id] = on;
         SpeakerDevices = o?["audio"]?["speakers"] is JsonArray sp ? sp.Select(n => n!.GetValue<string>()).ToList() : null;
         MicDevices = o?["audio"]?["mic"] is JsonArray mc ? mc.Select(n => n!.GetValue<string>()).ToList() : null;
+        var twitch = ReadTwitch(o);
+        if (twitch != TwitchChannel) { TwitchChannel = twitch; ChatSettingsChanged?.Invoke(); }
     }
+
+    /// <summary>chat.twitch as a Twitch login ("" or a wrong name = none).</summary>
+    private static string? ReadTwitch(JsonObject? o) =>
+        o?["chat"]?["twitch"] is JsonValue v && v.TryGetValue<string>(out var s) && Chat.TwitchIrc.NormalizeChannel(s) is { Length: > 0 } c ? c : null;
 
     /// <summary>M20: the OBS connection was changed on the Settings page; the OBS client connects again with it.</summary>
     public event Action? ObsSettingsChanged;

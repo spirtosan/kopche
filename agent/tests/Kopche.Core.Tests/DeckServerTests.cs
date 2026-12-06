@@ -26,6 +26,7 @@ public sealed class DeckServerTests : IAsyncLifetime
     private readonly FakeInputService _input = new();
     private readonly FakeForeground _foreground = new();
     private FakeObsServer _obs = null!;
+    private readonly FakeChatConnection _chat = new();
 
     public async Task InitializeAsync()
     {
@@ -56,6 +57,7 @@ public sealed class DeckServerTests : IAsyncLifetime
             .AddSingleton<ISystemService>(_system)
             .AddSingleton<IInputService>(_input)
             .AddSingleton<IForegroundWatcher>(_foreground)
+            .AddSingleton<Kopche.Core.Chat.IChatConnection>(_chat) // M27: never the real Twitch in tests
             .AddSingleton<Kopche.Core.Actions.IOptionsSource>(new FakeApps()) // before the built-in list: first id wins
             .AddBuiltinPlugins()
             .AddObsPlugins());
@@ -499,6 +501,66 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.True((await EditAsync(deck, Op("profile-delete") with { ProfileId = tab })).Ok);
         Assert.DoesNotContain(tab, LayoutJson);
         Assert.Equal("edit.invalid", (await EditAsync(deck, Op("profile-add") with { Name = "  " })).Error!.Code);
+    }
+
+    /// <summary>M27: a Twitch connection in a test (records the channel; the test feeds lines and says "joined").</summary>
+    private sealed class FakeChatConnection : Kopche.Core.Chat.IChatConnection
+    {
+        public volatile string? Channel;
+        public volatile Action<string>? Line;
+        public volatile Action? Joined;
+
+        public async Task RunAsync(string channel, Action<string> onLine, Action onJoined, CancellationToken ct)
+        {
+            (Channel, Line, Joined) = (channel, onLine, onJoined);
+            try { await Task.Delay(Timeout.Infinite, ct); }
+            finally { Channel = null; }
+        }
+    }
+
+    [Fact]
+    public async Task A_chat_tab_shows_the_twitch_channel_set_on_the_settings_page()
+    {
+        using var deck = await ConnectAsync();
+        var add = await EditAsync(deck, Op("profile-add") with { Name = "", Kind = "chat" });
+        Assert.True(add.Ok, add.Error?.Message);
+        var tab = add.Data!["profileId"]!.GetValue<string>();
+        // The layout has the chat tab, named in the deck's language (bg); then the chat status: no channel yet.
+        var got = await deck.ReceiveUntilAsync(m => m is ChatMessage);
+        var layout = (LayoutMessage)got.Last(m => m is LayoutMessage);
+        Assert.Equal(("Чат", "chat", "chat"), (layout.Profiles[^1].Name, layout.Profiles[^1].Icon, layout.Profiles[^1].Kind));
+        Assert.Equal("no-channel", ((ChatMessage)got[^1]).Status);
+        Assert.Null(_chat.Channel); // no channel: no connection to Twitch
+
+        // Only one chat tab; no keys or pages on it.
+        Assert.Equal("edit.chat-exists", (await EditAsync(deck, Op("profile-add") with { Name = "", Kind = "chat" })).Error!.Code);
+        Assert.Equal("edit.chat-tab", (await EditAsync(deck, Op("add") with { ProfileId = tab, PageId = "p1", Key = new EditKey("x", "star") })).Error!.Code);
+        Assert.Equal("edit.chat-tab", (await EditAsync(deck, Op("page-add") with { ProfileId = tab })).Error!.Code);
+
+        // The Settings page sets the channel: the PC connects, and the deck follows the status and the lines.
+        var settings = _host.Services.GetRequiredService<Kopche.Core.Editor.SettingsPage>();
+        await settings.SetTwitchAsync("https://www.twitch.tv/My_Channel", "en");
+        Assert.Contains("my_channel", File.ReadAllText(Path.Combine(_configDir, "settings.json")));
+        await WaitUntilAsync(() => _chat.Channel == "my_channel" && _chat.Joined != null, "connected to the channel");
+        await deck.ReceiveUntilAsync(m => m is ChatMessage { Status: "connecting", Channel: "my_channel" });
+        _chat.Joined!();
+        await deck.ReceiveUntilAsync(m => m is ChatMessage { Status: "live" });
+        _chat.Line!(Kopche.Core.Chat.TestLines.Message("Viewer", "Kappa hi", "#00FF00", "25:0-4", id: "m1"));
+        var lines = (ChatMessage)(await deck.ReceiveUntilAsync(m => m is ChatMessage { Lines.Count: > 0 }))[^1];
+        Assert.Equal([new ChatPart("Kappa", "25"), new ChatPart(" hi")], lines.Lines![0].Parts);
+        _chat.Line!("@target-msg-id=m1 :tmi.twitch.tv CLEARMSG #my_channel :Kappa hi");
+        Assert.Equal(["m1"], ((ChatMessage)(await deck.ReceiveUntilAsync(m => m is ChatMessage { Remove: not null }))[^1]).Remove!);
+
+        // A deck that connects later gets the last lines at once.
+        _chat.Line!(Kopche.Core.Chat.TestLines.Message("Ann", "hello", id: "m2"));
+        await WaitUntilAsync(() => _host.Services.GetRequiredService<Kopche.Core.Chat.ChatHub>().Snapshot().Lines!.Count == 1, "the line kept");
+        using var later = await ConnectAsync("deck2");
+        var first = await later.ReceiveAsync<ChatMessage>();
+        Assert.Equal(("live", true, "m2"), (first.Status, first.Replace, first.Lines!.Single().Id));
+
+        // Deleting the tab stops reading the chat.
+        Assert.True((await EditAsync(deck, Op("profile-delete") with { ProfileId = tab })).Ok);
+        await WaitUntilAsync(() => _chat.Channel == null, "disconnected from Twitch");
     }
 
     [Fact]

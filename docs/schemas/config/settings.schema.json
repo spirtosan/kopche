@@ -7,6 +7,14 @@
     "$schema": { "type": "string" },
     "port": { "type": "integer", "minimum": 1024, "maximum": 65535, "default": 48200 },
     "language": { "enum": ["auto", "en", "bg", "ru"], "default": "auto" },
+    "chat": {
+      "description": "M27: what the chat tab shows (set on the PC editor's Settings page)",
+      "type": "object",
+      "properties": {
+        "twitch": { "type": "string", "pattern": "^([A-Za-z0-9_]{2,25})?$", "description": "Twitch channel name (as in twitch.tv/<name>); empty = none" }
+      },
+      "additionalProperties": false
+    },
     "dryRun": { "type": "boolean", "default": false },
     "testEndpoint": { "type": "boolean", "default": false },
     "testPort": { "type": "integer", "minimum": 1024, "maximum": 65535, "default": 48201 },

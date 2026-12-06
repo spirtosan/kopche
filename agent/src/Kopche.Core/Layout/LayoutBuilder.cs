@@ -197,7 +197,8 @@ public static class LayoutBuilder
                 folders.Add(new LayoutFolder(f["id"]!.GetValue<string>(), [back, .. chunks.FirstOrDefault() ?? []], Localize(f["name"], locale)));
             }
             if (pages.Count == 0) pages.Add(new LayoutPage("p1", []));
-            profiles.Add(new LayoutProfile(pid, Localize(p["name"], locale) ?? pid, pages, folders.Count > 0 ? folders : null, p["icon"]?.GetValue<string>()));
+            profiles.Add(new LayoutProfile(pid, Localize(p["name"], locale) ?? pid, pages, folders.Count > 0 ? folders : null, p["icon"]?.GetValue<string>(),
+                p["kind"]?.GetValue<string>() == "chat" ? "chat" : null));
         }
         if (profiles.Count == 0) throw new InvalidDataException("layout has no profiles");
         // Unknown ids (a profile removed from the config) are dropped; nothing left = default (the first ones that fit).

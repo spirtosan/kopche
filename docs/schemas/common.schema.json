@@ -129,7 +129,8 @@
         "name": { "type": "string", "maxLength": 24 },
         "icon": { "$ref": "#/$defs/icon" },
         "pages": { "type": "array", "items": { "$ref": "#/$defs/page" }, "minItems": 1 },
-        "folders": { "type": "array", "items": { "$ref": "#/$defs/folder" } }
+        "folders": { "type": "array", "items": { "$ref": "#/$defs/folder" } },
+        "kind": { "enum": ["chat", null], "description": "M27: chat = a chat tab (no keys; the deck shows the chat messages). Absent = a normal tab" }
       }
     },
     "keyState": {

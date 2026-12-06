@@ -135,6 +135,7 @@ Direction: **D→A** deck to agent, **A→D** agent to deck.
 | `editor` | D→A | edit mode request (§5.4) | `id`, `op`, `source?`, `keyId?`, `toKeyId?`, `profileId?`, `pageId?`, `folderId?`, `key?`, `data?` |
 | `editor-result` | A→D | answer to one `editor` request | `id`, `ok`, `data?`, `error?` |
 | `notice` | A→D | (backups) something to show on the deck: `settings-restored` = a restore point or an import was put back on the PC — the deck shows the text and leaves edit mode (the new `layout` follows as usual) · M17 `actions-changed` = a risky action was turned on or off on the PC (Settings page): the deck shows the text and asks for the `catalog` again, so an open key form greys or un-greys that action without reconnecting (also done after `settings-restored`) | `code`, `text` (deck's language, e.g. "Turned on on the PC: Press keys") |
+| `chat` | A→D | (M27) the chat tab's status and lines (§5.6) | `status`, `channel?`, `lines[]?{id, ts, platform, user, color?, kind?, parts[]{text, emote?}}`, `replace?`, `remove[]?` |
 | `error` | A→D / D→A | generic protocol error (malformed message, unknown key …) | `code`, `message`, `refId?` |
 
 ### 5.1 Shared objects
@@ -232,6 +233,7 @@ kept as `default.json.bak`); the agent's config watcher reloads it and **every**
 | `image` | `data` (base64 PNG/JPEG ≤ 512 KB; the deck sends 256 px) | `icon` = `img:<sha256>`; the picture is served at `GET /img/<sha256>` |
 | `move` (M9) | as above + `toProfileId` and `toPageId` or `toFolderId` (instead of `toKeyId`) | `keyId` — the key goes to the end of that page/folder, any tab; a folder key stays in its own tab and can't go inside itself |
 | `profile-add` (M9) | `name`, `icon?` | `profileId` (new, `t-xxxxxx`) with one empty page `p1` |
+| `profile-add` (M27) | + `kind: "chat"` — the chat tab (only one: else `edit.chat-exists`; `name: ""` = "Chat" in every language, icon `chat`). Keys and pages can't go on it (`edit.chat-tab`) | `profileId` |
 | `profile-update` (M9) | `profileId`, `name?`, `icon?` (`""` = none), `index?` (new place) | — |
 | `profile-delete` (M9) | `profileId` | — its pages, folders and keys nothing else uses go too; the last tab can't go (`edit.last-one`) |
 | `page-add` (M9) | `profileId`, `name?` | `pageId` (`p2`, `p3`…) |
@@ -276,11 +278,28 @@ deck gets the new `layout` the same way.
 | `POST /edit/api/restart?locale=` | (M17) "Restart Kopche", the same as the tray item: `{ok: true}` (the agent quits ~0.2 s later and a new copy with the same start options takes over; this page's address and secret stay the same), or `{ok: false, code: settings.broken, message}` (settings.json has a mistake on line N: nothing restarts) |
 | `POST /edit/api/backups/open` (body: a zip) → `POST /edit/api/backups/import?token=&points=` | open checks the file and says what is inside (`token`, `text`, `points`, `converted`; refused: `backup.broken`, `backup.newer`); import puts it back (a "Before import" point first). M21: open also returns `tabs[]{id, name, icon, keys[]{id, label, icon, folderKeys}}` (OBS scene keys are not offered) |
 | `POST /edit/api/settings` `{usb: "setup"}` | (M22) downloads Google's adb (the page asked first) and starts the USB cable route; the settings state has `usb{status: off/installed/kopche/downloading/missing, path, version, terms}`; refused: `adb.download`, `adb.unsigned`, `adb.broken`, `adb.write`, `adb.off` |
+| `POST /edit/api/settings` `{chat: {twitch}}` | (M27) the Twitch channel the chat tab reads (`""` = none; "MyName", "@myname" and a twitch.tv link all work; `settings.invalid` otherwise). Works at once. The settings state has `chat{twitch, status}` (status as in the `chat` message) |
 | `GET /edit/api/backups/pending?token=` | (M21) the file the tray opened for "Add to mine" (same answer as open) |
 | `POST /edit/api/backups/merge?token=` `{tabs: {"<tab id>": ["<key id>", …]}}` | (M21) "Add to mine": adds the ticked tabs with their ticked keys (a "Before import" point first; nothing of this PC's layout changes; a taken tab name → "Name (2)", taken ids → new ones, the recipes they use come along in `recipes/imported-<time>.json`, a same-named different recipe → "name-2"); answer `undo`, `tabs[]` (added names), `keys` (count); `backup.nothing` when no tab is ticked. Decks get `notice` `settings-restored` with "Keys were added from a settings file" |
 
 Every `/edit/api/*` call needs the header `X-Kopche-Editor: <secret>` (401 otherwise); a custom header also keeps
 other web pages in the browser from calling it. Only changes made in the page can be undone (last 50).
+
+### 5.6 Chat tab (M27)
+
+A profile with `kind: "chat"` is a chat tab: its one page stays empty and the deck draws the chat there instead of
+keys. Read only: the deck never writes to the chat. The PC reads the Twitch channel set on the Settings page
+(settings.json `chat.twitch`) anonymously (no account, no token) — **only while the layout has a chat tab**.
+
+- After `layout` + `state-snapshot`, a deck whose layout has a chat tab gets `chat` with `replace: true`, the
+  `status` and the last 100 lines. New lines follow in batches (at most ~5 a second). A layout without a chat tab gets
+  no `chat` messages.
+- `status`: `live` · `connecting` · `error` (the PC can't reach Twitch; it tries again after 2, 5, 10, 30, 60 s) ·
+  `no-channel` (the deck says where to set it) · `off`.
+- A deleted message, a timeout or a ban: `remove: [ids]`. "Clear chat" and a new channel: `replace: true`.
+- Emotes: a part with `emote: <id>` is a Twitch emote; the deck fetches `GET /emote/<id>` on the deck port (same
+  `Authorization: Kopche <deviceId> <token>` as `/img`). The PC fetches it once from Twitch and keeps it in
+  `cache\emotes` (so a phone on a USB cable without internet still sees it); on failure the deck shows `text`.
 
 ## 6. Pairing QR payload
 

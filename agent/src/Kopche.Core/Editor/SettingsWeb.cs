@@ -46,7 +46,9 @@ public static class SettingsWeb
                     await page.SetUpUsbAsync(locale);
                 else if (body?["port"] is JsonValue pv && pv.TryGetValue<int>(out var port))
                     await page.SetPortAsync(port, locale);
-                else return Json(new JsonObject { ["ok"] = false, ["code"] = "settings.invalid", ["message"] = "Send {risky:{id,on}}, {language}, {obs:{…}}, {startWithWindows}, {port} or {usb:\"setup\"}." });
+                else if (body?["chat"] is JsonObject c && c["twitch"] is JsonValue tw && tw.TryGetValue<string>(out var twitch))
+                    await page.SetTwitchAsync(twitch, locale);
+                else return Json(new JsonObject { ["ok"] = false, ["code"] = "settings.invalid", ["message"] = "Send {risky:{id,on}}, {language}, {obs:{…}}, {startWithWindows}, {port}, {chat:{twitch}} or {usb:\"setup\"}." });
                 return Json(Ok(page.State(locale)));
             }
             catch (SettingsException e) { return Json(new JsonObject { ["ok"] = false, ["code"] = e.Code, ["message"] = e.Message }); }

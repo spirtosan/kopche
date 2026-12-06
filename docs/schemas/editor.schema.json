@@ -51,6 +51,7 @@
     "data": { "type": "string", "maxLength": 700000, "description": "op=image: base64 PNG or JPEG, at most 512 KB" },
     "name": { "type": "string", "maxLength": 40, "description": "M9 profile-add/-update, page-add/-update, folder-add: the name (\"\" on page-update = no name); restore-point: the point's name (optional; none = an automatic label)" },
     "icon": { "anyOf": [ { "const": "" }, { "$ref": "common.schema.json#/$defs/icon" } ], "description": "M9 profile-add/-update, folder-add (\"\" on profile-update = no icon)" },
+    "kind": { "const": "chat", "description": "M27 profile-add: the chat tab (only one; an empty name = 'Chat' in every language; it gets no keys or pages)" },
     "index": { "type": "integer", "minimum": 0, "description": "M9 profile-update/page-update: new place among the tabs/pages" },
     "toProfileId": { "$ref": "common.schema.json#/$defs/entityId", "description": "M9 op=move: move the key to the end of another page/folder (with toPageId or toFolderId)" },
     "toPageId": { "$ref": "common.schema.json#/$defs/entityId" },

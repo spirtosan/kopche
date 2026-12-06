@@ -76,6 +76,7 @@ public sealed class DeckSession
         if (DeviceId == null) return;
         Send(_server.BuildLayout(DeviceId));
         SendSnapshot();
+        if (_server.ChatForDeck() is { } chat) Send(chat); // M27: the chat tab's status and last lines
     }
 
     internal void SendSnapshot()

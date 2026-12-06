@@ -22,6 +22,7 @@ public static class LayoutEditor
     {
         var profile = (root["profiles"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(p => p["id"]?.GetValue<string>() == profileId)
             ?? throw new EditException("edit.not-found", $"tab '{profileId}'");
+        if (IsChat(profile)) throw new EditException("edit.chat-tab", "");
         JsonObject? box;
         if (folderId != null)
             box = (profile["folders"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(f => f["id"]?.GetValue<string>() == folderId)
@@ -187,11 +188,22 @@ public static class LayoutEditor
         list.Insert(Math.Clamp(index, 0, list.Count), item);
     }
 
-    public static string AddProfile(JsonObject root, string? name, string? icon)
+    /// <summary>M27: a chat tab (kind "chat"): no keys, it shows the chat.</summary>
+    public static bool IsChat(JsonObject profile) => profile["kind"]?.GetValue<string>() == "chat";
+
+    /// <param name="kind">null = a tab for keys; "chat" = the chat tab (only one; named "Chat" in every language unless a name is given).</param>
+    public static string AddProfile(JsonObject root, string? name, string? icon, string? kind = null)
     {
+        if (kind is not (null or "chat")) throw new EditException("edit.invalid", "kind");
+        if (kind == "chat" && Profiles(root).OfType<JsonObject>().Any(IsChat)) throw new EditException("edit.chat-exists", "");
         var id = RandomId("t-", x => Profiles(root).OfType<JsonObject>().Any(p => p["id"]?.GetValue<string>() == x));
-        var p = new JsonObject { ["id"] = id, ["name"] = CleanName(name, "tab"), ["pages"] = new JsonArray(new JsonObject { ["id"] = "p1", ["keys"] = new JsonArray() }) };
+        JsonNode tabName = kind == "chat" && string.IsNullOrWhiteSpace(name)
+            ? new JsonObject { ["en"] = "Chat", ["bg"] = "Чат", ["ru"] = "Чат" }
+            : CleanName(name, "tab");
+        var p = new JsonObject { ["id"] = id, ["name"] = tabName, ["pages"] = new JsonArray(new JsonObject { ["id"] = "p1", ["keys"] = new JsonArray() }) };
         if (!string.IsNullOrEmpty(icon)) p["icon"] = icon;
+        else if (kind == "chat") p["icon"] = "chat";
+        if (kind == "chat") p["kind"] = "chat";
         Profiles(root).Add(p);
         return id;
     }
@@ -218,6 +230,7 @@ public static class LayoutEditor
     public static string AddPage(JsonObject root, string? profileId, string? name)
     {
         var p = Profile(root, profileId);
+        if (IsChat(p)) throw new EditException("edit.chat-tab", "");
         var pages = List(p, "pages", create: true);
         var n = pages.Count + 1;
         while (pages.OfType<JsonObject>().Any(x => x["id"]?.GetValue<string>() == $"p{n}")) n++;

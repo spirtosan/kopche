@@ -78,7 +78,8 @@
           "additionalProperties": false
         },
         "pages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/page" } },
-        "folders": { "type": "array", "items": { "$ref": "#/$defs/page" } }
+        "folders": { "type": "array", "items": { "$ref": "#/$defs/page" } },
+        "kind": { "const": "chat", "description": "M27: a chat tab. Its page stays empty; the deck shows the chat of the channel set in settings.json chat.twitch" }
       },
       "additionalProperties": false
     }

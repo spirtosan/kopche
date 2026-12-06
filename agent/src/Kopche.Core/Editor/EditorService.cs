@@ -273,7 +273,7 @@ public sealed class EditorService : ILayoutStore
                     else LayoutEditor.Move(LayoutEditor.Container(root, m.ProfileId, m.PageId, m.FolderId), keyId, m.ToKeyId);
                     break;
                 case "profile-add":
-                    result["profileId"] = LayoutEditor.AddProfile(root, m.Name, m.Icon);
+                    result["profileId"] = LayoutEditor.AddProfile(root, m.Name, m.Icon, m.Kind);
                     break;
                 case "profile-update":
                     LayoutEditor.UpdateProfile(root, m.ProfileId, m.Name, m.Icon, m.Index);
@@ -448,6 +448,8 @@ public sealed class EditorService : ILayoutStore
         ["edit.image-too-big"] = ("The picture is too big", "Картинката е твърде голяма", "Картинка слишком большая"),
         ["edit.unknown-op"] = ("Unknown editor request", "Непозната заявка", "Неизвестный запрос"),
         ["edit.nothing-to-undo"] = ("Nothing to undo", "Няма какво да се отмени", "Нечего отменять"),
+        ["edit.chat-tab"] = ("A chat tab has no keys", "Разделът за чат няма бутони", "У вкладки чата нет кнопок"),
+        ["edit.chat-exists"] = ("There is a chat tab already", "Вече има раздел за чат", "Вкладка чата уже есть"),
         ["edit.last-one"] = ("This is the last one", "Това е последното", "Это последнее"),
         ["edit.changed-elsewhere"] = ("The keys were changed somewhere else (a phone or the file), so undo is off", "Бутоните са променени другаде (телефон или файла), затова отмяната е спряна", "Кнопки изменены в другом месте (телефон или файл), поэтому отмена отключена"),
     };

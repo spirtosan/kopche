@@ -52,7 +52,9 @@ public sealed record LayoutProfile(
     string Name,
     IReadOnlyList<LayoutPage> Pages,
     IReadOnlyList<LayoutFolder>? Folders = null,
-    string? Icon = null);
+    string? Icon = null,
+    /// <summary>M27: "chat" = a chat tab (no keys; the deck shows the <c>chat</c> messages). null = a normal tab.</summary>
+    string? Kind = null);
 
 public sealed record ActiveLocation(string ProfileId, string PageId);
 
@@ -232,13 +234,14 @@ public sealed record EditKey(string? Label = null, string? Icon = null, string? 
 /// ops: catalog · options (source) · key (keyId) · add (profileId, pageId|folderId, key) · update (keyId, key) ·
 /// delete (profileId, pageId|folderId, keyId) · move (profileId, pageId|folderId, keyId, toKeyId? | toProfileId+toPageId|toFolderId) · image (data) ·
 /// M9: profile-add (name, icon?) · profile-update (profileId, name?, icon?, index?) · profile-delete (profileId) ·
+/// M27: profile-add kind "chat" = the chat tab ·
 /// page-add (profileId, name?) · page-update (profileId, pageId, name?, index?) · page-delete (profileId, pageId) ·
 /// folder-add (profileId, pageId|folderId, name, icon?).
 /// </summary>
 public sealed record EditorMessage(string Id, string Op, string? Source = null, string? KeyId = null, string? ToKeyId = null,
     string? ProfileId = null, string? PageId = null, string? FolderId = null, EditKey? Key = null, string? Data = null,
     string? Name = null, string? Icon = null, int? Index = null, string? ToProfileId = null, string? ToPageId = null, string? ToFolderId = null,
-    System.Text.Json.Nodes.JsonObject? Change = null) : Message
+    System.Text.Json.Nodes.JsonObject? Change = null, string? Kind = null) : Message
 {
     public override string Type => "editor";
 }
@@ -259,4 +262,27 @@ public sealed record EditorResultMessage(string Id, bool Ok, System.Text.Json.No
 public sealed record NoticeMessage(string Code, string Text) : Message
 {
     public override string Type => "notice";
+}
+
+// ---------- M27: chat (docs/protocol.md §5.6) ----------
+
+/// <summary>One piece of a chat line: plain text, or an emote (its id; <c>Text</c> = the emote's name, shown when the picture can't load).</summary>
+public sealed record ChatPart(string Text, string? Emote = null);
+
+/// <summary>
+/// One line in the chat tab. <c>Kind</c>: null = a message, <c>me</c> = "/me" (drawn in the name's colour),
+/// <c>event</c> = a sub, raid, gift… (Twitch's own words). <c>Color</c> = the name's colour (#RRGGBB) or null.
+/// </summary>
+public sealed record ChatLine(string Id, long Ts, string Platform, string User, string? Color, IReadOnlyList<ChatPart> Parts, string? Kind = null);
+
+/// <summary>
+/// A→D (M27). The chat tab's content. <c>status</c>: <c>live</c> (reading the channel), <c>connecting</c>,
+/// <c>error</c> (the PC can't reach Twitch; it keeps trying), <c>no-channel</c> (none set on the PC's Settings page),
+/// <c>off</c> (no chat tab). <c>replace</c> = these lines are the whole list (sent first and after "clear chat");
+/// otherwise they come after the ones the deck has. <c>remove</c> = ids of deleted messages (a moderator, a timeout).
+/// </summary>
+public sealed record ChatMessage(string Status, string? Channel = null, IReadOnlyList<ChatLine>? Lines = null, bool? Replace = null,
+    IReadOnlyList<string>? Remove = null) : Message
+{
+    public override string Type => "chat";
 }

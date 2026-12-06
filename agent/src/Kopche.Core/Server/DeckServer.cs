@@ -46,9 +46,10 @@ public sealed class DeckServer
     public DeckServer(AgentOptions options, LayoutConfig layout, DeviceRegistry registry, PairingService pairing,
         StateStore state, EventLog events, KeyLooks looks, RecipeRunner runner, ILogger<DeckServer> log,
         IEnumerable<IAgentStatusPart>? statusParts = null, IForegroundWatcher? foreground = null, Editor.EditorService? editor = null,
-        DeckBatteries? batteries = null)
+        DeckBatteries? batteries = null, Chat.ChatHub? chat = null)
     {
         Editor = editor;
+        Chat = chat;
         Batteries = batteries ?? new DeckBatteries();
         _foreground = foreground;
         _statusParts = statusParts?.ToList() ?? [];
@@ -73,7 +74,23 @@ public sealed class DeckServer
         Runner.Navigate += OnNavigate;
         Looks.Load(layout);
         if (_foreground != null) _foreground.Changed += OnForeground;
+        if (Chat != null)
+        {
+            Chat.SetTabPresent(HasChatTab(layout));
+            // Only decks with a chat tab care (a layout without one gets no chat messages at all).
+            Chat.Updated += m => { if (HasChatTab(_layout)) foreach (var s in _sessions.Values.Where(x => x.Authenticated)) s.Send(m); };
+        }
     }
+
+    /// <summary>M27: the chat tab's source (null in hosts without one).</summary>
+    public Chat.ChatHub? Chat { get; }
+
+    /// <summary>M27: what a deck gets after its layout: the chat tab's status and last lines (null = no chat tab).</summary>
+    internal ChatMessage? ChatForDeck() => Chat != null && HasChatTab(_layout) ? Chat.Snapshot() : null;
+
+    /// <summary>M27: a profile with kind "chat" exists (only then does the PC read the chat).</summary>
+    public static bool HasChatTab(LayoutConfig layout) =>
+        layout.Profiles.OfType<JsonObject>().Any(p => p["kind"]?.GetValue<string>() == "chat");
 
     public IReadOnlyCollection<DeckSession> Sessions => _sessions.Values.ToList();
     /// <summary>Battery of each connected deck (device-status).</summary>
@@ -101,6 +118,7 @@ public sealed class DeckServer
         State.EnsureKeys(layout.Keys.Keys);
         Runner.UseLayout(layout);
         Looks.Load(layout);
+        Chat?.SetTabPresent(HasChatTab(layout));
         foreach (var s in _sessions.Values) s.SendLayoutAndSnapshot();
         _log.LogInformation("Layout reloaded (rev {Rev})", _layoutRev);
     }
