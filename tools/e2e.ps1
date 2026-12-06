@@ -39,12 +39,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, appaudio, offkeys, rescue, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, appaudio, offkeys, chat, rescue, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1463,6 +1463,65 @@ try {
     [IO.File]::WriteAllText($layoutFile, $layoutCopy)
     & $micTool -Mute $micOriginal | Out-Null
 }
+} while (Retry-Part) }
+if (Want 'chat') { Start-Part 'chat'; do {
+# ---------- M27: chat tab. No real Twitch (fake mode): the channel is set on the PC Settings page, a chat tab is added,
+# made-up lines reach the phone (with a Twitch emote picture the PC fetches once), a deleted message goes away. ----------
+$settingsFile = Join-Path $env:APPDATA 'Kopche\settings.json'
+$settingsCopy = [IO.File]::ReadAllText($settingsFile)
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+$u = (Invoke-RestMethod "$test/editor").url; $edBase = $u.Substring(0, $u.IndexOf('/edit')); $edSecret = $u.Substring($u.IndexOf('#') + 1)
+$edHeaders = @{ 'X-Kopche-Editor' = $edSecret }
+function Send-PcEdit($body) {
+    Invoke-RestMethod "$edBase/edit/api/editor?locale=en" -Method Post -Headers $edHeaders -ContentType 'application/json' -Body ($body | ConvertTo-Json -Compress -Depth 5)
+}
+$tabId = $null
+try {
+    [void](Invoke-RestMethod "$test/chat/fake" -Method Post)
+    $set = Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Method Post -Headers $edHeaders -ContentType 'application/json' -Body '{"chat":{"twitch":"https://www.twitch.tv/Kopche_E2E"}}'
+    Add-Result 'chat: the PC Settings page takes a twitch.tv link as the channel' ([bool]($set.ok -and $set.chat.twitch -eq 'kopche_e2e')) "$($set.chat.twitch)"
+
+    $add = Send-PcEdit @{ type = 'editor'; v = 1; id = 'e2e-chat'; op = 'profile-add'; name = ''; kind = 'chat' }
+    $tabId = $add.data.profileId
+    [void](Send-PcEdit @{ type = 'editor'; v = 1; id = 'e2e-chat2'; op = 'profile-update'; profileId = $tabId; index = 0 })
+    $again = Send-PcEdit @{ type = 'editor'; v = 1; id = 'e2e-chat3'; op = 'profile-add'; name = ''; kind = 'chat' }
+    Add-Result 'chat: a chat tab is added (only one)' ([bool]($tabId -and -not $again.ok -and $again.error.code -eq 'edit.chat-exists')) "$tabId"
+
+    $tab = Wait-Until { Get-Node "profile:$tabId" } 8000
+    if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null }
+    $shown = Wait-Until { Get-Node 'chat status:live' } 8000
+    Add-Result 'chat: the phone opens the chat tab (live)' ([bool]$shown) "$($shown.Desc)"
+
+    [void](Invoke-RestMethod "$test/chat" -Method Post -ContentType 'application/json' -Body '{"user":"Viewer_One","text":"Kappa hello from e2e","color":"#1E90FF","emotes":"25:0-4","id":"e2e-1"}')
+    [void](Invoke-RestMethod "$test/chat" -Method Post -ContentType 'application/json' -Body '{"user":"Ann","text":"second line","id":"e2e-2"}')
+    [void](Invoke-RestMethod "$test/chat" -Method Post -ContentType 'application/json' -Body '{"user":"Bob","text":"waves","me":true,"id":"e2e-3"}')
+    $lines = Wait-Until { if ((Get-Node 'chat:line:e2e-1') -and (Get-Node 'chat:line:e2e-3')) { $true } } 8000
+    Add-Result 'chat: made-up messages show on the phone' ([bool]$lines)
+    $emote = Join-Path $env:APPDATA 'Kopche\cache\emotes\25.png'
+    $pic = Wait-Until { if (Test-Path $emote) { $true } } 10000
+    Add-Result 'chat: the emote picture is fetched by the PC for the phone' ([bool]$pic) $emote
+    Start-Sleep -Milliseconds 800
+    Save-Screenshot 'm27-chat.png'
+
+    [void](Invoke-RestMethod "$test/chat" -Method Post -ContentType 'application/json' -Body '{"raw":"@target-msg-id=e2e-2 :tmi.twitch.tv CLEARMSG #kopche_e2e :second line"}')
+    $gone = Wait-Until { if (-not (Get-Node 'chat:line:e2e-2') -and (Get-Node 'chat:line:e2e-1')) { $true } } 8000
+    Add-Result 'chat: a message deleted on Twitch goes away on the phone' ([bool]$gone)
+
+    $del = Send-PcEdit @{ type = 'editor'; v = 1; id = 'e2e-chat4'; op = 'profile-delete'; profileId = $tabId }
+    $off = Wait-Until { if (-not (Get-Node 'chat status:') -and -not (Get-Node "profile:$tabId")) { $true } } 8000
+    $status = (Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Headers $edHeaders).chat.status
+    Add-Result 'chat: removing the chat tab stops the chat (phone back to keys)' ([bool]($del.ok -and $off -and $status -eq 'off')) $status
+    $tabId = $null
+} catch {
+    Add-Result 'chat check ran' $false $_.Exception.Message
+} finally {
+    if ($tabId) { try { [void](Send-PcEdit @{ type = 'editor'; v = 1; id = 'e2e-chat5'; op = 'profile-delete'; profileId = $tabId }) } catch {} }
+    try { [void](Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Method Post -Headers $edHeaders -ContentType 'application/json' -Body '{"chat":{"twitch":""}}') } catch {}
+    [IO.File]::WriteAllText($settingsFile, $settingsCopy)
+}
+$restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutCopy)
+Add-Result 'chat: layout file is back as it was' $restored
+if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
 } while (Retry-Part) }
 if (Want 'rescue') { Start-Part 'rescue'; do {
 # ---------- M18: broken settings.json + layout at start-up -> moved aside, last good copies used, phone works ----------

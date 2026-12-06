@@ -71,18 +71,23 @@ fun DeckScreen(
     edit: EditCallbacks? = null,
     /** M22: "Connected over Wi-Fi…" note (null = not shown). */
     usbNote: UsbNoteCallbacks? = null,
+    /** M27: what the chat tab shows. */
+    chat: dev.kopche.deck.state.ChatState = dev.kopche.deck.state.ChatState(),
 ) {
     val view = LocalView.current
     Column(Modifier.fillMaxSize().background(KColors.Background).systemBarsPadding()) {
         TopBar(state, onSelectProfile, onOpenSettings, settingsHint)
         if (usbNote != null && edit == null) UsbNoteBar(usbNote)
-        if (edit != null) EditBanner(edit.moving != null, edit.onAdd, edit.onCancelMove, edit.onDone, edit.copied, edit.onPaste, edit.onCancelCopy, edit.onTabs)
+        val chatTab = state.profile?.isChat == true
+        // A chat tab has no keys: "Add" is not offered there.
+        if (edit != null) EditBanner(edit.moving != null, if (chatTab) null else edit.onAdd, edit.onCancelMove, edit.onDone, edit.copied, edit.onPaste, edit.onCancelCopy, edit.onTabs)
 
         val layout = state.layout
         val profile = state.profile
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when {
                 layout == null || profile == null -> Text(stringResource(R.string.waiting_layout), color = KColors.Muted)
+                profile.isChat -> ChatView(chat, editing = edit != null)
                 state.location?.folderId != null -> KeyGrid(state.visibleKeys, layout.grid, state, view, onPress, onHold, edit)
                 else -> {
                     val pager = rememberPagerState(initialPage = state.location?.pageIndex ?: 0) { profile.pages.size }
@@ -102,7 +107,7 @@ fun DeckScreen(
         }
 
         val pages = state.profile?.pages?.size ?: 0
-        if (pages > 1 && state.location?.folderId == null) PageDots(pages, state.location?.pageIndex ?: 0)
+        if (pages > 1 && state.location?.folderId == null && !chatTab) PageDots(pages, state.location?.pageIndex ?: 0)
     }
 }
 

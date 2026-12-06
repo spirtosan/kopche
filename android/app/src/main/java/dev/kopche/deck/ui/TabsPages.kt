@@ -105,7 +105,7 @@ fun TabsPagesDialog(vm: DeckViewModel, layout: Layout?, onClose: () -> Unit) {
                                 )
                             }
                         }
-                        if (open == p.id) {
+                        if (open == p.id && !p.isChat) {
                             // An overflow page ("p1.2", keys that did not fit this screen) is the same page in the file.
                             val pages = p.pages.map { it.id.substringBefore('.') }.distinct()
                             pages.forEachIndexed { j, base ->
@@ -142,6 +142,17 @@ fun TabsPagesDialog(vm: DeckViewModel, layout: Layout?, onClose: () -> Unit) {
                     item {
                         TextButton(onClick = { naming = Naming(true, null, null, "", null) }, modifier = Modifier.semantics { contentDescription = "tabs:add" }) {
                             Text("+ " + stringResource(R.string.tabs_add))
+                        }
+                    }
+                    // M27: one chat tab (the PC refuses a second one).
+                    if (profiles.none { it.isChat }) item {
+                        TextButton(onClick = {
+                            scope.launch {
+                                val r = vm.addChatTab()
+                                if (!r.ok) android.widget.Toast.makeText(context, r.error?.message ?: "?", android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }, modifier = Modifier.semantics { contentDescription = "tabs:add-chat" }) {
+                            Text("+ " + stringResource(R.string.tabs_add_chat))
                         }
                     }
                 }

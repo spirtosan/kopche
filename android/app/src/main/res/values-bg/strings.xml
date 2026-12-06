@@ -198,4 +198,13 @@
     <string name="app_sounds_done">Добавени: %1$s. Desktop Audio е заглушен.</string>
     <string name="app_sounds_undo">Отменете (%1$s)</string>
     <string name="app_sounds_undone">Върнато е. Desktop Audio е както преди.</string>
+    <!-- M27: chat tab -->
+    <string name="tabs_add_chat">Добавете раздел за чат</string>
+    <string name="chat_edit_note">Разделът за чат няма бутони. В „Раздели“ можете да го преименувате, преместите или премахнете.</string>
+    <string name="chat_no_channel">Още няма Twitch канал. Задайте го на компютъра: редактор на Kopche → Настройки → Чат.</string>
+    <string name="chat_error">Компютърът не може да се свърже с Twitch. Опитва отново…</string>
+    <string name="chat_connecting">Свързване с чата на %1$s…</string>
+    <string name="chat_empty">Чатът на %1$s е отворен. Още няма съобщения.</string>
+    <string name="chat_new">Нови съобщения</string>
+    <string name="chat_newest">Към най-новите</string>
 </resources>

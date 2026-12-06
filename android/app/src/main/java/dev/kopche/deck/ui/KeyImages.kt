@@ -28,7 +28,7 @@ object KeyImages {
 
     private var dir: File? = null
     private var source: () -> Source? = { null }
-    private val memory = LruCache<String, ImageBitmap>(64)
+    private val memory = LruCache<String, ImageBitmap>(200) // key pictures + chat emotes
     private val http by lazy { OkHttpClient.Builder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(5, TimeUnit.SECONDS).build() }
 
     fun init(context: Context, source: () -> Source?) {
@@ -40,22 +40,28 @@ object KeyImages {
     fun hashOf(icon: String?): String? =
         icon?.takeIf { it.startsWith("img:") }?.substring(4)?.takeIf { h -> h.length == 64 && h.all { it.isDigit() || it in 'a'..'f' } }
 
-    suspend fun load(hash: String): ImageBitmap? {
-        memory.get(hash)?.let { return it }
+    suspend fun load(hash: String): ImageBitmap? = load(hash, "img/$hash", hash)
+
+    /** M27: a Twitch emote for the chat tab (GET /emote/<id>; the PC fetches it from Twitch once). */
+    suspend fun loadEmote(id: String): ImageBitmap? =
+        if (id.matches(Regex("^[A-Za-z0-9_]{1,64}$"))) load("emote-$id", "emote/$id", "emote-$id") else null
+
+    private suspend fun load(cacheKey: String, path: String, fileName: String): ImageBitmap? {
+        memory.get(cacheKey)?.let { return it }
         return withContext(Dispatchers.IO) {
-            val file = dir?.let { File(it, hash) }
-            val bytes = file?.takeIf { it.exists() }?.readBytes() ?: fetch(hash)?.also { b -> file?.writeBytes(b) }
-            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()?.also { memory.put(hash, it) }
+            val file = dir?.let { File(it, fileName) }
+            val bytes = file?.takeIf { it.exists() }?.readBytes() ?: fetch(path)?.also { b -> file?.writeBytes(b) }
+            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()?.also { memory.put(cacheKey, it) }
         }
     }
 
-    private fun fetch(hash: String): ByteArray? {
+    private fun fetch(path: String): ByteArray? {
         val s = source() ?: return null
         return runCatching {
-            http.newCall(Request.Builder().url("${s.baseUrl}/img/$hash").header("Authorization", s.authorization).build()).execute().use { r ->
-                if (r.isSuccessful) r.body?.bytes() else { KLog.w("IMG", "hash" to hash.take(8), "http" to r.code); null }
+            http.newCall(Request.Builder().url("${s.baseUrl}/$path").header("Authorization", s.authorization).build()).execute().use { r ->
+                if (r.isSuccessful) r.body?.bytes() else { KLog.w("IMG", "path" to path.take(20), "http" to r.code); null }
             }
-        }.onFailure { KLog.w("IMG", "hash" to hash.take(8), "error" to it.message) }.getOrNull()
+        }.onFailure { KLog.w("IMG", "path" to path.take(20), "error" to it.message) }.getOrNull()
     }
 
     /** A picture chosen on the phone, as PNG at most 256 px wide/high (JPEG if the PNG would be too big). */
@@ -78,5 +84,12 @@ object KeyImages {
 fun rememberKeyImage(icon: String?): ImageBitmap? {
     val hash = KeyImages.hashOf(icon) ?: return null
     val image by produceState<ImageBitmap?>(null, hash) { value = KeyImages.load(hash) }
+    return image
+}
+
+/** M27: a Twitch emote's picture, or null while loading / when it can't be loaded (then its name is shown). */
+@Composable
+fun rememberEmote(id: String): ImageBitmap? {
+    val image by produceState<ImageBitmap?>(null, id) { value = KeyImages.loadEmote(id) }
     return image
 }

@@ -83,7 +83,7 @@ import kotlinx.serialization.json.contentOrNull
 
 /** The banner under the tabs while editing (docs/ux.md §1 Edit mode). */
 @Composable
-fun EditBanner(moving: Boolean, onAdd: () -> Unit, onCancelMove: () -> Unit, onDone: () -> Unit,
+fun EditBanner(moving: Boolean, onAdd: (() -> Unit)?, onCancelMove: () -> Unit, onDone: () -> Unit,
     copied: String? = null, onPaste: () -> Unit = {}, onCancelCopy: () -> Unit = {}, onTabs: () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().background(KColors.Blue.copy(alpha = 0.25f)).padding(horizontal = 12.dp, vertical = 2.dp)
@@ -100,7 +100,7 @@ fun EditBanner(moving: Boolean, onAdd: () -> Unit, onCancelMove: () -> Unit, onD
             TextButton(onClick = onCancelCopy, modifier = Modifier.semantics { contentDescription = "edit:cancel-copy" }) { Text(stringResource(R.string.edit_cancel)) }
             Button(onClick = onPaste, modifier = Modifier.semantics { contentDescription = "edit:paste" }) { Text(stringResource(R.string.edit_paste)) }
         } else {
-            TextButton(onClick = onAdd, modifier = Modifier.semantics { contentDescription = "edit:add" }) { Text(stringResource(R.string.edit_add)) }
+            if (onAdd != null) TextButton(onClick = onAdd, modifier = Modifier.semantics { contentDescription = "edit:add" }) { Text(stringResource(R.string.edit_add)) }
             TextButton(onClick = onTabs, modifier = Modifier.semantics { contentDescription = "edit:tabs" }) { Text(stringResource(R.string.edit_tabs)) }
             Button(onClick = onDone, modifier = Modifier.semantics { contentDescription = "edit:done" }) { Text(stringResource(R.string.edit_done)) }
         }

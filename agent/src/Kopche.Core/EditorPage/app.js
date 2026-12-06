@@ -14,6 +14,7 @@ const TEXT = {
     searchAction: "Search actions…", nothing: "Nothing (a label only)", edit: "Edit", open: "Open folder", back: "Back",
     folder: "Folder", page: "Page", saved: "Saved", deleted: "Deleted — Ctrl+Z puts it back", moved: "Moved", undone: "Undone",
     help: "Click a key to change it · click an empty square to add one · drag a key onto another to swap, onto a folder to put it inside, onto a tab or page to move it there · right-click keys, tabs and pages for more · Ctrl+C / Ctrl+V copy a key · Delete removes · Ctrl+Z undoes",
+    setChat: "Chat tab", setChatIntro: "The phone's chat tab shows the chat of this Twitch channel (read only, no login). Type the name as in twitch.tv/name, or paste the link.", setChatChannel: "Twitch channel", setChatSaved: "Chat channel saved", setChatStatus: {"live": "Reading the chat", "connecting": "Connecting…", "error": "Can't reach Twitch (no internet?). Trying again…", "no-channel": "No channel set yet", "off": "Not reading: there is no chat tab yet. Add one with the chat button next to the tabs (or from the phone)."}, chatTabHelp: "Add a chat tab: the phone shows your Twitch chat there", chatTabHere: "This is the chat tab. The phone shows the Twitch chat here, without keys. Channel:", chatNoChannel: "not set", chatSettings: "Chat settings",
     tabHelp: "Right-click: rename, move, delete", pageHelp: "Right-click: rename, move, delete", newTab: "New tab", newPage: "New page",
     newFolder: "New folder", steps: "Steps (one after another)", moreSteps: "+ Add another step", addStep: "+ Add a step…", waitStep: "Wait", seconds: "Seconds", sec: "s", keptStep: "A built-in step: it stays as it is (you can move or remove it).", stepUp: "Move up", stepDown: "Move down", stepRemove: "Remove step", stepsNote: "This key runs several steps, one after another. Click a step to change it.", copy: "Copy", paste: "Paste", copied: "Copied — Ctrl+V or right-click puts a copy on any page", pasted: "Pasted", moveTo: "Move to…", renameTab: "Name and icon", moveLeft: "Move left", moveRight: "Move right",
     deleteTab: "Delete tab", confirmTab: "Delete the tab \"{0}\" with all its keys? (Ctrl+Z brings it back)", renamePage: "Rename page",
@@ -49,6 +50,7 @@ const TEXT = {
     searchAction: "Търсене на действие…", nothing: "Нищо (само надпис)", edit: "Променете", open: "Отворете папката", back: "Назад",
     folder: "Папка", page: "Страница", saved: "Запазено", deleted: "Изтрито — Ctrl+Z го връща", moved: "Преместено", undone: "Отменено",
     help: "Клик върху бутон — промяна · клик върху празно — нов бутон · завлачете бутон върху друг — размяна, върху папка — в папката, върху раздел или страница — премества го там · десен клик върху бутони, раздели и страници — още · Ctrl+C / Ctrl+V — копиране на бутон · Delete — изтриване · Ctrl+Z — отмяна",
+    setChat: "Раздел за чат", setChatIntro: "Разделът за чат на телефона показва чата на този Twitch канал (само за четене, без вход). Напишете името както в twitch.tv/име или поставете връзката.", setChatChannel: "Twitch канал", setChatSaved: "Каналът за чата е запазен", setChatStatus: {"live": "Чатът се чете", "connecting": "Свързване…", "error": "Няма връзка с Twitch (няма интернет?). Опитва отново…", "no-channel": "Още няма зададен канал", "off": "Не се чете: още няма раздел за чат. Добавете го с бутона за чат до разделите (или от телефона)."}, chatTabHelp: "Добавете раздел за чат: телефонът показва там вашия Twitch чат", chatTabHere: "Това е разделът за чат. Телефонът показва тук Twitch чата, без бутони. Канал:", chatNoChannel: "не е зададен", chatSettings: "Настройки на чата",
     tabHelp: "Десен клик: преименуване, местене, изтриване", pageHelp: "Десен клик: преименуване, местене, изтриване", newTab: "Нов раздел", newPage: "Нова страница",
     newFolder: "Нова папка", steps: "Стъпки (една след друга)", moreSteps: "+ Добавете още стъпка", addStep: "+ Добавете стъпка…", waitStep: "Изчакайте", seconds: "Секунди", sec: "с", keptStep: "Вградена стъпка: остава както е (може да се мести или маха).", stepUp: "Нагоре", stepDown: "Надолу", stepRemove: "Махнете стъпката", stepsNote: "Този бутон изпълнява няколко стъпки една след друга. Кликнете стъпка, за да я промените.", copy: "Копирайте", paste: "Поставете", copied: "Копирано — Ctrl+V или десен клик слага копие на всяка страница", pasted: "Поставено", moveTo: "Преместете в…", renameTab: "Име и икона", moveLeft: "Наляво", moveRight: "Надясно",
     deleteTab: "Изтрийте раздела", confirmTab: "Да изтрия ли раздела \"{0}\" с всичките му бутони? (Ctrl+Z го връща)", renamePage: "Преименувайте страницата",
@@ -84,6 +86,7 @@ const TEXT = {
     searchAction: "Поиск действия…", nothing: "Ничего (только надпись)", edit: "Изменить", open: "Открыть папку", back: "Назад",
     folder: "Папка", page: "Страница", saved: "Сохранено", deleted: "Удалено — Ctrl+Z вернёт", moved: "Перемещено", undone: "Отменено",
     help: "Щелчок по кнопке — изменить · щелчок по пустой клетке — новая кнопка · перетащите кнопку на другую — поменять местами, на папку — положить в папку, на вкладку или страницу — переместить туда · правый щелчок по кнопкам, вкладкам и страницам — ещё · Ctrl+C / Ctrl+V — копировать кнопку · Delete — удалить · Ctrl+Z — отменить",
+    setChat: "Вкладка чата", setChatIntro: "Вкладка чата на телефоне показывает чат этого канала Twitch (только чтение, без входа). Введите имя как в twitch.tv/имя или вставьте ссылку.", setChatChannel: "Канал Twitch", setChatSaved: "Канал чата сохранён", setChatStatus: {"live": "Чат читается", "connecting": "Подключение…", "error": "Нет связи с Twitch (нет интернета?). Пробует снова…", "no-channel": "Канал ещё не задан", "off": "Не читается: вкладки чата ещё нет. Добавьте её кнопкой чата рядом с вкладками (или с телефона)."}, chatTabHelp: "Добавить вкладку чата: телефон покажет там ваш чат Twitch", chatTabHere: "Это вкладка чата. Телефон показывает здесь чат Twitch, без кнопок. Канал:", chatNoChannel: "не задан", chatSettings: "Настройки чата",
     tabHelp: "Правый щелчок: переименовать, переместить, удалить", pageHelp: "Правый щелчок: переименовать, переместить, удалить", newTab: "Новая вкладка", newPage: "Новая страница",
     newFolder: "Новая папка", steps: "Шаги (один за другим)", moreSteps: "+ Добавить ещё шаг", addStep: "+ Добавить шаг…", waitStep: "Подождать", seconds: "Секунды", sec: "с", keptStep: "Встроенный шаг: остаётся как есть (его можно переместить или убрать).", stepUp: "Выше", stepDown: "Ниже", stepRemove: "Убрать шаг", stepsNote: "Эта кнопка выполняет несколько шагов один за другим. Щёлкните шаг, чтобы изменить его.", copy: "Копировать", paste: "Вставить", copied: "Скопировано — Ctrl+V или правый щелчок вставит копию на любую страницу", pasted: "Вставлено", moveTo: "Переместить в…", renameTab: "Название и значок", moveLeft: "Влево", moveRight: "Вправо",
     deleteTab: "Удалить вкладку", confirmTab: "Удалить вкладку «{0}» со всеми её кнопками? (Ctrl+Z вернёт её)", renamePage: "Переименовать страницу",
@@ -266,7 +269,26 @@ function render() {
     }, x.icon ? sym(x.icon) : null, x.name);
     dropInto(b, () => ({ toProfileId: x.id, toPageId: basePage(x.pages[0].id) }));
     return b;
-  }), el("button", { class: "add", title: TEXT.newTab, onclick: newTab }, sym("add")));
+  }), el("button", { class: "add", title: TEXT.newTab, onclick: newTab }, sym("add")),
+  // M27: one chat tab; this button only shows while there is none.
+  S.layout.profiles.some((x) => x.kind === "chat") ? "" : el("button", { class: "add", id: "add-chat-tab", title: TEXT.chatTabHelp, onclick: newChatTab }, sym("chat")));
+
+  // M27: the chat tab has no keys: say what it is instead of a grid.
+  if (p.kind === "chat") {
+    $("pages").replaceChildren();
+    $("where").replaceChildren();
+    const g = $("grid-view");
+    g.style.gridTemplateColumns = "";
+    const channel = el("b", { id: "chat-here-channel", text: "…" });
+    g.replaceChildren(el("div", { class: "chat-here", id: "chat-here" }, sym("chat"),
+      el("p", {}, TEXT.chatTabHere + " ", channel),
+      el("button", { type: "button", class: "primary", text: TEXT.chatSettings, onclick: openSettings })));
+    setApi("settings").then((d) => { channel.textContent = d.chat?.twitch || TEXT.chatNoChannel; }, () => {});
+    $("help").textContent = "";
+    $("tabs-note").hidden = S.layout.profiles.length <= 3;
+    $("tabs-note").textContent = TEXT.phoneTabs;
+    return;
+  }
 
   // Pages of this tab. "p1.2" = keys that did not fit on p1 (same page in the file): shown, not editable on its own.
   const pages = $("pages");
@@ -449,6 +471,12 @@ async function newTab() {
   const r = await askName({ title: TEXT.newTab, withIcon: true });
   if (!r) return;
   const d = await change("profile-add", { name: r.name, icon: r.icon || undefined }, TEXT.saved).catch(() => null);
+  if (d?.profileId) go({ profileId: d.profileId, pageId: "p1", folderId: null });
+}
+
+// M27: the chat tab (named "Chat" in every language by the PC).
+async function newChatTab() {
+  const d = await change("profile-add", { name: "", kind: "chat" }, TEXT.saved).catch(() => null);
   if (d?.profileId) go({ profileId: d.profileId, pageId: "p1", folderId: null });
 }
 
@@ -1178,6 +1206,7 @@ function drawSettings(d) {
   sel.value = d.language;
   $("set-lang-note").hidden = !d.restartNeeded;
   drawObsConnection(d.obs);
+  drawChat(d.chat);
   drawStartWithWindows(d.startWithWindows);
   drawUsb(d.usb);
   drawPort(d);
@@ -1241,6 +1270,26 @@ async function saveObs(change) {
     // Connecting takes a moment: show the new status when it is known.
     setTimeout(() => { if (!$("set-panel").hidden) drawSettings(); }, 2500);
   } catch (e) { toast(e.message, true); drawSettings(); }
+}
+
+// M27: the Twitch channel the phone's chat tab shows.
+function drawChat(c) {
+  if (!c) return;
+  const name = el("input", { id: "set-chat-twitch", value: c.twitch || "", spellcheck: "false", placeholder: "twitch.tv/…" });
+  const save = async () => {
+    try {
+      drawSettings(await setApi("settings", { chat: { twitch: name.value } }));
+      toast(TEXT.setChatSaved);
+      setTimeout(() => { if (!$("set-panel").hidden) drawSettings(); }, 2500);
+    } catch (e) { toast(e.message, true); }
+  };
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+  const good = c.status === "live";
+  $("set-chat").replaceChildren(
+    el("div", { class: "set-status " + (good ? "good" : "bad"), id: "set-chat-status", "data-status": c.status }, sym(good ? "check_circle" : "info"),
+      el("span", { text: TEXT.setChatStatus[c.status] || c.status })),
+    el("div", { class: "set-row" }, el("span", { text: TEXT.setChatChannel }), name),
+    el("div", { class: "set-buttons" }, el("button", { type: "button", id: "set-chat-save", class: "primary", text: TEXT.setSave, onclick: save })));
 }
 
 // M20: the same setting as the tray tick (both read it from the PC each time).
@@ -1339,7 +1388,7 @@ function init() {
   $("bk-file").addEventListener("change", () => { importSettings($("bk-file").files[0]); $("bk-file").value = ""; });
   $("restored-close").addEventListener("click", () => ($("restored").hidden = true));
   t("t-set", TEXT.set); t("set-title", TEXT.set); t("set-risky-title", TEXT.setRisky); t("set-risky-intro", TEXT.setRiskyIntro);
-  t("set-obs-title", TEXT.setObs); t("set-obs-intro", TEXT.setObsIntro); t("set-start-title", TEXT.setStartTitle);
+  t("set-obs-title", TEXT.setObs); t("set-obs-intro", TEXT.setObsIntro); t("set-chat-title", TEXT.setChat); t("set-chat-intro", TEXT.setChatIntro); t("set-start-title", TEXT.setStartTitle);
   t("set-usb-title", TEXT.setUsb); t("set-usb-intro", TEXT.setUsbIntro);
   t("set-port-title", TEXT.setPort); t("set-port-intro", TEXT.setPortIntro);
   // The tray tick can change "Start with Windows" while the page is open: read it again when the page comes back.

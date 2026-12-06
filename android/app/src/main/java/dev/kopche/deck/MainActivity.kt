@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                 val dimRequests by vm.dimRequests.collectAsStateWithLifecycle()
                 val dedicated by vm.dedicated.collectAsStateWithLifecycle()
                 val settingsHint by vm.settingsHint.visible.collectAsStateWithLifecycle()
+                val chat by vm.chat.collectAsStateWithLifecycle()
                 val usbNoteOpen by vm.usbNote.visible.collectAsStateWithLifecycle()
                 var showReliable by remember { mutableStateOf(false) }
                 var showSettings by remember { mutableStateOf(false) }
@@ -119,6 +120,7 @@ class MainActivity : ComponentActivity() {
                             onSelectPage = vm::selectPage,
                             onOpenSettings = { vm.settingsHint.settingsOpened(); showSettings = true },
                             settingsHint = settingsHint && !editMode,
+                            chat = chat,
                             usbNote = if (usbNoteOpen && !settingsHint && state.connection.state == dev.kopche.deck.state.Conn.CONNECTED &&
                                 state.connection.transport == "wifi" && state.layout != null) dev.kopche.deck.ui.UsbNoteCallbacks(
                                 onHow = {

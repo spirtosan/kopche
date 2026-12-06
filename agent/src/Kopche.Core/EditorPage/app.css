@@ -196,3 +196,8 @@ dialog#ask .buttons { position: static; padding: 12px 0 0; background: none; }
 #restored { background: #173a26; color: #d7f5e2; padding: 8px 16px; display: flex; align-items: center; gap: 10px; }
 #restored[hidden] { display: none; }
 #restored-text { flex: 1; }
+
+/* M27: the chat tab has no keys */
+.chat-here { grid-column: 1 / -1; padding: 40px 24px; text-align: center; color: var(--muted, #9aa0aa); }
+.chat-here > .sym { font-size: 48px; }
+.chat-here p { margin: 12px auto 18px; max-width: 520px; line-height: 1.5; }

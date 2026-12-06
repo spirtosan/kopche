@@ -198,4 +198,13 @@
     <string name="app_sounds_done">Добавлено: %1$s. Desktop Audio выключен.</string>
     <string name="app_sounds_undo">Отменить (%1$s)</string>
     <string name="app_sounds_undone">Возвращено. Desktop Audio как раньше.</string>
+    <!-- M27: chat tab -->
+    <string name="tabs_add_chat">Добавить вкладку чата</string>
+    <string name="chat_edit_note">У вкладки чата нет кнопок. Во «Вкладках» её можно переименовать, переместить или удалить.</string>
+    <string name="chat_no_channel">Канал Twitch ещё не задан. Задайте его на компьютере: редактор Kopche → Настройки → Чат.</string>
+    <string name="chat_error">Компьютер не может подключиться к Twitch. Пробует снова…</string>
+    <string name="chat_connecting">Подключение к чату %1$s…</string>
+    <string name="chat_empty">Читаем чат %1$s. Сообщений пока нет.</string>
+    <string name="chat_new">Новые сообщения</string>
+    <string name="chat_newest">К последним</string>
 </resources>

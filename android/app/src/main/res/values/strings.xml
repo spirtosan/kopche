@@ -200,4 +200,13 @@
     <string name="app_sounds_done">Added: %1$s. Desktop Audio is muted.</string>
     <string name="app_sounds_undo">Undo (%1$s)</string>
     <string name="app_sounds_undone">Taken back. Desktop Audio is as before.</string>
+    <!-- M27: chat tab -->
+    <string name="tabs_add_chat">Add chat tab</string>
+    <string name="chat_edit_note">A chat tab has no keys. In Tabs you can rename, move or remove it.</string>
+    <string name="chat_no_channel">No Twitch channel yet. Set it on the PC: Kopche editor → Settings → Chat.</string>
+    <string name="chat_error">The PC can\'t reach Twitch. It keeps trying…</string>
+    <string name="chat_connecting">Connecting to the chat of %1$s…</string>
+    <string name="chat_empty">Reading the chat of %1$s. No messages yet.</string>
+    <string name="chat_new">New messages</string>
+    <string name="chat_newest">Back to newest</string>
 </resources>

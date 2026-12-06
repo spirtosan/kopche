@@ -56,7 +56,11 @@ data class LayoutProfile(
     val pages: List<LayoutPage>,
     val folders: List<LayoutFolder>? = null,
     val icon: String? = null,
-)
+    /** M27: "chat" = the chat tab (no keys; shows [Chat] messages). null = a normal tab. */
+    val kind: String? = null,
+) {
+    val isChat: Boolean get() = kind == "chat"
+}
 
 @Serializable
 data class ActiveLocation(val profileId: String, val pageId: String)
@@ -263,6 +267,8 @@ data class Editor(
     val toFolderId: String? = null,
     /** M12 op=section-change: what to change in a settings section (obs.scenes: action, slot, scene, name). */
     val change: kotlinx.serialization.json.JsonObject? = null,
+    /** M27 op=profile-add: "chat" = the chat tab. */
+    val kind: String? = null,
     override val v: Int = PROTOCOL_VERSION,
 ) : Message
 
@@ -352,3 +358,36 @@ data class Notice(
     val text: String,
     override val v: Int = PROTOCOL_VERSION,
 ) : Message
+
+// ---------- M27: chat tab (docs/protocol.md §5.6) ----------
+
+/** Plain text, or a Twitch emote ([emote] = its id; [text] = its name, shown when the picture can't load). */
+@Serializable
+data class ChatPart(val text: String, val emote: String? = null)
+
+/** One chat line. kind: null = a message, "me" = /me text, "event" = a sub / raid / gift. */
+@Serializable
+data class ChatLine(
+    val id: String,
+    val ts: Long,
+    val platform: String,
+    val user: String,
+    val color: String? = null,
+    val parts: List<ChatPart>,
+    val kind: String? = null,
+)
+
+/**
+ * A→D: the chat tab's status (live / connecting / error / no-channel / off) and lines. [replace] = the whole list;
+ * otherwise new lines after the ones shown. [remove] = deleted messages.
+ */
+@Serializable
+data class Chat(
+    val status: String,
+    val channel: String? = null,
+    val lines: List<ChatLine>? = null,
+    val replace: Boolean? = null,
+    val remove: List<String>? = null,
+    override val v: Int = PROTOCOL_VERSION,
+) : Message
+

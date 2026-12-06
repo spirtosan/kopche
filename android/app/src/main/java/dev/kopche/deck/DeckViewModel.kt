@@ -368,6 +368,13 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
                 }
             }
             is Navigate -> _state.update { DeckReducer.navigate(it, m) }
+            is dev.kopche.deck.protocol.Chat -> {
+                _chat.update { dev.kopche.deck.state.ChatState.apply(it, m) }
+                if (m.replace == true || m.status != _chatStatusLogged) {
+                    _chatStatusLogged = m.status
+                    KLog.i("CHAT", "status" to m.status, "lines" to _chat.value.lines.size, "replace" to m.replace)
+                }
+            }
             is dev.kopche.deck.protocol.Notice -> {
                 KLog.i("NOTICE", "code" to m.code)
                 // Settings were restored on the PC: a half-made edit would be about keys that changed; leave edit mode cleanly.
@@ -439,6 +446,16 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
         screen = screenInfo(),
         suggestedName = phoneName(),
     )
+
+    // ---------- M27: chat tab ----------
+
+    private val _chat = MutableStateFlow(dev.kopche.deck.state.ChatState())
+    /** The chat tab's status and lines (from the PC's `chat` messages). */
+    val chat: StateFlow<dev.kopche.deck.state.ChatState> = _chat.asStateFlow()
+    private var _chatStatusLogged: String? = null
+
+    /** Tabs and pages → "Add chat tab": the PC names it "Chat" in every language. */
+    suspend fun addChatTab(): EditorResult = editor(Editor("", "profile-add", name = "", kind = "chat"))
 
     // ---------- M7: editor (docs/protocol.md §5.4) ----------
 
