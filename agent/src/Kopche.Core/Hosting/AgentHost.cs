@@ -220,6 +220,10 @@ public sealed class AgentHost : IAsyncDisposable
         {
             ["ok"] = true, ["version"] = DeckServer.AgentVersion, ["dryRun"] = host.Options.DryRun,
             ["port"] = host.Port, ["stateSeq"] = server.State.Seq, ["lastEvent"] = server.Events.Last,
+            ["rescued"] = new JsonArray(host.Options.StartupRescues.Select(r => (JsonNode)new JsonObject
+            {
+                ["file"] = r.File, ["movedTo"] = r.MovedTo, ["line"] = r.Line, ["from"] = r.From, ["text"] = ConfigRescue.Text(r, "en"),
+            }).ToArray()),
         }));
 
         test.MapGet("/sessions", () => Json(new JsonArray(server.Sessions.Select(s => (JsonNode)new JsonObject
@@ -361,7 +365,11 @@ public sealed class AgentHost : IAsyncDisposable
         if (Options.AutoAdbReverse) _adb = AdbWatcher.Start(Options.AdbPath, Port, log);
         void Reload(string why)
         {
-            try { Server.ReplaceLayout(LayoutConfig.Load(Options.ConfigDir, generators: _app.Services.GetServices<IKeyGenerator>())); }
+            try
+            {
+                Server.ReplaceLayout(LayoutConfig.Load(Options.ConfigDir, generators: _app.Services.GetServices<IKeyGenerator>()));
+                ConfigRescue.RememberLayout(Options.ConfigDir); // M18: a quiet last good copy
+            }
             catch (Exception e) { log.LogWarning("Layout reload ({Why}) failed, keeping the last good layout: {Msg}", why, e.Message); }
         }
         _watcher = new ConfigWatcher(Options.ConfigDir, () => Reload("config files changed"));

@@ -58,10 +58,13 @@ public sealed class AgentOptions
 
     public string LogsDir => Path.Combine(ConfigDir, "logs");
 
-    /// <summary>Reads settings.json (if present) into these options. Unknown fields are ignored.</summary>
-    public void LoadSettingsFile()
+    /// <summary>M18: files that were broken at start-up and moved aside (the tray says so).</summary>
+    public List<ConfigRescue.Rescued> StartupRescues { get; } = [];
+
+    /// <summary>Reads settings.json (if present) into these options. Unknown fields are ignored; wrong types throw.</summary>
+    public void LoadSettingsFile(string? path = null)
     {
-        var file = Path.Combine(ConfigDir, "settings.json");
+        var file = path ?? Path.Combine(ConfigDir, "settings.json");
         if (!File.Exists(file)) return;
         var node = JsonNode.Parse(File.ReadAllText(file), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
         if (node is not JsonObject o) return;
@@ -106,6 +109,7 @@ public sealed class AgentOptions
         JsonObject? o = null;
         try { if (File.Exists(file)) o = JsonNode.Parse(File.ReadAllText(file), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject; }
         catch (JsonException) { return; }
+        ConfigRescue.Remember(ConfigDir, "settings.json");
         PluginsEnabled.Clear();
         if (o?["plugins"]?["enabled"] is JsonObject enabled)
             foreach (var (id, v) in enabled)

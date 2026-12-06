@@ -87,6 +87,7 @@ public static class SettingsFile
         var before = File.Exists(file) ? Backup.SettingsFiles.ReadShared(file) : "{}"u8.ToArray();
         var after = Set(before, path, value);
         Backup.RestorePointStore.WriteAtomic(file, after);
+        ConfigRescue.Remember(configDir, Name);
     }
 
     // ---------- the small reader behind Set ----------

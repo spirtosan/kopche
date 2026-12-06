@@ -36,8 +36,14 @@ internal static class Program
         var options = new AgentOptions { ConfigDir = opts.configDir ?? AgentOptions.DefaultConfigDir };
         if (handover is { } h) { options.PreferredEditorPort = h.Port; options.EditorSecret = h.Secret; }
         options.AgentId = Kopche.Core.Network.AgentIdentity.LoadOrCreate(options.ConfigDir);
-        options.SeedDefaults(Path.Combine(AppContext.BaseDirectory, "defaults"));
+        var defaultsDir = Path.Combine(AppContext.BaseDirectory, "defaults");
+        options.SeedDefaults(defaultsDir);
+        // M18: a broken settings.json, layout or recipe file never stops Kopche: moved aside, last good copy used.
+        if (ConfigRescue.RescueSettings(options.ConfigDir, defaultsDir, f => new AgentOptions { ConfigDir = options.ConfigDir }.LoadSettingsFile(f), DateTime.Now) is { } rs)
+            options.StartupRescues.Add(rs);
         options.LoadSettingsFile();
+        options.StartupRescues.AddRange(ConfigRescue.RescueLayout(options.ConfigDir, defaultsDir,
+            () => Kopche.Core.Layout.LayoutConfig.Load(options.ConfigDir), DateTime.Now));
         if (options.Language != "auto")
         {
             var culture = System.Globalization.CultureInfo.GetCultureInfo(options.Language);
@@ -70,6 +76,8 @@ internal static class Program
                 rollOnFileSizeLimit: true, shared: true,
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
+        foreach (var r in options.StartupRescues)
+            Log.Warning("Start-up: {File} could not be used (line {Line}: {Detail}); moved to {MovedTo}, started with {From}", r.File, r.Line, r.Detail, r.MovedTo, r.From);
 
         // Start with Windows (tray copies only; demo, headless and e2e runs never touch the Run key).
         StartAtLogin? autoStart = null;

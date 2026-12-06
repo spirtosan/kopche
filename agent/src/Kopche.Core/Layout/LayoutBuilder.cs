@@ -37,7 +37,7 @@ public sealed class LayoutConfig
         var recipesDir = Path.Combine(configDir, "recipes");
         if (Directory.Exists(recipesDir))
         {
-            foreach (var f in Directory.EnumerateFiles(recipesDir, "*.json").Order())
+            foreach (var f in Directory.EnumerateFiles(recipesDir, "*.json").Where(f => !Config.ConfigRescue.IsBroken(f)).Order())
             {
                 var root = Parse(f);
                 if (root["recipes"] is JsonObject rs)

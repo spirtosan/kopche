@@ -40,7 +40,8 @@ public static class SettingsFiles
         if (TopFiles.Contains(rel, StringComparer.OrdinalIgnoreCase)) return true;
         var parts = rel.Split('/');
         return parts.Length == 2 && Folders.Contains(parts[0], StringComparer.OrdinalIgnoreCase)
-               && parts[1].EndsWith(".json", StringComparison.OrdinalIgnoreCase) && parts[1].Length > 5 && !parts[1].StartsWith('.');
+               && parts[1].EndsWith(".json", StringComparison.OrdinalIgnoreCase) && parts[1].Length > 5 && !parts[1].StartsWith('.')
+               && !Config.ConfigRescue.IsBroken(parts[1]); // moved aside at start-up (M18): not a setting
     }
 
     public static bool IsImagePath(string rel) =>

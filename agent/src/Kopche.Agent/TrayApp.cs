@@ -37,6 +37,14 @@ internal sealed class TrayApp : ApplicationContext
         _dryRun.CheckedChanged += (_, _) => host.Options.DryRun = _dryRun.Checked;
 
         var menu = new ContextMenuStrip();
+        // M18: a file was broken at start-up and moved aside; this stays at the top until the next start.
+        if (host.Options.StartupRescues.Count > 0)
+        {
+            var problem = new ToolStripMenuItem("⚠ " + Strings.Get("MenuStartupProblem"), null, (_, _) => ShowStartupProblems());
+            problem.Font = new Font(problem.Font, FontStyle.Bold);
+            menu.Items.Add(problem);
+            menu.Items.Add(new ToolStripSeparator());
+        }
         menu.Items.Add(_status);
         menu.Items.Add(new ToolStripMenuItem(Strings.Get("StatusListening", host.Port)) { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
@@ -116,7 +124,14 @@ internal sealed class TrayApp : ApplicationContext
         host.QuitRequested += () => _ui.Post(_ => ExitThread(), null); // /test/quit uses the same path as the menu
         host.RestartRequested += () => _ui.Post(_ => ExitThread(), null); // Program then starts the new copy
         UpdateStatus();
-        if (restarted)
+        if (host.Options.StartupRescues.Count > 0)
+        {
+            // Shown even at sign-in: the person needs to know a file of theirs was moved aside. A click shows it all.
+            var first = Kopche.Core.Config.ConfigRescue.Text(host.Options.StartupRescues[0], Locale);
+            _icon.BalloonTipClicked += (_, _) => ShowStartupProblems();
+            _icon.ShowBalloonTip(15000, "Kopche", first.Length > 250 ? first[..249] + "…" : first, ToolTipIcon.Warning);
+        }
+        else if (restarted)
             _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("BalloonRestarted"), ToolTipIcon.None);
         else if (!quiet)
             _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("BalloonStarted", Kopche.Core.Network.NetworkInfo.LanAddresses().FirstOrDefault() ?? "127.0.0.1", host.Port), ToolTipIcon.None);
@@ -157,6 +172,14 @@ internal sealed class TrayApp : ApplicationContext
         var hash = url.IndexOf('#');
         var (head, tail) = hash < 0 ? (url, "") : (url[..hash], url[hash..]);
         return head + (head.Contains('?') ? "&" : "?") + "view=" + view + tail;
+    }
+
+    /// <summary>M18: every file that was moved aside at start-up, then "Open the Kopche folder?".</summary>
+    private void ShowStartupProblems()
+    {
+        var text = string.Join("\n\n", _host.Options.StartupRescues.Select(r => Kopche.Core.Config.ConfigRescue.Text(r, Locale)));
+        if (MessageBox.Show(text + "\n\n" + Strings.Get("AskOpenFolder"), "Kopche", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+            Open(_host.Options.ConfigDir);
     }
 
     private static string Locale => System.Globalization.CultureInfo.CurrentUICulture.Name;
