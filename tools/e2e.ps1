@@ -14,6 +14,8 @@
     M9        : PC editor makes a tab (moved to the front, shown on the phone), a page, a folder; Move to… into the folder; delete tab
     backup    : export, change a key, import -> old key on the phone; undo; restore in edit mode; Save restore point on the phone
     private   : real OBS (test scene collection): Private chat, Work call, Hold to mute, stream tile, grey without a source, pulse
+    settings  : PC editor Settings page turns "Press keys" on/off -> the phone's action list follows without reconnecting;
+                Restart Kopche -> new copy, same options, phone reconnects; broken settings.json -> no restart, line named
     restart   : app restarted -> reconnects by itself with the stored pairing
     wifi      : no USB route -> deck finds the PC over Wi-Fi; mDNS sees the PC
     usb back  : USB route returns -> deck switches to USB within ~10 s
@@ -31,12 +33,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1140,6 +1142,115 @@ try {
 }
 Add-Result 'private: layout file is back as it was' ([IO.File]::ReadAllText($layoutFile) -eq $pvLayout)
 }
+}
+
+if (Want 'settings') {
+# ---------- M17 Settings without Notepad: "Press keys" switched on / off in the PC editor's Settings page -> the phone's
+#            action list follows without reconnecting; Restart Kopche -> the phone reconnects by itself; a broken
+#            settings.json -> no restart, a message with the line ----------
+$settingsFile = Join-Path $env:APPDATA 'Kopche\settings.json'
+$settingsCopy = [IO.File]::ReadAllText($settingsFile)
+$u = (Invoke-RestMethod "$test/editor").url; $edBase = $u.Substring(0, $u.IndexOf('/edit')); $edSecret = $u.Substring($u.IndexOf('#') + 1)
+function Get-PcSettings { Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Headers @{ 'X-Kopche-Editor' = $edSecret } }
+function Set-PcRisky([string]$id, [bool]$on) {
+    $body = @{ risky = @{ id = $id; on = $on } } | ConvertTo-Json -Compress
+    Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $edSecret } -ContentType 'application/json' -Body $body
+}
+function Get-RiskyOn([string]$id) { [bool]((Get-PcSettings).risky | Where-Object { $_.id -eq $id }).on }
+# The "Press keys" row in the phone's action list: icon + name = normal; a third text ("Turned off in the PC settings") = grey.
+function Get-ActionRow([string]$id) {
+    $row = Get-UiNodes | Where-Object { $_.'content-desc' -eq "action:$id" -and $_.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]' -and [int]$Matches[4] -gt [int]$Matches[2] } | Select-Object -First 1
+    if (-not $row) { return $null }
+    # A tappable row merges its texts into itself (no child nodes); a grey one keeps them as children.
+    $texts = @(@($row) + @($row.SelectNodes('.//node')) | ForEach-Object { $_.text } | Where-Object { $_ })
+    [pscustomobject]@{ Normal = ($texts.Count -lt 3); Grey = ($texts.Count -ge 3); Texts = ($texts -join ' / ') }
+}
+$wasOn = $false
+$browser = $null
+$pointsBefore = @((Invoke-RestMethod "$test/backups").points | ForEach-Object { $_.id })
+$pcChecks = "window.confirm = () => true; const box = () => document.querySelector('[data-risky=""keys.send""]');"
+try {
+    $wasOn = Get-RiskyOn 'keys.send'
+    if ($wasOn) { [void](Set-PcRisky 'keys.send' $false) }   # start from "off" (put back at the end)
+    $browser = Start-Browser ($u -replace '/edit(\?[^#]*)?#', '/edit?view=settings#') (Join-Path $out 'browser-profile')
+    $wait = 'for (let i = 0; i < 60; i++) { if (COND) return true; await new Promise(r => setTimeout(r, 200)); } return false;'
+    $page = Invoke-Js $browser ($pcChecks + ($wait -replace 'COND', "box() && box().checked === false && document.querySelectorAll('#set-risky .risky').length === 6"))
+    Add-Result 'settings: the PC editor Settings page shows 6 risky switches, "Press keys" off' ([bool]$page)
+
+    # The phone: edit mode -> new key -> action list, search "keys.send": the row is grey.
+    $work = Get-Node 'profile:work'; if ($work) { Invoke-Adb shell input tap $work.X $work.Y | Out-Null; Start-Sleep -Milliseconds 800 }
+    [void](Open-Settings)
+    $editing = (Tap-Node 'settings:edit') -and (Wait-Until { Get-Node 'edit:banner' } 5000)
+    if ($editing -and -not (Get-Node 'add:')) {
+        foreach ($tabDesc in @(Get-UiNodes | ForEach-Object { $_.'content-desc' } | Where-Object { $_ -like 'profile:*' })) {
+            if (Tap-Node $tabDesc) { Start-Sleep -Milliseconds 800; if (Get-Node 'add:') { break } }
+        }
+    }
+    $list = $editing -and (Tap-In 'add:' 'edit:banner' 1500) -and (Wait-Until { Get-Node 'edit:label' } 8000) -and
+            (Tap-In 'edit:action' 'editor' 1500) -and (Wait-Until { Get-Node 'actions:search' } 5000)
+    if ($list) {
+        $s = Get-Node 'actions:search'; Invoke-Adb shell input tap $s.X $s.Y | Out-Null; Start-Sleep -Milliseconds 300
+        # "send" matches only keys.send (a dot would get a space from the keyboard); then hide the keyboard so the row shows.
+        Invoke-Adb shell input text 'send' | Out-Null; Start-Sleep -Milliseconds 800
+        if ((Invoke-Adb shell dumpsys input_method) -match 'mInputShown=true') { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 800 }
+    }
+    $row = if ($list) { Wait-Until { $r = Get-ActionRow 'keys.send'; if ($r) { $r } } 6000 500 }
+    Add-Result 'settings: on the phone "Press keys" is grey (turned off on the PC)' ([bool]($row -and $row.Grey)) $(if ($row) { $row.Texts })
+    Save-Screenshot 'settings-phone-grey.png'
+
+    $session = (@(Invoke-RestMethod "$test/sessions") | Select-Object -First 1).sessionId
+    Invoke-Adb logcat -c
+    $on = Invoke-Js $browser ($pcChecks + "box().click();" + ($wait -replace 'COND', "box().checked === true"))
+    Add-Result 'settings: PC editor switch on (after "Allow?") -> the agent says on' ([bool]($on -and (Get-RiskyOn 'keys.send')))
+    $normal = Wait-Until { $r = Get-ActionRow 'keys.send'; if ($r -and $r.Normal) { $r } } 15000 300
+    Add-Result 'settings: the phone shows "Press keys" as normal, by itself' ([bool]$normal) $(if ($normal) { $normal.Texts })
+    Save-Screenshot 'settings-phone-normal.png'
+    Save-BrowserShot $browser (Join-Path $out 'settings-pc-on.png')
+    $off = Invoke-Js $browser ($pcChecks + "box().click();" + ($wait -replace 'COND', "box().checked === false"))
+    $grey = $off -and (Wait-Until { $r = Get-ActionRow 'keys.send'; if ($r -and $r.Grey) { $r } } 15000 300)
+    Add-Result 'settings: switch off (no question) -> grey on the phone again' ([bool]($grey -and -not (Get-RiskyOn 'keys.send')))
+    $sameSession = (@(Invoke-RestMethod "$test/sessions") | Select-Object -First 1).sessionId -eq $session
+    $noReconnect = -not ((Get-Logcat) -match 'CONN state=connected')
+    Add-Result 'settings: ...without reconnecting' ([bool]($sameSession -and $noReconnect)) "session $session"
+    Add-Result 'settings: the phone was told both times' ([bool](((Get-Logcat) -split "`n" | Where-Object { $_ -match 'NOTICE code=actions-changed' }).Count -ge 2))
+    for ($k = 0; $k -lt 3 -and (Get-Node 'actions:search'); $k++) { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 600 }   # keyboard, then the action list
+    [void](Tap-In 'edit:cancel' 'editor' 800)
+    $d = Get-Node 'edit:done'; if ($d) { Invoke-Adb shell input tap $d.X $d.Y | Out-Null; Start-Sleep -Milliseconds 600 }
+
+    # Restart Kopche (the tray item's path): a new copy with the same start options; the phone comes back by itself.
+    $before = Invoke-RestMethod "$test/process"
+    Invoke-Adb logcat -c
+    $r = Invoke-RestMethod "$test/restart" -Method Post
+    $after = Wait-Until { $p = Invoke-RestMethod "$test/process"; if ($p.pid -ne $before.pid) { $p } } 30000 500
+    $sameArgs = $after -and (($after.args | Where-Object { $_ -notin '--restarted-from', "$($before.pid)" }) -join ' ') -eq ($before.args -join ' ')
+    Add-Result 'settings: Restart Kopche -> a new copy with the same start options' ([bool]($r.ok -and $sameArgs)) $(if ($after) { $after.args -join ' ' })
+    $back = Wait-Until { (Get-Logcat) -match 'CONN state=connected' } 20000 300
+    Add-Result 'settings: ...the phone reconnects by itself' ([bool]($back -and (Wait-Until { Get-KeyNode 'mic' } 8000)))
+    Add-Result 'settings: ...the open PC editor page still works (same address and secret)' ([bool]((Get-PcSettings).ok))
+
+    # A mistake in settings.json: no restart, the message names the line.
+    $good = [IO.File]::ReadAllText($settingsFile)
+    $lines = $good -split "`r?`n"
+    $i = [Array]::FindIndex($lines, [Predicate[string]] { param($l) $l -match '^\s*"\w+"\s*:\s*[^{\[]+,\s*$' })   # a simple "name": value, line
+    $lines[$i] = $lines[$i] -replace ',\s*$', ''
+    [IO.File]::WriteAllText($settingsFile, ($lines -join "`r`n"))
+    $no = Invoke-RestMethod "$test/restart" -Method Post
+    Start-Sleep -Milliseconds 1500
+    $still = (Invoke-RestMethod "$test/process").pid -eq $after.pid
+    Add-Result 'settings: broken settings.json -> no restart, a message with the line' ([bool](-not $no.ok -and $still -and $no.message -match "line $($i + 2)")) $no.message
+    [IO.File]::WriteAllText($settingsFile, $good)
+} catch {
+    Add-Result 'settings check ran' $false $_.Exception.Message
+} finally {
+    if ($browser) { Stop-Browser $browser }
+    if (Get-Node 'edit:done') { $d = Get-Node 'edit:done'; Invoke-Adb shell input tap $d.X $d.Y | Out-Null }
+    try { if ($wasOn) { [void](Set-PcRisky 'keys.send' $true) } } catch { }
+    if ([IO.File]::ReadAllText($settingsFile) -ne $settingsCopy) { [IO.File]::WriteAllText($settingsFile, $settingsCopy) }
+    Start-Sleep -Milliseconds 3000
+    # The test's own restore points go; the person's stay.
+    foreach ($p in @((Invoke-RestMethod "$test/backups").points)) { if ($pointsBefore -notcontains $p.id) { Invoke-RestMethod "$test/backups/delete?id=$($p.id)" -Method Post | Out-Null } }
+}
+Add-Result 'settings: settings.json is back as it was' ([IO.File]::ReadAllText($settingsFile) -eq $settingsCopy)
 }
 
 if (Want 'network') {

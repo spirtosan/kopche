@@ -68,6 +68,8 @@ Enabled only with `--test` or `settings.testEndpoint = true`. Bound to `127.0.0.
 | `GET /test/devices`, `POST /test/revoke?deviceId=` | paired devices / remove one |
 | `GET /test/adb` | serials the agent has set up `adb reverse` for |
 | `POST /test/quit` | same path as the tray menu Quit |
+| `POST /test/restart` | (M17) same path as the tray menu Restart Kopche: `{ok, pid}` or `{ok: false, message}` (settings.json has a mistake) |
+| `GET /test/process` | (M17) `pid`, start `args`, `editorPort` — the restart check compares them |
 
 Assertions look like: "agent received press `mic` from device X and would run steps `audio.mute{device:mic,value:true}`".
 
@@ -102,6 +104,11 @@ E2E scenario (grows each milestone; see the header of `tools/e2e.ps1` for the cu
    scene collection "Kopche test" (test sources, no hardware), the PC editor makes a test tab with the four keys, the
    phone taps / holds them (`input swipe` on one spot = hold) and `obs-test.mjs state` reads OBS after each step;
    then `obs-test.mjs restore` switches OBS back to the person's own collection.
+10. Settings without Notepad (M17, part `settings`): the hidden browser opens the PC editor Settings page and turns
+    "Press keys" on and off; the phone's action list (search "send") goes from grey to normal and back with the same
+    session (no reconnect, `NOTICE code=actions-changed` twice). Then `/test/restart`: new pid, same start options, the
+    phone reconnects, the open editor page still works. A settings.json with a missing comma: no restart, the message
+    names the line. settings.json ends byte for byte as it was; the test's restore points are deleted.
 
 Conventions:
 - Every key has `contentDescription = "key:<id> look:<look> pending:<bool>"` so tests find it on any grid and read its rendered state from `uiautomator dump`. (TalkBack labels: later.)
