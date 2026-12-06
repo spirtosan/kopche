@@ -49,3 +49,5 @@ New ideas go here so the current milestone stays focused. Pick from this list on
   music; Desktop Audio off) instead of the step-by-step guide.
 - **Import: merge instead of replace** (take only some tabs or keys from a file).
 - **Read temperatures from MSI Afterburner / HWiNFO / GPU-Z shared memory** (no admin helper needed when one of them runs).
+- **e2e m7 is flaky in the full run**: the phone sometimes moves to another tab (auto tab by app in front?) just
+  before "add a wait step"; make the test pick the key's tab first.

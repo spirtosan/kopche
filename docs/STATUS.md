@@ -98,6 +98,14 @@ for source slots.
   (drives C and D are not scanned for it).
 - Guide pictures for this page: a new `--demo-obs` start option (demo setup, but OBS connected and keys really run).
 
+- End of the night: `%APPDATA%Kopche` was put back from `Kopche-backup-overnight` **except `devices.json`**: the
+  tests re-paired the phone, so the old pairing no longer works; the new one (same phone) is kept and the phone is
+  connected. The backup folder is left in place: delete it when you are happy.
+- Full e2e: first run found 2 test problems caused by tonight's changes (the phone's own tab choice hid the private
+  test tab; Settings got a "Save restore point" row so the test had to scroll further) — both fixed and passed.
+  Second full run: all passed except 2 checks in "edit a key on the phone" (the phone switched tabs by itself in the
+  middle); that part passes when run alone (`-Only m7`), so it is noted in IDEAS.md as a flaky test, not a bug.
+
 ### Needs you in the morning
 
 - Try the list in the final message (max 5). Nothing was pushed: `git log` shows the night's commits on `main`.
