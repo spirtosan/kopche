@@ -5,6 +5,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Settings on the PC (tray → **Settings…**, or **Settings** in the PC editor): turn risky actions (Press keys, Run a
+  command, Shut down…) on or off without editing settings.json; it works at once and phones follow without
+  reconnecting. Choose the language there too. `[PROTOCOL CHANGE]` `notice` code `actions-changed`
+- Tray → **Restart Kopche**: starts Kopche again with the same options; phones reconnect by themselves. A
+  settings.json with a mistake is named by line and Kopche keeps running instead
 - Private from stream (OBS only, Windows audio untouched): keys **Private chat** (mic + Discord muted in OBS, a
   "Private" picture shown), **Work call** (mic muted, BRB scene, camera hidden), **Hold to mute** (cough key, works
   while held) and the tile **What the stream hears**. Pick which OBS source is the mic, game, Discord, camera… once in

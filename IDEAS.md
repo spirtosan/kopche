@@ -40,7 +40,7 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 
 - **USB without installing adb**: ship Google's `adb.exe` (Apache-2.0) with the PC app, so USB works out of the box.
 - **Which app opens which tab** (`autoSwitch`) editable in the PC editor's tab menu, not only in the layout file.
-- **OBS password and risky actions** set in the PC editor instead of editing settings.json by hand.
+- **OBS password** set in the PC editor instead of editing settings.json by hand. (Risky actions: done in M17.)
 
 ## From the overnight brief (2026-12-06) — add, don't build
 
@@ -51,3 +51,11 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 - **Read temperatures from MSI Afterburner / HWiNFO / GPU-Z shared memory** (no admin helper needed when one of them runs).
 - **e2e m7 is flaky in the full run**: the phone sometimes moves to another tab (auto tab by app in front?) just
   before "add a wait step"; make the test pick the key's tab first.
+
+## From "Settings without Notepad" (M17, 2026-12-06)
+
+- **Kopche starting with a broken settings.json** (e.g. after a hand edit and a PC restart): today it does not start.
+  Better: start with the defaults and show the same "mistake on line N" message in the tray.
+- **Grey keys whose action is turned off** on the deck (today only the action list in the key form is grey; a tap on
+  such a key says "turned off").
+- **More settings on the Settings page**: OBS connection, Start with Windows, the deck port.

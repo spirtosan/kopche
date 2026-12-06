@@ -253,6 +253,30 @@ in en/bg/ru; docs (protocol, schemas, architecture, CHANGELOG, STATUS) updated; 
 **Visible:** tray → Backups; the Restore points list in the PC editor; Save restore point on the phone; "Settings were
 restored" on the phone after a restore.
 
+## M17 — Settings without Notepad (2026-12-06)
+
+People turn the risky actions on/off and change the language without editing settings.json; whoever edits the file
+by hand applies it with one click.
+
+1. ☑ Tray **Restart Kopche** (above Quit): a new copy from the same .exe with the same start options; it waits for the
+   old copy's single-instance lock (`--restarted-from <pid>`) instead of quitting quietly. The PC editor's port and
+   secret are handed over, so an open editor page keeps working. Phones reconnect by themselves (~1.5 s on the Redmi).
+   A settings.json with a mistake: no restart, a message with the line, Kopche keeps running.
+2. ☑ PC editor **Settings** page (button next to Restore points; tray **Settings…**): a switch per risky action
+   (manifest name + one-line warning, "Allow …?" when turning on), the language (Restart button when it changed),
+   Restart Kopche. Writes only that one value into settings.json (the rest byte for byte), then reads the file back
+   with the restore code: switches show what the agent runs with and work at once. Restore points as for other
+   settings changes ("Before editing · Settings"). `[PROTOCOL CHANGE]` `notice` code `actions-changed`: the phone asks
+   for the action list again, so a greyed action follows without reconnecting.
+3. ☑ Tests: unit (start options, lock hand-over, broken file, byte-for-byte writes, live switch + notice, restart
+   refused) and e2e part `settings` on the Redmi.
+4. ☑ Guide (en/bg/ru): "Things that are off at first" via the Settings page (settings.json as the short "for people
+   who like editing the file" part, ending with Restart Kopche); "Settings on the PC" and "Restart Kopche"; pictures
+   of the Settings page and the tray menu.
+
+**Visible:** tray → Settings… → flip "Press keys": on the phone the action is no longer grey, at once. Tray →
+Restart Kopche: the phone is back in a second or two.
+
 ## M15 (optional) — Span mode
 
 One layout across two phones side by side (each shows its half; tab/page changes on both).

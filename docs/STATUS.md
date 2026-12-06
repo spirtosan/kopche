@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-06 (overnight job). M0–M14 and M16 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-06 (M17 Settings without Notepad). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -25,6 +25,7 @@ run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every mi
 | M13 | Copy/paste keys, steps of multi-step keys in a form, clear a key's action, tabs and pages from the phone |
 | M14 | User guide en/bg/ru with automatic pictures from a demo setup, shown by the PC app (tray → User guide); public repo, releases |
 | M16 | Backups and stream privacy (overnight): restore points + Export/Import; Private chat / Work call / Hold to mute / "What the stream hears" (OBS only); weekly automatic backup copy |
+| M17 | Settings without Notepad: PC editor Settings page (risky actions on/off at once, phones follow; language) and tray Restart Kopche (refused with the line number when settings.json is broken) |
 
 After M13: the settings button on the phone is a gear whose hole is the connection dot (long-press opens Settings).
 After M14: the PC app starts with Windows (on by default, tray tick "Start with Windows"; a second copy quits quietly).
@@ -120,9 +121,15 @@ for source slots.
 - The Fortnite note in the guide is based on player reports (Voice Chat Output Device vs Proximity Chat); check it
   in the game if you use Fortnite party voice.
 
+## M17 (2026-12-06) — waiting for the user's try
+
+Tray → Settings… / Restart Kopche; e2e part `settings`; guide pages and pictures in en/bg/ru. The guide-shots
+script now takes the Settings page and the tray menu too (`-SkipObs` leaves a running OBS alone). Ideas found on the
+way (start with a broken settings.json, grey keys whose action is off): IDEAS.md.
+
 ## Next
 
-1. Push the overnight commits and make a release when the user is happy (needs the user's OK).
+1. Push the overnight and M17 commits and make a release when the user is happy (needs the user's OK).
 2. M15 span mode (optional). Small ideas found while writing the guide (USB without adb, …): IDEAS.md.
 3. A new release: push a tag `vX.Y.Z` → GitHub builds the PC zip and the signed phone app (`.github/workflows/release.yml`).
    The phone signing key is only in the private notes folder and in GitHub secrets.

@@ -124,6 +124,9 @@ small helper `Kopche.Sensors` (LibreHardwareMonitorLib + the signed PawnIO drive
   on the icon). Same editor requests as the phone, plus undo ([protocol §5.5](protocol.md#55-pc-editor-m8--local-http-not-part-of-the-deck-protocol)).
 - **GuideWeb** (M14) — the user guide on the same loopback port: `/guide/<lang>/<page>` renders the Markdown of
   `docs/guide` (shipped in `guide\` next to the exe) with Markdig; read-only, no secret. Tray → "User guide".
+- **Restart** (M17, `Config/Restart`) — tray → Restart Kopche starts the same .exe with the same options plus
+  `--restarted-from <pid>` (it waits for the single-instance lock instead of quitting) and hands over the editor port +
+  secret in an environment variable that is read once and cleared. Refused when settings.json can't be read.
 - **TestEndpoint** — `http://127.0.0.1:48201/test/…`, enabled only with `--test` or `settings.testEndpoint=true`
   (see [testing §5](testing.md#5-agent-test-endpoint)).
 
@@ -139,7 +142,7 @@ small helper `Kopche.Sensors` (LibreHardwareMonitorLib + the signed PawnIO drive
 
 | File | Content | Hot reload |
 |---|---|---|
-| `settings.json` | port, language, dry-run, test endpoint, PC editor, keystroke plugins enabled, adb path | yes |
+| `settings.json` | port, language, dry-run, test endpoint, PC editor, keystroke plugins enabled, adb path. M17: the PC editor's Settings page writes risky actions and the language (one value at a time, the rest of the file kept byte for byte); tray → Restart Kopche applies hand edits | yes |
 | `devices.json` | paired devices (agent-owned, written by agent) | no (agent writes it) |
 | `agent.json` | this agent's stable id (sent in hello, QR, mDNS) | no |
 | `layouts/<name>.json` | profiles → pages → keys (see [recipes §1](recipes.md#1-layout-file)) | yes |
@@ -215,7 +218,8 @@ The reducer is a pure function → fully unit-testable. Pending marks expire aft
   by the installer/first run (asks UAC once) — or the user allows the prompt.
 - The PC editor listens on 127.0.0.1 only, on its own port, and every API call needs a secret that is new on each
   start (only the tray knows it). Other machines on the LAN cannot reach it; other web pages cannot call it.
-- Dangerous plugins (`keys.send`, `text.type`, `run`) are off by default and need `settings.json` opt-in.
+- Dangerous plugins (`keys.send`, `text.type`, `run`, `system.sleep/shutdown/restart`) are off by default and need an
+  opt-in on the PC: the PC editor's Settings page (M17) or `settings.json`. A deck can't turn them on.
 - M1 exception: manual-IP connection without pairing (`settings.allowUnpaired=true`, M1 only, removed in M2).
 
 ## 6. Cross-platform outlook
