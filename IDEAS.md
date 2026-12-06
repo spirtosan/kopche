@@ -10,6 +10,7 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 5. **M14 — User guide** in English, Bulgarian, Russian with screenshots
 6. **M15 (optional) — Span mode:** one layout across two phones side by side
 7. Later, when the user says so: publish under GPL-3.0 (licenses checked, see milestones.md)
+8. Later, when the user says so: full side-by-side check of all app/guide strings in en/bg/ru (user found a Bulgarian mistake, 2026-12-06)
 ## Parked for a long time
 - Linux agent (PipeWire, MPRIS, AppIndicator)
 - Optional hub on the Ubuntu server (relay, protocol `route` field already reserved)
