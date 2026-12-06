@@ -64,3 +64,6 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 - → M19 **Grey keys whose action is turned off** on the deck (today only the action list in the key form is grey; a tap on
   such a key says "turned off").
 - → M20 **More settings on the Settings page**: OBS connection, Start with Windows, the deck port.
+- **OBS backup inside Kopche restore points** (asked 2026-12-06, not built): copy OBS's scene collections
+  (`%APPDATA%\obs-studio\basic\scenes\*.json`) and profiles, plus small images the scenes use (size cap). Never the stream
+  key (`profiles\*\service.json`). Restore only while OBS is closed; files in other folders/PCs may not match. Opt-in.
