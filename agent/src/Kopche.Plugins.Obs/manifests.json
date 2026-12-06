@@ -7,9 +7,9 @@
       "name": { "en": "OBS: go live", "bg": "OBS: на живо", "ru": "OBS: в эфир" },
       "description": { "en": "Tap: start the stream (on the scene you pick, mic on). Tap again: show the ending scene for a few seconds, then stop. A long press cancels the countdown. Scenes: Edit keys → OBS scenes.", "bg": "Натискане: пуска стрийма (на избраната сцена, с микрофон). Още веднъж: финалната сцена за няколко секунди, после спира. Задържане отменя отброяването. Сцени: Редактиране → OBS сцени.", "ru": "Нажатие: запускает трансляцию (на выбранной сцене, с микрофоном). Ещё раз: финальная сцена на несколько секунд, затем остановка. Удержание отменяет отсчёт. Сцены: Редактирование → OBS сцены." },
       "params": { "type": "object", "properties": {
-        "start": { "type": "string", "title": { "en": "Start on", "bg": "Започни на", "ru": "Начать на" }, "optionsFrom": "obs.slots.stay", "default": "starting" },
-        "mic": { "type": "boolean", "title": { "en": "Turn the mic on", "bg": "Включи микрофона", "ru": "Включить микрофон" }, "default": true },
-        "end": { "type": "string", "title": { "en": "Before stopping, show", "bg": "Преди спиране покажи", "ru": "Перед остановкой показать" }, "optionsFrom": "obs.slots.stop", "default": "ending" },
+        "start": { "type": "string", "title": { "en": "Start on", "bg": "Започнете на", "ru": "Начать на" }, "optionsFrom": "obs.slots.stay", "default": "starting" },
+        "mic": { "type": "boolean", "title": { "en": "Turn the mic on", "bg": "Включете микрофона", "ru": "Включить микрофон" }, "default": true },
+        "end": { "type": "string", "title": { "en": "Before stopping, show", "bg": "Преди спиране покажете", "ru": "Перед остановкой показать" }, "optionsFrom": "obs.slots.stop", "default": "ending" },
         "seconds": { "type": "integer", "title": { "en": "For seconds", "bg": "За секунди", "ru": "Секунд" }, "minimum": 0, "maximum": 600, "default": 10 } } },
       "state": [ { "key": "obs.streaming", "type": "boolean" } ],
       "suggestedState": "obs.streaming",
@@ -24,7 +24,7 @@
       "description": { "en": "Tap: switch to your BRB scene and mute the mic. Tap again: back to where you were (or a scene you pick), mic on. Scenes: Edit keys → OBS scenes.", "bg": "Натискане: BRB сцена и заглушен микрофон. Още веднъж: обратно където беше (или избрана сцена), микрофонът включен. Сцени: Редактиране → OBS сцени.", "ru": "Нажатие: сцена BRB и выключенный микрофон. Ещё раз: обратно, где были (или выбранная сцена), микрофон включён. Сцены: Редактирование → OBS сцены." },
       "params": { "type": "object", "properties": {
         "slot": { "type": "string", "title": { "en": "Scene", "bg": "Сцена", "ru": "Сцена" }, "optionsFrom": "obs.slots", "default": "brb" },
-        "mute": { "type": "boolean", "title": { "en": "Mute the mic meanwhile", "bg": "Заглуши микрофона междувременно", "ru": "Выключить микрофон на это время" }, "default": true },
+        "mute": { "type": "boolean", "title": { "en": "Mute the mic meanwhile", "bg": "Заглушете микрофона междувременно", "ru": "Выключить микрофон на это время" }, "default": true },
         "back": { "type": "string", "title": { "en": "Then go back to", "bg": "После се върни на", "ru": "Затем вернуться на" }, "optionsFrom": "obs.slots.back", "default": "back" } } },
       "state": [ { "key": "obs.slot.live", "arg": "slot", "type": "boolean" } ],
       "suggestedState": "obs.slot.live('$slot')",
@@ -33,8 +33,8 @@
     },
     {
       "id": "obs.slot", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "live_tv", "milestone": "M12",
-      "name": { "en": "OBS: show a scene slot", "bg": "OBS: покажи слот", "ru": "OBS: показать слот" },
-      "description": { "en": "Switch to the scene chosen for a slot (Edit keys → OBS scenes). Amber while it is live. Change the scene there and every key follows.", "bg": "Превключва на сцената, избрана за слота (Редактиране → OBS сцени). Жълт, докато е активна. Смениш ли сцената там, всички бутони я следват.", "ru": "Переключает на сцену, выбранную для слота (Редактирование → OBS сцены). Жёлтая, пока активна. Смените сцену там, и все кнопки последуют." },
+      "name": { "en": "OBS: show a scene slot", "bg": "OBS: покажете слот", "ru": "OBS: показать слот" },
+      "description": { "en": "Switch to the scene chosen for a slot (Edit keys → OBS scenes). Amber while it is live. Change the scene there and every key follows.", "bg": "Превключва на сцената, избрана за слота (Редактиране → OBS сцени). Жълт, докато е активна. Смените ли сцената там, всички бутони я следват.", "ru": "Переключает на сцену, выбранную для слота (Редактирование → OBS сцены). Жёлтая, пока активна. Смените сцену там, и все кнопки последуют." },
       "params": { "type": "object", "required": ["slot"], "properties": {
         "slot": { "type": "string", "title": { "en": "Slot", "bg": "Слот", "ru": "Слот" }, "optionsFrom": "obs.slots" } } },
       "state": [ { "key": "obs.slot.live", "arg": "slot", "type": "boolean" } ],
@@ -44,7 +44,7 @@
     },
     {
       "id": "obs.scene", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "videocam", "milestone": "M4",
-      "name": { "en": "OBS: show a scene", "bg": "OBS: покажи сцена", "ru": "OBS: показать сцену" },
+      "name": { "en": "OBS: show a scene", "bg": "OBS: покажете сцена", "ru": "OBS: показать сцену" },
       "params": { "type": "object", "required": ["scene"], "properties": {
         "scene": { "type": "string", "title": { "en": "Scene", "bg": "Сцена", "ru": "Сцена" }, "optionsFrom": "obs.scenes" } } },
       "state": [ { "key": "obs.scene", "type": "string" } ],
@@ -75,7 +75,7 @@
     },
     {
       "id": "obs.replay.save", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "replay", "milestone": "M4",
-      "name": { "en": "OBS: save replay", "bg": "OBS: запази повторение", "ru": "OBS: сохранить повтор" },
+      "name": { "en": "OBS: save replay", "bg": "OBS: запазете повторение", "ru": "OBS: сохранить повтор" },
       "params": { "type": "object", "properties": {} },
       "errors": ["obs.not-running", "obs.not-configured"]
     },
@@ -90,32 +90,32 @@
     },
     {
       "id": "obs.source.mute", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "mic_off", "milestone": "M4",
-      "name": { "en": "OBS: mute a source", "bg": "OBS: заглуши източник", "ru": "OBS: выключить звук источника" },
+      "name": { "en": "OBS: mute a source", "bg": "OBS: заглушете източник", "ru": "OBS: выключить звук источника" },
       "params": { "type": "object", "required": ["source"], "properties": {
         "source": { "type": "string", "title": { "en": "Source", "bg": "Източник", "ru": "Источник" }, "optionsFrom": "obs.inputs" },
-        "value": { "title": { "en": "Mute", "bg": "Заглуши", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+        "value": { "title": { "en": "Mute", "bg": "Заглушете", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
       "state": [ { "key": "obs.source.muted", "arg": "source", "type": "boolean" } ],
       "suggestedState": "obs.source.muted('$source')",
       "errors": ["obs.not-running", "obs.not-found"]
     },
     {
       "id": "obs.app.mute", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "volume_off", "milestone": "M23",
-      "name": { "en": "Mute on stream", "bg": "Заглуши в стрийма", "ru": "Выключить звук в стриме" },
-      "description": { "en": "The stream stops hearing one program; you still hear it. Needs the program's own OBS sound source (OBS setup → Create OBS audio sources for me).", "bg": "Стриймът спира да чува една програма; ти още я чуваш. Трябва ѝ собствен източник на звук в OBS (Настройка на OBS → Създай аудио източници в OBS).", "ru": "Стрим перестаёт слышать одну программу; вы её по-прежнему слышите. Нужен её собственный источник звука в OBS (Настройка OBS → Создать аудиоисточники в OBS)." },
+      "name": { "en": "Mute on stream", "bg": "Заглушете в стрийма", "ru": "Выключить звук в стриме" },
+      "description": { "en": "The stream stops hearing one program; you still hear it. Needs the program's own OBS sound source (OBS setup → Create OBS audio sources for me).", "bg": "Стриймът спира да чува една програма; вие още я чувате. Трябва ѝ собствен източник на звук в OBS (Настройка на OBS → Създайте аудио източници в OBS).", "ru": "Стрим перестаёт слышать одну программу; вы её по-прежнему слышите. Нужен её собственный источник звука в OBS (Настройка OBS → Создать аудиоисточники в OBS)." },
       "params": { "type": "object", "required": ["app"], "properties": {
         "app": { "type": "string", "title": { "en": "Program", "bg": "Програма", "ru": "Программа" }, "optionsFrom": "obs.apps" },
-        "value": { "title": { "en": "Mute", "bg": "Заглуши", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+        "value": { "title": { "en": "Mute", "bg": "Заглушете", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
       "state": [ { "key": "obs.app.muted", "arg": "app", "type": "boolean" } ],
       "suggestedState": "obs.app.muted('$app')",
       "errors": ["obs.not-running", "obs.not-found"]
     },
     {
       "id": "obs.item.visible", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "visibility", "milestone": "M4",
-      "name": { "en": "OBS: show / hide in a scene", "bg": "OBS: покажи / скрий в сцена", "ru": "OBS: показать / скрыть в сцене" },
+      "name": { "en": "OBS: show / hide in a scene", "bg": "OBS: покажете / скрийте в сцена", "ru": "OBS: показать / скрыть в сцене" },
       "params": { "type": "object", "required": ["scene", "item"], "properties": {
         "scene": { "type": "string", "title": { "en": "Scene", "bg": "Сцена", "ru": "Сцена" }, "optionsFrom": "obs.scenes" },
         "item": { "type": "string", "title": { "en": "Item", "bg": "Елемент", "ru": "Элемент" } },
-        "value": { "title": { "en": "Show", "bg": "Покажи", "ru": "Показать" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+        "value": { "title": { "en": "Show", "bg": "Покажете", "ru": "Показать" }, "enum": ["toggle", true, false], "default": "toggle" } } },
       "state": [ { "key": "obs.item.visible", "arg": "scene/item", "type": "boolean" } ],
       "suggestedState": "obs.item.visible('$scene/$item')",
       "errors": ["obs.not-running", "obs.not-found"]
@@ -126,14 +126,14 @@
       "params": { "type": "object", "required": ["source", "filter"], "properties": {
         "source": { "type": "string", "title": { "en": "Source", "bg": "Източник", "ru": "Источник" }, "optionsFrom": "obs.inputs" },
         "filter": { "type": "string", "title": { "en": "Filter", "bg": "Филтър", "ru": "Фильтр" } },
-        "value": { "title": { "en": "Turn on", "bg": "Включи", "ru": "Включить" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+        "value": { "title": { "en": "Turn on", "bg": "Включете", "ru": "Включить" }, "enum": ["toggle", true, false], "default": "toggle" } } },
       "state": [ { "key": "obs.filter.enabled", "arg": "source/filter", "type": "boolean" } ],
       "suggestedState": "obs.filter.enabled('$source/$filter')",
       "errors": ["obs.not-running", "obs.not-found"]
     },
     {
       "id": "obs.text", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "title", "milestone": "M4",
-      "name": { "en": "OBS: set a text", "bg": "OBS: смени текст", "ru": "OBS: изменить текст" },
+      "name": { "en": "OBS: set a text", "bg": "OBS: сменете текст", "ru": "OBS: изменить текст" },
       "params": { "type": "object", "required": ["source"], "properties": {
         "source": { "type": "string", "title": { "en": "Text source", "bg": "Текстов източник", "ru": "Текстовый источник" }, "optionsFrom": "obs.inputs" },
         "text": { "type": "string", "title": { "en": "Text", "bg": "Текст", "ru": "Текст" }, "format": "multiline" } } },
@@ -143,7 +143,7 @@
       "id": "obs.studio", "version": "1.0.0", "category": "obs", "safety": "direct", "icon": "splitscreen", "milestone": "M4",
       "name": { "en": "OBS: studio mode", "bg": "OBS: студио режим", "ru": "OBS: режим студии" },
       "params": { "type": "object", "properties": {
-        "value": { "title": { "en": "Turn on", "bg": "Включи", "ru": "Включить" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+        "value": { "title": { "en": "Turn on", "bg": "Включете", "ru": "Включить" }, "enum": ["toggle", true, false], "default": "toggle" } } },
       "state": [ { "key": "obs.studioMode", "type": "boolean" } ],
       "suggestedState": "obs.studioMode",
       "errors": ["obs.not-running"]
@@ -170,7 +170,7 @@
       },
       "description": {
         "en": "Tap: the stream stops hearing your mic and Discord, and shows your \"private\" picture. You and your friends still hear each other (only OBS is muted). Tap again: everything back as it was. Sources: Edit keys → OBS sources.",
-        "bg": "Докосни: стриймът спира да чува микрофона и Discord и показва табелата „Лично“. Ти и приятелите ти продължавате да се чувате (заглушено е само в OBS). Пак: всичко както беше. Източници: Редактиране → OBS източници.",
+        "bg": "Докоснете: стриймът спира да чува микрофона и Discord и показва табелата „Лично“. Вие и приятелите ви продължавате да се чувате (заглушено е само в OBS). Пак: всичко както беше. Източници: Редактиране → OBS източници.",
         "ru": "Нажатие: стрим перестаёт слышать микрофон и Discord и показывает табличку «Лично». Вы и друзья по-прежнему слышите друг друга (выключено только в OBS). Ещё раз: всё как было. Источники: Редактирование → OBS источники."
       },
       "params": {
@@ -180,7 +180,7 @@
             "type": "boolean",
             "title": {
               "en": "Also mute Discord on the stream",
-              "bg": "Заглуши и Discord в стрийма",
+              "bg": "Заглушете и Discord в стрийма",
               "ru": "Выключить и Discord в стриме"
             },
             "default": true
@@ -189,7 +189,7 @@
             "type": "boolean",
             "title": {
               "en": "Show the private picture",
-              "bg": "Покажи табелата „Лично“",
+              "bg": "Покажете табелата „Лично“",
               "ru": "Показать табличку «Лично»"
             },
             "default": true
@@ -198,7 +198,7 @@
             "type": "integer",
             "title": {
               "en": "Remind me after (minutes, 0 = never)",
-              "bg": "Напомни след (минути, 0 = никога)",
+              "bg": "Напомнете след (минути, 0 = никога)",
               "ru": "Напомнить через (минут, 0 = никогда)"
             },
             "minimum": 0,
@@ -239,7 +239,7 @@
       },
       "description": {
         "en": "Tap: the stream stops hearing your mic, switches to your BRB scene and hides the camera. Tap again: back to the scene you were on, mic and camera back. Only OBS changes.",
-        "bg": "Докосни: стриймът спира да чува микрофона, минава на BRB сцената и скрива камерата. Пак: обратно на сцената, където беше, микрофонът и камерата се връщат. Променя се само OBS.",
+        "bg": "Докоснете: стриймът спира да чува микрофона, минава на BRB сцената и скрива камерата. Пак: обратно на сцената, където беше, микрофонът и камерата се връщат. Променя се само OBS.",
         "ru": "Нажатие: стрим перестаёт слышать микрофон, переключается на сцену BRB и прячет камеру. Ещё раз: обратно на прежнюю сцену, микрофон и камера возвращаются. Меняется только OBS."
       },
       "params": {
@@ -249,7 +249,7 @@
             "type": "boolean",
             "title": {
               "en": "Switch to the BRB scene",
-              "bg": "Мини на BRB сцената",
+              "bg": "Минете на BRB сцената",
               "ru": "Переключить на сцену BRB"
             },
             "default": true
@@ -258,7 +258,7 @@
             "type": "boolean",
             "title": {
               "en": "Hide the camera",
-              "bg": "Скрий камерата",
+              "bg": "Скрийте камерата",
               "ru": "Спрятать камеру"
             },
             "default": true
@@ -267,7 +267,7 @@
             "type": "integer",
             "title": {
               "en": "Remind me after (minutes, 0 = never)",
-              "bg": "Напомни след (минути, 0 = никога)",
+              "bg": "Напомнете след (минути, 0 = никога)",
               "ru": "Напомнить через (минут, 0 = никогда)"
             },
             "minimum": 0,
@@ -304,12 +304,12 @@
       "milestone": "M16",
       "name": {
         "en": "Hold to mute (cough key)",
-        "bg": "Задръж за тишина (за кашляне)",
+        "bg": "Задръжте за тишина (за кашляне)",
         "ru": "Удерживать для тишины (кашель)"
       },
       "description": {
         "en": "Hold the key: the stream does not hear your mic. Let go: it hears you again. Friends in Discord still hear you.",
-        "bg": "Задръж бутона: стриймът не чува микрофона. Пуснеш ли: пак те чува. Приятелите в Discord продължават да те чуват.",
+        "bg": "Задръжте бутона: стриймът не чува микрофона. Пуснете ли: пак ви чува. Приятелите в Discord продължават да ви чуват.",
         "ru": "Держите кнопку: стрим не слышит микрофон. Отпустите: снова слышит. Друзья в Discord по-прежнему вас слышат."
       },
       "params": {

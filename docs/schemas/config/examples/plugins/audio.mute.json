@@ -2,7 +2,7 @@
   "$schema": "https://schemas.kopche.dev/v1/config/plugin-manifest.schema.json",
   "id": "audio.mute",
   "version": "1.0.0",
-  "name": { "en": "Mute audio device", "bg": "Заглуши аудио устройство" },
+  "name": { "en": "Mute audio device", "bg": "Заглушете аудио устройство" },
   "description": { "en": "Mute or unmute the default mic, speakers or a named device.", "bg": "Заглушава или пуска микрофона, звука или избрано устройство." },
   "icon": "mic_off",
   "category": "audio",
@@ -14,7 +14,7 @@
     "required": ["device", "value"],
     "properties": {
       "device": { "type": "string", "title": { "en": "Device", "bg": "Устройство" }, "default": "mic", "examples": ["mic", "speakers"], "optionsFrom": "audio.devices" },
-      "value": { "title": { "en": "Mute", "bg": "Заглуши" }, "enum": [true, false, "toggle"], "default": "toggle" }
+      "value": { "title": { "en": "Mute", "bg": "Заглушете" }, "enum": [true, false, "toggle"], "default": "toggle" }
     }
   },
   "state": [

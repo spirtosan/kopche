@@ -14,7 +14,7 @@
     "required": ["keys"],
     "properties": {
       "keys": { "type": "string", "title": { "en": "Keys", "bg": "Клавиши" }, "format": "hotkey", "examples": ["ctrl+shift+m"] },
-      "holdMs": { "type": "integer", "title": { "en": "Hold (ms)", "bg": "Задръж (ms)" }, "minimum": 0, "maximum": 5000, "default": 30 }
+      "holdMs": { "type": "integer", "title": { "en": "Hold (ms)", "bg": "Задръжте (ms)" }, "minimum": 0, "maximum": 5000, "default": 30 }
     }
   },
   "errors": ["input.blocked"]

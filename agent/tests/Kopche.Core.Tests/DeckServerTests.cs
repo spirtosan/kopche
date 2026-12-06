@@ -658,9 +658,9 @@ public sealed class DeckServerTests : IAsyncLifetime
         var cat = await EditAsync(deck, Op("catalog"));
         Assert.True(cat.Ok);
         var mute = cat.Data!["actions"]!.AsArray().First(a => a!["id"]!.GetValue<string>() == "audio.mute")!;
-        Assert.Equal("Заглуши микрофон или говорители", mute["name"]!.GetValue<string>());
+        Assert.Equal("Заглушете микрофон или говорители", mute["name"]!.GetValue<string>());
         Assert.Equal("audio.devices", mute["params"]![0]!["optionsFrom"]!.GetValue<string>());
-        Assert.Equal("Превключи", mute["params"]![1]!["choices"]![0]!["label"]!.GetValue<string>());
+        Assert.Equal("Превключете", mute["params"]![1]!["choices"]![0]!["label"]!.GetValue<string>());
         var run = cat.Data["actions"]!.AsArray().First(a => a!["id"]!.GetValue<string>() == "run")!;
         Assert.False(run["enabled"]!.GetValue<bool>()); // risky: off until settings.json says so
 
@@ -960,7 +960,7 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.Equal(["system.sleep", "system.shutdown", "system.restart", "run", "keys.send", "text.type"],
             st["risky"]!.AsArray().Select(a => a!["id"]!.GetValue<string>()));
         Assert.False(Risky(st, "keys.send")["on"]!.GetValue<bool>());
-        Assert.Equal("Натисни клавиши", Risky(st, "keys.send")["name"]!.GetValue<string>());
+        Assert.Equal("Натиснете клавиши", Risky(st, "keys.send")["name"]!.GetValue<string>());
         Assert.Contains("прозореца отпред", Risky(st, "keys.send")["warning"]!.GetValue<string>());
         Assert.False(CatalogSays(await EditAsync(deck, Op("catalog")), "keys.send"));
         // M19: the key is grey with the "turned off" mark, and a tap says so in the phone's language.
@@ -974,7 +974,7 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.True(on["ok"]!.GetValue<bool>());
         Assert.True(Risky(on, "keys.send")["on"]!.GetValue<bool>());
         var notice = (NoticeMessage)(await deck.ReceiveUntilAsync(m => m is NoticeMessage))[^1];
-        Assert.Equal(("actions-changed", "Включено на компютъра: Натисни клавиши"), (notice.Code, notice.Text));
+        Assert.Equal(("actions-changed", "Включено на компютъра: Натиснете клавиши"), (notice.Code, notice.Text));
         Assert.True(CatalogSays(await EditAsync(deck, Op("catalog")), "keys.send"));
         Assert.Equal(("off", null), (_host.Server.State.Get("k")!.Look, _host.Server.State.Get("k")!.Badge)); // normal at once
         await deck.SendAsync(KeyPress("k-2"));
@@ -987,7 +987,7 @@ public sealed class DeckServerTests : IAsyncLifetime
         var off = await SettingsAsync(http, """{"risky":{"id":"keys.send","on":false}}""", "bg");
         Assert.False(Risky(off, "keys.send")["on"]!.GetValue<bool>());
         notice = (NoticeMessage)(await deck.ReceiveUntilAsync(m => m is NoticeMessage))[^1];
-        Assert.Equal("Изключено на компютъра: Натисни клавиши", notice.Text);
+        Assert.Equal("Изключено на компютъра: Натиснете клавиши", notice.Text);
         Assert.Equal("⊘", _host.Server.State.Get("k")!.Badge);
         await deck.SendAsync(KeyPress("k-3"));
         Assert.Equal("plugin.disabled", (await FinalAsync(deck)).Error!.Code);

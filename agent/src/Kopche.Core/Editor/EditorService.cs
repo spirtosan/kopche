@@ -97,15 +97,15 @@ public sealed class EditorService : ILayoutStore
     /// <summary>Generic names for choice values (a manifest's own titles name the field).</summary>
     private static readonly Dictionary<string, (string en, string bg, string ru)> ChoiceNames = new()
     {
-        ["toggle"] = ("Switch", "Превключи", "Переключить"), ["true"] = ("Yes", "Да", "Да"), ["false"] = ("No", "Не", "Нет"),
-        ["start"] = ("Start", "Започни", "Начать"), ["stop"] = ("Stop", "Спри", "Остановить"), ["pause"] = ("Pause", "Пауза", "Пауза"), ["resume"] = ("Resume", "Продължи", "Продолжить"),
+        ["toggle"] = ("Switch", "Превключете", "Переключить"), ["true"] = ("Yes", "Да", "Да"), ["false"] = ("No", "Не", "Нет"),
+        ["start"] = ("Start", "Започнете", "Начать"), ["stop"] = ("Stop", "Спрете", "Остановить"), ["pause"] = ("Pause", "Пауза", "Пауза"), ["resume"] = ("Resume", "Продължете", "Продолжить"),
         ["output"] = ("Speakers / headphones", "Говорители / слушалки", "Колонки / наушники"), ["input"] = ("Microphone", "Микрофон", "Микрофон"),
         ["normal"] = ("Normal", "Нормален", "Обычное"), ["minimized"] = ("Minimized", "Минимизиран", "Свёрнутое"), ["hidden"] = ("Hidden", "Скрит", "Скрытое"),
         ["snip"] = ("Choose an area", "Избор на област", "Выбрать область"), ["file"] = ("Whole screen to a file", "Целия екран във файл", "Весь экран в файл"),
         ["cpu"] = ("CPU load", "Натоварване на процесора", "Загрузка процессора"), ["ram"] = ("Memory in use", "Заета памет", "Занятая память"),
         ["gpu"] = ("GPU load", "Натоварване на видеокартата", "Загрузка видеокарты"), ["gpu-temp"] = ("GPU temperature", "Температура на видеокартата", "Температура видеокарты"),
         ["cpu-temp"] = ("CPU temperature", "Температура на процесора", "Температура процессора"),
-        ["reset"] = ("Reset", "Отначало", "Сброс"), ["add"] = ("Add", "Добави", "Прибавить"),
+        ["reset"] = ("Reset", "Отначало", "Сброс"), ["add"] = ("Add", "Добавете", "Прибавить"),
         ["time"] = ("Time (24 h)", "Час (24 ч)", "Время (24 ч)"), ["time12"] = ("Time (12 h)", "Час (12 ч)", "Время (12 ч)"), ["date"] = ("Date", "Дата", "Дата"),
         ["cmd"] = ("Command prompt", "Команден ред", "Командная строка"), ["powershell"] = ("PowerShell", "PowerShell", "PowerShell"),
     };

@@ -387,9 +387,9 @@ public static class ObsPlugins
         s.AddSingleton<IOptionsSource, ObsInputsOptions>();
         s.AddSingleton<IOptionsSource>(sp => new ObsSlotsOptions(sp.GetRequiredService<ObsSlots>()));
         s.AddSingleton<IOptionsSource>(sp => new ObsSlotsOptions(sp.GetRequiredService<ObsSlots>(), "obs.slots.stay", "stay",
-            ("Stay on the scene that is on", "Остани на текущата сцена", "Остаться на текущей сцене")));
+            ("Stay on the scene that is on", "Останете на текущата сцена", "Остаться на текущей сцене")));
         s.AddSingleton<IOptionsSource>(sp => new ObsSlotsOptions(sp.GetRequiredService<ObsSlots>(), "obs.slots.stop", "now",
-            ("Nothing — stop right away", "Нищо — спри веднага", "Ничего — остановить сразу")));
+            ("Nothing — stop right away", "Нищо — спрете веднага", "Ничего — остановить сразу")));
         s.AddSingleton<IOptionsSource>(sp => new ObsSlotsOptions(sp.GetRequiredService<ObsSlots>(), "obs.slots.back", "back",
             ("Where I was", "Където бях", "Где я был")));
         s.AddSingleton<Kopche.Core.Editor.IEditorSection, ObsScenesSection>();

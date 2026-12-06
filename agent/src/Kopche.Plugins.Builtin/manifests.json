@@ -3,11 +3,11 @@
   "manifests": [
     {
       "id": "audio.mute", "version": "1.0.0", "category": "audio", "safety": "direct", "icon": "mic_off", "milestone": "M3",
-      "name": { "en": "Mute a mic or speakers", "bg": "Заглуши микрофон или говорители", "ru": "Выключить микрофон или колонки" },
+      "name": { "en": "Mute a mic or speakers", "bg": "Заглушете микрофон или говорители", "ru": "Выключить микрофон или колонки" },
       "description": { "en": "Mute or unmute the default mic, the speakers or a device by name.", "bg": "Заглушава или пуска микрофона, говорителите или устройство по име.", "ru": "Выключает или включает микрофон, колонки или устройство по имени." },
       "params": { "type": "object", "required": ["device"], "properties": {
         "device": { "type": "string", "title": { "en": "Device", "bg": "Устройство", "ru": "Устройство" }, "default": "mic", "optionsFrom": "audio.devices" },
-        "value": { "title": { "en": "Mute", "bg": "Заглуши", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+        "value": { "title": { "en": "Mute", "bg": "Заглушете", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
       "state": [ { "key": "audio.device.muted", "arg": "device", "type": "boolean" } ],
       "suggestedState": "audio.device.muted('$device')",
       "errors": ["audio.no-device", "audio.device-not-found"]
@@ -18,13 +18,13 @@
       "description": { "en": "Change the volume by a step (e.g. +5 or -5) or set it (0–100).", "bg": "Променя силата със стъпка (напр. +5 или -5) или я задава (0–100).", "ru": "Меняет громкость на шаг (напр. +5 или -5) или задаёт её (0–100)." },
       "params": { "type": "object", "required": ["device"], "properties": {
         "device": { "type": "string", "title": { "en": "Device", "bg": "Устройство", "ru": "Устройство" }, "default": "speakers", "optionsFrom": "audio.devices" },
-        "step": { "type": "integer", "title": { "en": "Change by", "bg": "Промени с", "ru": "Изменить на" }, "default": 5, "minimum": -100, "maximum": 100 },
-        "set": { "type": "integer", "title": { "en": "Or set to", "bg": "Или задай на", "ru": "Или задать" }, "minimum": 0, "maximum": 100 } } },
+        "step": { "type": "integer", "title": { "en": "Change by", "bg": "Променете с", "ru": "Изменить на" }, "default": 5, "minimum": -100, "maximum": 100 },
+        "set": { "type": "integer", "title": { "en": "Or set to", "bg": "Или задайте на", "ru": "Или задать" }, "minimum": 0, "maximum": 100 } } },
       "errors": ["audio.no-device", "audio.device-not-found"]
     },
     {
       "id": "audio.device.switch", "version": "1.0.0", "category": "audio", "safety": "direct", "icon": "speaker_group", "milestone": "M3",
-      "name": { "en": "Switch audio device", "bg": "Смени аудио устройството", "ru": "Сменить аудиоустройство" },
+      "name": { "en": "Switch audio device", "bg": "Сменете аудио устройството", "ru": "Сменить аудиоустройство" },
       "description": { "en": "Make a device the Windows default.", "bg": "Прави устройство основно в Windows.", "ru": "Делает устройство основным в Windows." },
       "params": { "type": "object", "required": ["device"], "properties": {
         "role": { "title": { "en": "Kind", "bg": "Вид", "ru": "Тип" }, "enum": ["output", "input"], "default": "output" },
@@ -34,11 +34,11 @@
     },
     {
       "id": "audio.app.mute", "version": "1.0.0", "category": "audio", "safety": "direct", "icon": "music_off", "milestone": "M3",
-      "name": { "en": "Mute an app", "bg": "Заглуши програма", "ru": "Выключить звук программы" },
+      "name": { "en": "Mute an app", "bg": "Заглушете програма", "ru": "Выключить звук программы" },
       "description": { "en": "Mute or unmute one program's sound.", "bg": "Заглушава или пуска звука на една програма.", "ru": "Выключает или включает звук одной программы." },
       "params": { "type": "object", "required": ["app"], "properties": {
         "app": { "type": "string", "title": { "en": "App", "bg": "Програма", "ru": "Программа" }, "optionsFrom": "audio.apps" },
-        "value": { "title": { "en": "Mute", "bg": "Заглуши", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+        "value": { "title": { "en": "Mute", "bg": "Заглушете", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
       "state": [ { "key": "audio.app.muted", "arg": "app", "type": "boolean" } ],
       "suggestedState": "audio.app.muted('$app')",
       "errors": ["audio.app-not-playing"]
@@ -49,35 +49,35 @@
       "description": { "en": "Change one program's volume by a step or set it.", "bg": "Променя силата на звука на една програма.", "ru": "Меняет громкость одной программы на шаг или задаёт её." },
       "params": { "type": "object", "required": ["app"], "properties": {
         "app": { "type": "string", "title": { "en": "App", "bg": "Програма", "ru": "Программа" }, "optionsFrom": "audio.apps" },
-        "step": { "type": "integer", "title": { "en": "Change by", "bg": "Промени с", "ru": "Изменить на" }, "default": 10, "minimum": -100, "maximum": 100 },
-        "set": { "type": "integer", "title": { "en": "Or set to", "bg": "Или задай на", "ru": "Или задать" }, "minimum": 0, "maximum": 100 } } },
+        "step": { "type": "integer", "title": { "en": "Change by", "bg": "Променете с", "ru": "Изменить на" }, "default": 10, "minimum": -100, "maximum": 100 },
+        "set": { "type": "integer", "title": { "en": "Or set to", "bg": "Или задайте на", "ru": "Или задать" }, "minimum": 0, "maximum": 100 } } },
       "errors": ["audio.app-not-playing"]
     },
     {
       "id": "audio.group.mute", "version": "1.0.0", "category": "audio", "safety": "direct", "icon": "volume_off", "milestone": "M3",
-      "name": { "en": "Mute a group of apps", "bg": "Заглуши група програми", "ru": "Выключить звук группы программ" },
+      "name": { "en": "Mute a group of apps", "bg": "Заглушете група програми", "ru": "Выключить звук группы программ" },
       "description": { "en": "Mute or unmute all apps of a group (audio-groups.json). New apps of the group are muted too.", "bg": "Заглушава всички програми от група (audio-groups.json), и новите също.", "ru": "Выключает и включает звук всех программ группы (audio-groups.json), в том числе новых." },
       "params": { "type": "object", "required": ["group"], "properties": {
         "group": { "type": "string", "title": { "en": "Group", "bg": "Група", "ru": "Группа" }, "optionsFrom": "audio.groups" },
-        "value": { "title": { "en": "Mute", "bg": "Заглуши", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+        "value": { "title": { "en": "Mute", "bg": "Заглушете", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
       "state": [ { "key": "audio.group.muted", "arg": "group", "type": "boolean" } ],
       "suggestedState": "audio.group.muted('$group')",
       "errors": ["audio.group-not-found"]
     },
     {
       "id": "audio.group.muteExcept", "version": "1.0.0", "category": "audio", "safety": "direct", "icon": "do_not_disturb_on", "milestone": "M3",
-      "name": { "en": "Mute everything except a group", "bg": "Заглуши всичко без група", "ru": "Выключить звук всего, кроме группы" },
+      "name": { "en": "Mute everything except a group", "bg": "Заглушете всичко без група", "ru": "Выключить звук всего, кроме группы" },
       "description": { "en": "Work mode: only the apps of this group keep their sound.", "bg": "Режим работа: само програмите от групата остават със звук.", "ru": "Рабочий режим: звук остаётся только у программ этой группы." },
       "params": { "type": "object", "required": ["group"], "properties": {
         "group": { "type": "string", "title": { "en": "Group", "bg": "Група", "ru": "Группа" }, "default": "work", "optionsFrom": "audio.groups" },
-        "value": { "title": { "en": "Mute", "bg": "Заглуши", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
+        "value": { "title": { "en": "Mute", "bg": "Заглушете", "ru": "Выключить звук" }, "enum": ["toggle", true, false], "default": "toggle" } } },
       "state": [ { "key": "audio.group.exceptMuted", "arg": "group", "type": "boolean" } ],
       "suggestedState": "audio.group.exceptMuted('$group')",
       "errors": ["audio.group-not-found"]
     },
     {
       "id": "media.playpause", "version": "1.0.0", "category": "media", "safety": "direct", "icon": "play_pause", "milestone": "M3",
-      "name": { "en": "Play / pause", "bg": "Пусни / пауза", "ru": "Воспроизведение / пауза" },
+      "name": { "en": "Play / pause", "bg": "Пуснете / пауза", "ru": "Воспроизведение / пауза" },
       "params": { "type": "object", "properties": {} },
       "state": [ { "key": "media.playing", "type": "boolean" } ],
       "suggestedState": "media.playing",
@@ -97,13 +97,13 @@
     },
     {
       "id": "media.stop", "version": "1.0.0", "category": "media", "safety": "direct", "icon": "stop", "milestone": "M3",
-      "name": { "en": "Stop playing", "bg": "Спри", "ru": "Остановить" },
+      "name": { "en": "Stop playing", "bg": "Спрете", "ru": "Остановить" },
       "params": { "type": "object", "properties": {} },
       "errors": ["media.unavailable"]
     },
     {
       "id": "app.launch", "version": "1.0.0", "category": "app", "safety": "direct", "icon": "rocket_launch", "milestone": "M3",
-      "name": { "en": "Open a program", "bg": "Отвори програма", "ru": "Открыть программу" },
+      "name": { "en": "Open a program", "bg": "Отворете програма", "ru": "Открыть программу" },
       "description": { "en": "Opens a program in front. If it is already open, brings it to the front.", "bg": "Отваря програма отпред. Ако вече е отворена, я показва отпред.", "ru": "Открывает программу на переднем плане. Если она уже открыта, выводит её вперёд." },
       "params": { "type": "object", "required": ["path"], "properties": {
         "path": { "type": "string", "title": { "en": "Program", "bg": "Програма", "ru": "Программа" }, "optionsFrom": "apps.installed", "format": "exe-path" },
@@ -113,7 +113,7 @@
     },
     {
       "id": "app.close", "version": "1.0.0", "category": "app", "safety": "direct", "icon": "close", "milestone": "M3",
-      "name": { "en": "Close a program", "bg": "Затвори програма", "ru": "Закрыть программу" },
+      "name": { "en": "Close a program", "bg": "Затворете програма", "ru": "Закрыть программу" },
       "params": { "type": "object", "required": ["app"], "properties": {
         "app": { "type": "string", "title": { "en": "Program", "bg": "Програма", "ru": "Программа" }, "optionsFrom": "apps.running" },
         "kill": { "type": "boolean", "title": { "en": "Force if it does not close", "bg": "Принудително, ако не се затвори", "ru": "Принудительно, если не закрывается" }, "default": false } } },
@@ -123,21 +123,21 @@
     },
     {
       "id": "url.open", "version": "1.0.0", "category": "web", "safety": "direct", "icon": "open_in_browser", "milestone": "M3",
-      "name": { "en": "Open a web page", "bg": "Отвори уеб страница", "ru": "Открыть веб-страницу" },
+      "name": { "en": "Open a web page", "bg": "Отворете уеб страница", "ru": "Открыть веб-страницу" },
       "params": { "type": "object", "required": ["url"], "properties": {
         "url": { "type": "string", "title": { "en": "Address", "bg": "Адрес", "ru": "Адрес" }, "format": "url", "examples": ["https://"] } } },
       "errors": ["url.invalid"]
     },
     {
       "id": "file.open", "version": "1.0.0", "category": "app", "safety": "direct", "icon": "folder_open", "milestone": "M3",
-      "name": { "en": "Open a file or folder", "bg": "Отвори файл или папка", "ru": "Открыть файл или папку" },
+      "name": { "en": "Open a file or folder", "bg": "Отворете файл или папка", "ru": "Открыть файл или папку" },
       "params": { "type": "object", "required": ["path"], "properties": {
         "path": { "type": "string", "title": { "en": "Path on the PC", "bg": "Път на компютъра", "ru": "Путь на компьютере" }, "format": "file", "examples": ["%USERPROFILE%\\Downloads"] } } },
       "errors": ["file.not-found"]
     },
     {
       "id": "system.lock", "version": "1.0.0", "category": "system", "safety": "direct", "icon": "lock", "milestone": "M3",
-      "name": { "en": "Lock the PC", "bg": "Заключи компютъра", "ru": "Заблокировать компьютер" },
+      "name": { "en": "Lock the PC", "bg": "Заключете компютъра", "ru": "Заблокировать компьютер" },
       "params": { "type": "object", "properties": {} }
     },
     {
@@ -148,29 +148,29 @@
     },
     {
       "id": "system.sleep", "version": "1.0.0", "category": "system", "safety": "system", "enabledByDefault": false, "icon": "bedtime", "milestone": "M5",
-      "name": { "en": "Put the PC to sleep", "bg": "Приспи компютъра", "ru": "Перевести компьютер в сон" },
+      "name": { "en": "Put the PC to sleep", "bg": "Приспете компютъра", "ru": "Перевести компьютер в сон" },
       "params": { "type": "object", "properties": {
         "delaySec": { "type": "integer", "title": { "en": "After seconds", "bg": "След секунди", "ru": "Через секунд" }, "default": 0, "minimum": 0, "maximum": 600 } } }
     },
     {
       "id": "system.shutdown", "version": "1.0.0", "category": "system", "safety": "system", "enabledByDefault": false, "icon": "power_settings_new", "milestone": "M5",
-      "name": { "en": "Shut down the PC", "bg": "Изключи компютъра", "ru": "Выключить компьютер" },
+      "name": { "en": "Shut down the PC", "bg": "Изключете компютъра", "ru": "Выключить компьютер" },
       "params": { "type": "object", "properties": {
         "delaySec": { "type": "integer", "title": { "en": "After seconds", "bg": "След секунди", "ru": "Через секунд" }, "default": 0, "minimum": 0, "maximum": 600 } } }
     },
     {
       "id": "system.restart", "version": "1.0.0", "category": "system", "safety": "system", "enabledByDefault": false, "icon": "restart_alt", "milestone": "M5",
-      "name": { "en": "Restart the PC", "bg": "Рестартирай компютъра", "ru": "Перезагрузить компьютер" },
+      "name": { "en": "Restart the PC", "bg": "Рестартирайте компютъра", "ru": "Перезагрузить компьютер" },
       "params": { "type": "object", "properties": {
         "delaySec": { "type": "integer", "title": { "en": "After seconds", "bg": "След секунди", "ru": "Через секунд" }, "default": 0, "minimum": 0, "maximum": 600 } } }
     },
     {
       "id": "run", "version": "1.0.0", "category": "system", "safety": "system", "enabledByDefault": false, "icon": "terminal", "milestone": "M5",
-      "name": { "en": "Run a command", "bg": "Изпълни команда", "ru": "Выполнить команду" },
+      "name": { "en": "Run a command", "bg": "Изпълнете команда", "ru": "Выполнить команду" },
       "params": { "type": "object", "required": ["command"], "properties": {
         "command": { "type": "string", "title": { "en": "Command", "bg": "Команда", "ru": "Команда" } },
         "shell": { "title": { "en": "Shell", "bg": "Обвивка", "ru": "Оболочка" }, "enum": ["cmd", "powershell"], "default": "cmd" },
-        "hidden": { "type": "boolean", "title": { "en": "Hide the window", "bg": "Скрий прозореца", "ru": "Скрыть окно" }, "default": true } } },
+        "hidden": { "type": "boolean", "title": { "en": "Hide the window", "bg": "Скрийте прозореца", "ru": "Скрыть окно" }, "default": true } } },
       "errors": ["run.failed"]
     },
     {
@@ -185,21 +185,21 @@
     },
     {
       "id": "keys.send", "version": "1.0.0", "category": "input", "safety": "focused-window", "enabledByDefault": false, "icon": "keyboard", "milestone": "M5",
-      "name": { "en": "Press keys", "bg": "Натисни клавиши", "ru": "Нажать клавиши" },
+      "name": { "en": "Press keys", "bg": "Натиснете клавиши", "ru": "Нажать клавиши" },
       "description": { "en": "Goes to the window in front (often the game). Some anti-cheat systems flag this.", "bg": "Отива в прозореца отпред (често играта). Някои анти-чийт системи го засичат.", "ru": "Идёт в окно на переднем плане (часто в игру). Некоторые античиты это замечают." },
       "params": { "type": "object", "required": ["keys"], "properties": {
         "keys": { "type": "string", "title": { "en": "Keys", "bg": "Клавиши", "ru": "Клавиши" }, "format": "hotkey", "examples": ["Ctrl+Shift+M"] } } }
     },
     {
       "id": "text.type", "version": "1.0.0", "category": "input", "safety": "focused-window", "enabledByDefault": false, "icon": "keyboard_keys", "milestone": "M5",
-      "name": { "en": "Type text", "bg": "Напиши текст", "ru": "Напечатать текст" },
+      "name": { "en": "Type text", "bg": "Напишете текст", "ru": "Напечатать текст" },
       "description": { "en": "Types into the window in front.", "bg": "Пише в прозореца отпред.", "ru": "Печатает в окно на переднем плане." },
       "params": { "type": "object", "required": ["text"], "properties": {
         "text": { "type": "string", "title": { "en": "Text", "bg": "Текст", "ru": "Текст" }, "format": "multiline" } } }
     },
     {
       "id": "clipboard.set", "version": "1.0.0", "category": "input", "safety": "direct", "icon": "content_paste", "milestone": "M5",
-      "name": { "en": "Copy text to the clipboard", "bg": "Копирай текст", "ru": "Копировать текст в буфер" },
+      "name": { "en": "Copy text to the clipboard", "bg": "Копирайте текст", "ru": "Копировать текст в буфер" },
       "params": { "type": "object", "required": ["text"], "properties": {
         "text": { "type": "string", "title": { "en": "Text", "bg": "Текст", "ru": "Текст" }, "format": "multiline" } } }
     },
@@ -208,13 +208,13 @@
       "name": { "en": "Clock", "bg": "Часовник", "ru": "Часы" },
       "description": { "en": "Shows the PC's time or date on the key.", "bg": "Показва часа или датата на компютъра върху бутона.", "ru": "Показывает время или дату компьютера на кнопке." },
       "params": { "type": "object", "properties": {
-        "show": { "title": { "en": "Show", "bg": "Покажи", "ru": "Показать" }, "enum": ["time", "time12", "date"], "default": "time" } } },
+        "show": { "title": { "en": "Show", "bg": "Покажете", "ru": "Показать" }, "enum": ["time", "time12", "date"], "default": "time" } } },
       "suggestedDynamic": { "value": "clock.$show" }
     },
     {
       "id": "timer.toggle", "version": "1.0.0", "category": "tile", "safety": "direct", "icon": "timer", "milestone": "M11",
       "name": { "en": "Timer", "bg": "Таймер", "ru": "Таймер" },
-      "description": { "en": "Counts down on the key. Tap: start / pause. Hold: reset. Turns red at 0.", "bg": "Брои назад върху бутона. Докосни: старт / пауза. Задръж: отначало. Става червен на 0.", "ru": "Считает назад на кнопке. Нажатие: старт / пауза. Удержание: сброс. Краснеет на 0." },
+      "description": { "en": "Counts down on the key. Tap: start / pause. Hold: reset. Turns red at 0.", "bg": "Брои назад върху бутона. Докоснете: старт / пауза. Задръжте: отначало. Става червен на 0.", "ru": "Считает назад на кнопке. Нажатие: старт / пауза. Удержание: сброс. Краснеет на 0." },
       "params": { "type": "object", "properties": {
         "minutes": { "type": "integer", "title": { "en": "Minutes", "bg": "Минути", "ru": "Минуты" }, "default": 5, "minimum": 0, "maximum": 1440 },
         "seconds": { "type": "integer", "title": { "en": "Seconds", "bg": "Секунди", "ru": "Секунды" }, "default": 0, "minimum": 0, "maximum": 59 },
@@ -228,7 +228,7 @@
     {
       "id": "stopwatch.toggle", "version": "1.0.0", "category": "tile", "safety": "direct", "icon": "timer_play", "milestone": "M11",
       "name": { "en": "Stopwatch", "bg": "Хронометър", "ru": "Секундомер" },
-      "description": { "en": "Counts up on the key. Tap: start / pause. Hold: reset.", "bg": "Брои напред върху бутона. Докосни: старт / пауза. Задръж: нулирай.", "ru": "Считает вперёд на кнопке. Нажатие: старт / пауза. Удержание: сброс." },
+      "description": { "en": "Counts up on the key. Tap: start / pause. Hold: reset.", "bg": "Брои напред върху бутона. Докоснете: старт / пауза. Задръжте: нулирайте.", "ru": "Считает вперёд на кнопке. Нажатие: старт / пауза. Удержание: сброс." },
       "params": { "type": "object", "properties": {
         "name": { "type": "string", "title": { "en": "Name (keys with the same name share the stopwatch)", "bg": "Име (бутони със същото име делят хронометъра)", "ru": "Имя (кнопки с тем же именем делят секундомер)" }, "default": "stopwatch" },
         "mode": { "title": { "en": "Tap does", "bg": "Докосване", "ru": "Нажатие" }, "enum": ["toggle", "reset"], "default": "toggle" } } },
@@ -240,9 +240,9 @@
     {
       "id": "counter.add", "version": "1.0.0", "category": "tile", "safety": "direct", "icon": "exposure_plus_1", "milestone": "M11",
       "name": { "en": "Counter", "bg": "Брояч", "ru": "Счётчик" },
-      "description": { "en": "A number on the key. Tap: add. Hold: back to 0. Kept when the PC restarts.", "bg": "Число върху бутона. Докосни: добави. Задръж: нула. Пази се при рестарт.", "ru": "Число на кнопке. Нажатие: прибавить. Удержание: обнулить. Сохраняется после перезапуска." },
+      "description": { "en": "A number on the key. Tap: add. Hold: back to 0. Kept when the PC restarts.", "bg": "Число върху бутона. Докоснете: добавете. Задръжте: нула. Пази се при рестарт.", "ru": "Число на кнопке. Нажатие: прибавить. Удержание: обнулить. Сохраняется после перезапуска." },
       "params": { "type": "object", "properties": {
-        "step": { "type": "integer", "title": { "en": "Add each tap", "bg": "Добавяй при докосване", "ru": "Прибавлять за нажатие" }, "default": 1, "minimum": -1000, "maximum": 1000 },
+        "step": { "type": "integer", "title": { "en": "Add each tap", "bg": "Добавяйте при докосване", "ru": "Прибавлять за нажатие" }, "default": 1, "minimum": -1000, "maximum": 1000 },
         "name": { "type": "string", "title": { "en": "Name (keys with the same name share the counter)", "bg": "Име (бутони със същото име делят брояча)", "ru": "Имя (кнопки с тем же именем делят счётчик)" }, "default": "counter" },
         "mode": { "title": { "en": "Tap does", "bg": "Докосване", "ru": "Нажатие" }, "enum": ["add", "reset"], "default": "add" } } },
       "suggestedDynamic": { "value": "counter.value('$name')" },
@@ -253,7 +253,7 @@
       "name": { "en": "PC load and temperature", "bg": "Натоварване и температура", "ru": "Загрузка и температура ПК" },
       "description": { "en": "Shows CPU, memory or GPU load, or the GPU (NVIDIA) or CPU temperature. Amber when high. CPU temperature asks once for admin approval on the PC.", "bg": "Показва натоварване на процесора, паметта или видеокартата, или температурата на видеокартата (NVIDIA) или процесора. Жълт при високо. Температурата на процесора иска еднократно разрешение на компютъра.", "ru": "Показывает загрузку процессора, памяти или видеокарты, или температуру видеокарты (NVIDIA) или процессора. Жёлтая при высокой. Для температуры процессора компьютер один раз попросит разрешения администратора." },
       "params": { "type": "object", "properties": {
-        "show": { "title": { "en": "Show", "bg": "Покажи", "ru": "Показать" }, "enum": ["cpu", "ram", "gpu", "gpu-temp", "cpu-temp"], "default": "cpu" } } },
+        "show": { "title": { "en": "Show", "bg": "Покажете", "ru": "Показать" }, "enum": ["cpu", "ram", "gpu", "gpu-temp", "cpu-temp"], "default": "cpu" } } },
       "suggestedState": "pc.hot('$show')",
       "suggestedDynamic": { "value": "pc.show('$show')" },
       "suggestedOnColor": "amber"

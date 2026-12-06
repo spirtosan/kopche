@@ -29,19 +29,19 @@
       "actions": [{ "do": "url.open", "url": "$url" }]
     },
     "lock-pc": {
-      "label": { "en": "Lock PC", "bg": "Заключи", "ru": "Блок ПК" },
+      "label": { "en": "Lock PC", "bg": "Заключете", "ru": "Блок ПК" },
       "icon": "lock",
       "actions": [{ "do": "system.lock" }]
     },
     "shutdown-pc": {
-      "description": { "en": "HOLD to shut down after 10 s (hold again to cancel). Needs settings.json plugins.enabled \"system.shutdown\": true.", "bg": "ЗАДРЪЖ за изключване след 10 с (задръж пак за отказ). Изисква plugins.enabled \"system.shutdown\": true.", "ru": "УДЕРЖИВАЙТЕ, чтобы выключить через 10 с (удерживайте снова для отмены). Нужно plugins.enabled \"system.shutdown\": true." },
-      "label": { "en": "Shut down", "bg": "Изключи", "ru": "Выключить" },
+      "description": { "en": "HOLD to shut down after 10 s (hold again to cancel). Needs settings.json plugins.enabled \"system.shutdown\": true.", "bg": "ЗАДРЪЖТЕ за изключване след 10 с (задръжте пак за отказ). Изисква plugins.enabled \"system.shutdown\": true.", "ru": "УДЕРЖИВАЙТЕ, чтобы выключить через 10 с (удерживайте снова для отмены). Нужно plugins.enabled \"system.shutdown\": true." },
+      "label": { "en": "Shut down", "bg": "Изключете", "ru": "Выключить" },
       "icon": "power_settings_new",
       "actions": [],
       "longPress": [{ "do": "system.shutdown", "delaySec": 10, "name": { "en": "Shutting down…", "bg": "Изключване…", "ru": "Выключение…" } }]
     },
     "sleep-pc": {
-      "description": { "en": "HOLD to put the PC to sleep. Needs plugins.enabled \"system.sleep\": true.", "bg": "ЗАДРЪЖ за заспиване. Изисква plugins.enabled \"system.sleep\": true.", "ru": "УДЕРЖИВАЙТЕ, чтобы перевести компьютер в сон. Нужно plugins.enabled \"system.sleep\": true." },
+      "description": { "en": "HOLD to put the PC to sleep. Needs plugins.enabled \"system.sleep\": true.", "bg": "ЗАДРЪЖТЕ за заспиване. Изисква plugins.enabled \"system.sleep\": true.", "ru": "УДЕРЖИВАЙТЕ, чтобы перевести компьютер в сон. Нужно plugins.enabled \"system.sleep\": true." },
       "label": { "en": "Sleep", "bg": "Сън", "ru": "Сон" },
       "icon": "bedtime",
       "actions": [],

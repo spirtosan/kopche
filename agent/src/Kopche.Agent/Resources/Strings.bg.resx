@@ -10,66 +10,66 @@
   <data name="StatusListening" xml:space="preserve"><value>Слуша на порт {0}</value></data>
   <data name="MenuStartWithWindows" xml:space="preserve"><value>Стартиране с Windows</value></data>
   <data name="MenuDryRun" xml:space="preserve"><value>Пробен режим (без изпълнение)</value></data>
-  <data name="MenuOpenConfig" xml:space="preserve"><value>Отвори папката с настройки</value></data>
-  <data name="MenuOpenLogs" xml:space="preserve"><value>Отвори логовете</value></data>
-  <data name="MenuCpuTemp" xml:space="preserve"><value>Включи температурата на процесора…</value></data>
+  <data name="MenuOpenConfig" xml:space="preserve"><value>Отворете папката с настройки</value></data>
+  <data name="MenuOpenLogs" xml:space="preserve"><value>Отворете логовете</value></data>
+  <data name="MenuCpuTemp" xml:space="preserve"><value>Включете температурата на процесора…</value></data>
   <data name="MenuQuit" xml:space="preserve"><value>Изход</value></data>
-  <data name="AlreadyRunning" xml:space="preserve"><value>Kopche вече работи (виж иконата до часовника).</value></data>
+  <data name="AlreadyRunning" xml:space="preserve"><value>Kopche вече работи (вижте иконата до часовника).</value></data>
   <data name="StartFailed" xml:space="preserve"><value>Kopche не можа да стартира: {0}</value></data>
   <data name="BalloonStarted" xml:space="preserve"><value>Kopche работи. Пултовете се свързват към {0}:{1}.</value></data>
-  <data name="MenuEditKeys" xml:space="preserve"><value>Редактирай бутоните…</value></data>
+  <data name="MenuEditKeys" xml:space="preserve"><value>Редактирайте бутоните…</value></data>
   <data name="MenuGuide" xml:space="preserve"><value>Ръководство</value></data>
-  <data name="MenuPair" xml:space="preserve"><value>Сдвои телефон…</value></data>
+  <data name="MenuPair" xml:space="preserve"><value>Сдвоете телефон…</value></data>
   <data name="MenuDevices" xml:space="preserve"><value>Сдвоени телефони</value></data>
   <data name="MenuNoDevices" xml:space="preserve"><value>(още няма)</value></data>
-  <data name="MenuRemove" xml:space="preserve"><value>Премахни</value></data>
+  <data name="MenuRemove" xml:space="preserve"><value>Премахнете</value></data>
   <data name="ConfirmRemove" xml:space="preserve"><value>Да премахна ли {0}? Ще трябва да се сдвои отново.</value></data>
   <data name="PairTitle" xml:space="preserve"><value>Сдвояване на телефон с Kopche</value></data>
-  <data name="PairHint" xml:space="preserve"><value>Отвори Kopche на телефона и сканирай този код.</value></data>
+  <data name="PairHint" xml:space="preserve"><value>Отворете Kopche на телефона и сканирайте този код.</value></data>
   <data name="PairExpires" xml:space="preserve"><value>Кодът важи още {0}</value></data>
   <data name="PairNew" xml:space="preserve"><value>Нов код</value></data>
   <data name="PairDone" xml:space="preserve"><value>Сдвоен: {0}</value></data>
   <data name="PairAddress" xml:space="preserve"><value>Адрес на компютъра: {0}  ·  порт {1}</value></data>
-  <data name="PairNoLan" xml:space="preserve"><value>Няма мрежа: свържи телефона с USB кабел.</value></data>
+  <data name="PairNoLan" xml:space="preserve"><value>Няма мрежа: свържете телефона с USB кабел.</value></data>
   <data name="DeviceOnline" xml:space="preserve"><value>на линия</value></data>
   <data name="DeviceOffline" xml:space="preserve"><value>последно: {0}</value></data>
   <data name="MenuBackups" xml:space="preserve"><value>Резервни копия</value></data>
-  <data name="MenuSavePoint" xml:space="preserve"><value>Запази точка за връщане</value></data>
+  <data name="MenuSavePoint" xml:space="preserve"><value>Запазете точка за връщане</value></data>
   <data name="MenuRestorePoints" xml:space="preserve"><value>Точки за връщане…</value></data>
-  <data name="MenuExport" xml:space="preserve"><value>Изнеси настройките…</value></data>
-  <data name="MenuImport" xml:space="preserve"><value>Внеси настройки…</value></data>
+  <data name="MenuExport" xml:space="preserve"><value>Изнесете настройките…</value></data>
+  <data name="MenuImport" xml:space="preserve"><value>Внесете настройки…</value></data>
   <data name="PointSaved" xml:space="preserve"><value>Точката за връщане е запазена.</value></data>
   <data name="ExportHeading" xml:space="preserve"><value>Изнасяне на бутоните и настройките</value></data>
   <data name="ExportText" xml:space="preserve"><value>Един zip файл с бутоните, стъпките, картинките и настройките — за преместване на друг компютър или за резервно копие. Сдвоените телефони, паролите и дневниците не влизат.</value></data>
   <data name="ExportPoints" xml:space="preserve"><value>С точките за връщане</value></data>
-  <data name="ExportButton" xml:space="preserve"><value>Изнеси…</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Изнесете…</value></data>
   <data name="ExportDone" xml:space="preserve"><value>Настройките са изнесени: {0}</value></data>
   <data name="ExportFailed" xml:space="preserve"><value>Изнасянето не успя: {0}</value></data>
   <data name="ImportHeading" xml:space="preserve"><value>Да се внесат ли тези настройки?</value></data>
   <data name="ImportText" xml:space="preserve"><value>{0}
 
-Замени всичко: сегашните ви бутони и настройки се заменят. Първо се пазят като точка за връщане, така че може да се отмени (Точки за връщане…). Сдвоените телефони остават сдвоени; телефоните се обновяват веднага.
+Заменете всичко: сегашните ви бутони и настройки се заменят. Първо се пазят като точка за връщане, така че може да се отмени (Точки за връщане…). Сдвоените телефони остават сдвоени; телефоните се обновяват веднага.
 
-Добави към моите: отмятате кои раздели и бутони да вземете; вашите не се променят. Раздел с име, което вече имате, идва като „Име (2)“.</value></data>
-  <data name="ImportPoints" xml:space="preserve"><value>Добави и точките за връщане от файла ({0})</value></data>
-  <data name="ImportButton" xml:space="preserve"><value>Замени всичко</value></data>
-  <data name="ImportMerge" xml:space="preserve"><value>Добави към моите…</value></data>
+Добавете към моите: отмятате кои раздели и бутони да вземете; вашите не се променят. Раздел с име, което вече имате, идва като „Име (2)“.</value></data>
+  <data name="ImportPoints" xml:space="preserve"><value>Добавете и точките за връщане от файла ({0})</value></data>
+  <data name="ImportButton" xml:space="preserve"><value>Заменете всичко</value></data>
+  <data name="ImportMerge" xml:space="preserve"><value>Добавете към моите…</value></data>
   <data name="ImportDone" xml:space="preserve"><value>Настройките са внесени. За отмяна: Точки за връщане… → „Преди внасяне“.</value></data>
   <data name="FileFilter" xml:space="preserve"><value>Настройки на Kopche (*.zip)|*.zip</value></data>
   <data name="MenuAutoCopy" xml:space="preserve"><value>Автоматично резервно копие…</value></data>
   <data name="AutoCopyHeading" xml:space="preserve"><value>Автоматично резервно копие</value></data>
-  <data name="AutoCopyText" xml:space="preserve"><value>Веднъж седмично Kopche слага копие на бутоните и настройките ти в папка. Пазят се последните 8 копия. Папка в OneDrive или Google Drive го пази и в облака.
+  <data name="AutoCopyText" xml:space="preserve"><value>Веднъж седмично Kopche слага копие на бутоните и настройките ви в папка. Пазят се последните 8 копия. Папка в OneDrive или Google Drive го пази и в облака.
 
 Сега: {0}</value></data>
   <data name="AutoCopyOff" xml:space="preserve"><value>изключено</value></data>
-  <data name="AutoCopyChoose" xml:space="preserve"><value>Избери папка…</value></data>
-  <data name="AutoCopyTurnOff" xml:space="preserve"><value>Изключи</value></data>
+  <data name="AutoCopyChoose" xml:space="preserve"><value>Изберете папка…</value></data>
+  <data name="AutoCopyTurnOff" xml:space="preserve"><value>Изключете</value></data>
   <data name="AutoCopyOn" xml:space="preserve"><value>Всяка седмица копие отива в {0}</value></data>
   <data name="AutoCopyMissed" xml:space="preserve"><value>Няма резервно копие от 2 седмици: папката {0} я няма. Трей → Резервни копия → Автоматично резервно копие.</value></data>
-  <data name="MenuStartupProblem" xml:space="preserve"><value>Файл с настройки беше счупен — покажи</value></data>
+  <data name="MenuStartupProblem" xml:space="preserve"><value>Файл с настройки беше счупен — покажете</value></data>
   <data name="AskOpenFolder" xml:space="preserve"><value>Да отворя ли папката на Kopche?</value></data>
-  <data name="MenuRestart" xml:space="preserve"><value>Рестартирай Kopche</value></data>
+  <data name="MenuRestart" xml:space="preserve"><value>Рестартирайте Kopche</value></data>
   <data name="BalloonRestarted" xml:space="preserve"><value>Kopche се рестартира. Телефоните се свързват сами.</value></data>
-  <data name="MenuUsbSetup" xml:space="preserve"><value>Настрой USB кабела…</value></data>
+  <data name="MenuUsbSetup" xml:space="preserve"><value>Настройте USB кабела…</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Настройки…</value></data>
 </root>

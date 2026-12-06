@@ -2,7 +2,7 @@
   "$schema": "https://schemas.kopche.dev/v1/config/recipe-file.schema.json",
   "recipes": {
     "media-playpause": {
-      "label": { "en": "Play/Pause", "bg": "Пусни/Пауза", "ru": "Пуск/Пауза" },
+      "label": { "en": "Play/Pause", "bg": "Пуснете/Пауза", "ru": "Пуск/Пауза" },
       "icon": "play_pause",
       "state": "media.playing",
       "looks": { "on": { "color": "green", "icon": "pause" } },

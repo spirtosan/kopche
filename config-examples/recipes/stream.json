@@ -2,7 +2,7 @@
   "$schema": "https://schemas.kopche.dev/v1/config/recipe-file.schema.json",
   "recipes": {
     "go-live": {
-      "description": { "en": "Go live on the starting scene (settings.json obs.roles.starting), mic on; then switch scenes yourself with the scene keys. Tap again: ending scene (if chosen), stop. A role nobody chose is skipped.", "bg": "Пуска стрийма на началната сцена, микрофонът включен; после сменяш сцените сам. Второ натискане: финална сцена (ако е избрана), спиране.", "ru": "Запускает трансляцию на начальной сцене с включённым микрофоном; дальше сцены переключаете сами. Второе нажатие: финальная сцена (если выбрана), остановка." },
+      "description": { "en": "Go live on the starting scene (settings.json obs.roles.starting), mic on; then switch scenes yourself with the scene keys. Tap again: ending scene (if chosen), stop. A role nobody chose is skipped.", "bg": "Пуска стрийма на началната сцена, микрофонът включен; после сменяте сцените сами. Второ натискане: финална сцена (ако е избрана), спиране.", "ru": "Запускает трансляцию на начальной сцене с включённым микрофоном; дальше сцены переключаете сами. Второе нажатие: финальная сцена (если выбрана), остановка." },
       "label": { "en": "Go live", "bg": "На живо", "ru": "В эфир" },
       "icon": "sensors",
       "state": "obs.streaming",
@@ -48,7 +48,7 @@
       "off": [{ "do": "obs.record", "action": "stop" }]
     },
     "replay-save": {
-      "label": { "en": "Save clip", "bg": "Запази клип", "ru": "Сохранить клип" },
+      "label": { "en": "Save clip", "bg": "Запазете клип", "ru": "Сохранить клип" },
       "icon": "replay",
       "actions": [{ "do": "obs.replay.save" }]
     },
