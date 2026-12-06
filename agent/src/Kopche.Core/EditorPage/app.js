@@ -1229,7 +1229,7 @@ function drawUsb(u) {
         try { drawSettings(await setApi("settings", { usb: "setup" })); toast(TEXT.setUsbDone); }
         catch (err) { toast(err.message, true); drawSettings(); }
       } }),
-      el("a", { href: u.terms, target: "_blank", rel: "noopener", text: TEXT.setUsbTerms })) : null);
+      el("a", { href: u.terms, target: "_blank", rel: "noopener", text: TEXT.setUsbTerms })) : "");
 }
 
 // M20: a switch row like the risky ones (icon, name, line under it).

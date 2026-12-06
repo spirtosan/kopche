@@ -179,7 +179,21 @@ start it again at the end of a session.
 - Settings check at the end: %APPDATA%\Kopche keys and settings are the same as %APPDATA%\Kopche-backup-m18 (the
   tests put their changes back), so nothing was restored. Both backup folders can be deleted by the user.
 
-**Next step:** nothing planned. Open question from the user: Twitch chat on the deck (IDEAS.md), talk first, not built.
+## M27 Twitch chat on the deck (2026-12-06) — RESUME HERE
+
+User's decisions: more tabs on wide screens (b); one mixed chat tab, Twitch only for now (YouTube / Kick parked);
+no keys on the chat tab; channel name on the PC Settings page; the chat tab is removable like any tab.
+
+- Step 1 ✅ tabs by screen width (3 upright, up to 6 wide; `TabLimit` on the phone, `profilesShown` ≤ 6).
+- Steps 2–3 ✅ PC: settings.json `chat.twitch` (Settings page, a name / @name / twitch.tv link), anonymous Twitch
+  reading only while a chat tab exists, message `chat`, profile `kind: "chat"`, `/emote/<id>` (pictures kept in
+  `cache\emotes`). Checked once against a real live channel (`KOPCHE_LIVE_TWITCH=<channel>` runs that test).
+- Step 4 ✅ phone chat tab + "Add chat tab"; PC editor chat button, Settings → Chat tab, a note instead of keys.
+- Step 5: e2e part `chat` passes; guide page `chat.md` (en/bg/ru) + pictures (`phone-chat.png`,
+  `pc-chat-settings.png`; guide-shots section 6 with made-up chat).
+
+Decisions: the PC relays chat (one connection, works on a USB cable without internet); decks get `chat` messages only
+when their layout has a chat tab; the PC keeps the last 100 lines, the phone 200; lines go out in batches (200 ms).
 
 
 ### Decisions made

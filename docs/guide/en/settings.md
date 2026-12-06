@@ -92,6 +92,7 @@ It is also the **Settings** button at the top of the PC editor.
 - **OBS connection** — on/off, address, port and password of OBS. For OBS on this PC the usual values just work;
   only a password may be needed (see [OBS](obs.md)). The password shows as dots and never goes into exports or
   restore points. The line above the boxes says whether Kopche reaches OBS.
+- **Chat tab** — your Twitch channel name, for the deck's chat tab. See [Twitch chat](chat.md).
 - **Start with Windows** — the same switch as the tick in the tray menu.
 - **USB cable** — gets Google's adb tool with one click, so a phone on a cable works. See [USB cable](usb.md).
 - **Deck port** — the number phones connect to (48200). Change it only if another program needs it.

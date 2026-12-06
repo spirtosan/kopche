@@ -1,0 +1,50 @@
+# Twitch chat on the deck
+
+Keep an eye on your Twitch chat while you stream. The deck can have a **chat tab**: it shows your channel's chat,
+big and easy to read. It only reads. You can't write in the chat from the deck.
+
+![The chat tab on the phone](img/phone-chat.png)
+
+## Set it up
+
+1. On the PC: tray icon → **Settings…** → **Chat tab**. Type your channel name and click **Save**.
+   Example: your channel is `twitch.tv/MiaPlays` → type `MiaPlays`. Pasting the whole link works too.
+2. Add the chat tab, on the phone or on the PC:
+   - phone: Settings → **Edit keys** → **Tabs** → **Add chat tab**;
+   - PC editor: the chat button next to the tabs (right of **+**).
+3. Tap **Chat** at the top of the deck.
+
+No Twitch login and no password: Kopche reads the chat like a visitor who is not logged in.
+
+![Chat tab on the PC Settings page](img/pc-chat-settings.png)
+
+The line above the box tells you how it goes, e.g. *Reading the chat*.
+
+## What you see
+
+- Names in their Twitch colours. Emotes as pictures.
+- **Amber lines**: subs, resubs, raids and gifts, in Twitch's own words.
+- *Italic lines*: `/me` messages.
+- When a moderator deletes a message, or a user is timed out or banned, their messages go away.
+- The newest message is at the bottom. Swipe down to read older ones: the chat then stays still.
+  Tap **New messages** to jump back to the newest.
+
+## Chat and keys
+
+The chat is a normal tab. Tap **Chat** to see it; tap another tab to go back to your keys.
+
+The chat tab has no keys. You can rename, move or remove it like any other tab (**Tabs** in edit mode on the
+phone, or right-click it in the PC editor). There is only one chat tab. Removing it stops reading the chat.
+
+## If something is wrong
+
+| The tab says | What to do |
+|---|---|
+| *No Twitch channel yet* | Set the channel on the PC (step 1 above). |
+| *The PC can't reach Twitch* | The PC needs internet. Kopche keeps trying by itself. |
+| *No messages yet* | The chat is quiet, or the channel name is wrong. Check the name on the PC Settings page. |
+
+An emote shows as its name until its picture arrives. The PC keeps the pictures, so a phone on a USB cable
+without internet sees them too.
+
+For now only Twitch. YouTube and Kick may come later.

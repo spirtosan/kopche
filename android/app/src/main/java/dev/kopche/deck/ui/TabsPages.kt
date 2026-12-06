@@ -139,13 +139,12 @@ fun TabsPagesDialog(vm: DeckViewModel, layout: Layout?, onClose: () -> Unit) {
                             }
                         }
                     }
-                    item {
+                    item { Row {
                         TextButton(onClick = { naming = Naming(true, null, null, "", null) }, modifier = Modifier.semantics { contentDescription = "tabs:add" }) {
                             Text("+ " + stringResource(R.string.tabs_add))
                         }
-                    }
-                    // M27: one chat tab (the PC refuses a second one).
-                    if (profiles.none { it.isChat }) item {
+                    // M27: one chat tab (the PC refuses a second one). Next to "Add tab", so it is seen without scrolling.
+                    if (profiles.none { it.isChat }) {
                         TextButton(onClick = {
                             scope.launch {
                                 val r = vm.addChatTab()
@@ -155,6 +154,7 @@ fun TabsPagesDialog(vm: DeckViewModel, layout: Layout?, onClose: () -> Unit) {
                             Text("+ " + stringResource(R.string.tabs_add_chat))
                         }
                     }
+                    } }
                 }
             }
             Row(Modifier.fillMaxWidth()) {

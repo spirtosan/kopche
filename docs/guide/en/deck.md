@@ -26,11 +26,11 @@ If something goes wrong, the key flashes red and a short message appears at the 
 
 ## Tabs, pages and folders
 
-- **Tabs** are at the top: *Work*, *Gaming*, *Stream*. Tap one to switch.
+- **Tabs** are at the top: *Work*, *Gaming*, *Stream*. Tap one to switch. A tab can also show your Twitch chat, see [Twitch chat](chat.md).
 - A tab can have more **pages**. Swipe left or right. The dots at the bottom show which page you are on.
 - A key with a **dashed border** is a **folder**. Tap it to open; tap **Back** to leave.
 
-The phone shows up to 3 tabs. Which ones: Settings → *This screen* → *Tabs at the top*.
+An upright phone shows up to 3 tabs; a phone on its side or a tablet shows more (up to 6). Which ones: Settings → *This screen* → *Tabs at the top*.
 Kopche can also switch tabs by itself when an app is in front on the PC, see [Phone settings](settings.md).
 
 ## The gear (top right)

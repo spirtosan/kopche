@@ -43,7 +43,7 @@ your calendar. Kopche skips programs that are already open.
 
 - **+** next to the tabs makes a new tab. **+ Page** makes a new page in the tab.
 - **New folder** (above the grid) makes a folder key. Double-click a folder to change the keys inside.
-- A phone shows up to 3 tabs at the top. Which ones is chosen on the phone: Settings → *This screen*.
+- An upright phone shows up to 3 tabs at the top (more on a wide screen, up to 6). Which ones is chosen on the phone: Settings → *This screen*.
 
 ## If the page says Kopche is not answering
 

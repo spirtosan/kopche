@@ -26,8 +26,8 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 ## Other ideas
 - `audio.sound.play` soundboard with output device choice
 - Spotify extras (like, shuffle), Home Assistant, Philips Hue, Discord (hotkeys first), Twitch marker/clip — can wait (user, 2026-12-06)
-- **Twitch chat on the deck** (asked 2026-12-06, not started): a read-only chat view for the streamer, easy switch
-  between chat and keys; only the channel name in Settings
+- ~~**Twitch chat on the deck**~~ → M27 (Twitch only). Parked: YouTube and Kick chat in the same tab ("predefined in
+  settings" later, user 2026-12-06)
 - External monitor brightness via DDC/CI; power plan switch
 - Self-signed TLS with fingerprint pinned in the pairing QR
 - Light theme for the deck — **parked** (user, 2026-12-06: ok, but not yet)

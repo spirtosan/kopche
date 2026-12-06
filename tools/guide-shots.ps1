@@ -6,7 +6,7 @@
   - Starts the debug agent with its own fresh settings folder and --demo (fake song, no OBS, PC name "My PC",
     dry run: pressing keys changes nothing on this PC). Adds a few live tiles through the PC editor API.
   - Phone (adb serial from -Serial or tools\e2e.local.json): app cleared, language set per guide language, paired with
-    the demo agent, full screen; screenshots of the "Hold for Settings" hint, the deck, settings, edit mode, key form, tabs, Save restore point.
+    the demo agent, full screen; screenshots of the "Hold for Settings" hint, the deck, settings, edit mode, key form, tabs, Save restore point, the chat tab (made-up chat).
   - PC editor in a hidden browser: overview + a key form with steps + the Restore points list.
   - At the end the phone is paired again with the normal agent (same as tools\e2e.ps1), which keeps running.
 .EXAMPLE
@@ -293,6 +293,54 @@ try {
     foreach ($r in $reverses) { Invoke-Adb reverse $r[0] $r[1] | Out-Null }
 }
 
+# ---- 6. M27: the chat tab with a made-up chat (no real Twitch), and the PC Settings page's Chat part ----
+$chatLines = @{
+    en = @{ a = 'Kappa that was so close!'; b = 'What keyboard do you use?'; c = 'gg wp'; d = 'love the streams'; e = 'is cheering' }
+    bg = @{ a = 'Kappa на косъм беше!'; b = 'Каква клавиатура ползвате?'; c = 'Браво, добра игра'; d = 'обичам стриймовете'; e = 'ръкопляска' }
+    ru = @{ a = 'Kappa было на волоске!'; b = 'Какая у вас клавиатура?'; c = 'gg, хорошая игра'; d = 'обожаю стримы'; e = 'аплодирует' }
+}
+function Send-Chat($body) {
+    Invoke-RestMethod "$test/chat" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Compress))) -ContentType 'application/json' | Out-Null
+}
+try {
+    [void](Invoke-RestMethod "$test/chat/fake" -Method Post)
+    [void](Invoke-Settings $editorUrl @{ chat = @{ twitch = 'my_channel' } })
+    $chatTab = (Invoke-Editor $editorUrl @{ op = 'profile-add'; name = ''; kind = 'chat' }).data.profileId
+    foreach ($l in $Lang) {
+        $img = Image-Dir $l
+        foreach ($name in @($tileIds.Keys)) {   # tile names in this language (the PC picture shows them)
+            $label = if ($tileNames[$l]) { $tileNames[$l][$name] } else { $name }
+            [void](Invoke-Editor $editorUrl @{ op = 'update'; keyId = $tileIds[$name]; key = @{ label = $label } })
+        }
+        $t = $chatLines[$l]
+        Send-Chat @{ raw = ':tmi.twitch.tv CLEARCHAT #my_channel' }   # this language's lines only
+        Send-Chat @{ user = 'Mia_Plays'; color = '#FF69B4'; text = $t.a; emotes = '25:0-4' }
+        Send-Chat @{ user = 'NightOwl'; text = $t.b }
+        Send-Chat @{ user = 'sk8r_tom'; color = '#1E90FF'; text = $t.c }
+        $sys = 'Leo_77 subscribed for 6 months!' -replace ' ', '\s'
+        Send-Chat @{ raw = "@display-name=Leo_77;login=leo_77;msg-id=resub;system-msg=$sys;id=g-sub-$l;tmi-sent-ts=1 :tmi.twitch.tv USERNOTICE #my_channel :$($t.d)" }
+        Send-Chat @{ user = 'Grandpa_Gamer'; color = '#9ACD32'; text = $t.e; me = $true }
+        Set-PhoneLanguage $l
+        if (-not (Wait-Until { Get-Node "profile:$chatTab" } 20000)) { Write-Warning "no chat tab ($l)"; continue }
+        Tap "profile:$chatTab" 1000
+        if (-not (Wait-Until { Get-Node 'chat status:live lines:5' } 10000)) { Write-Warning "chat not shown ($l)" }
+        Start-Sleep 2   # the emote picture
+        Save-Phone (Join-Path $img 'phone-chat.png')
+
+        $url = $editorUrl -replace '/edit(\?lang=[a-z]+)?#', "/edit?lang=$l&view=settings#"
+        $b = Start-Browser $url (Join-Path $env:TEMP 'kopche-guide-browser')
+        try {
+            [void](Invoke-Js $b $plainPhone)
+            [void](Invoke-Js $b 'for (let i = 0; i < 50 && !document.querySelector("#set-chat-status"); i++) await new Promise(r => setTimeout(r, 200)); drawUsb({ status: "missing", terms: "https://developer.android.com/studio/releases/platform-tools" }); document.querySelector("#set-chat-title").scrollIntoView(); await document.fonts.ready; await new Promise(r => setTimeout(r, 500)); return true;')
+            Save-BrowserShot $b (Join-Path $img 'pc-chat-settings.png')
+        } finally { Stop-Browser $b }
+    }
+} catch { Write-Warning "Chat pictures: $($_.Exception.Message)" }
+finally {
+    if ($chatTab) { [void](Invoke-Editor $editorUrl @{ op = 'profile-delete'; profileId = $chatTab }) }
+    [void](Invoke-Settings $editorUrl @{ chat = @{ twitch = '' } })
+}
+
 # ---- 4. "Keep things off stream": the same demo with OBS on its test scene collection (tools\obs-test.mjs) ----
 $obsTool = Join-Path $PSScriptRoot 'obs-test.mjs'
 $privNames = @{
@@ -325,6 +373,10 @@ else {
             [void](Invoke-Editor $editorUrl @{ op = 'profile-update'; profileId = $privTab; name = $n[0] })
             for ($i = 0; $i -lt 4; $i++) { [void](Invoke-Editor $editorUrl @{ op = 'update'; keyId = $privIds[$i]; key = @{ label = $n[$i + 1] } }) }
             Set-PhoneLanguage $l
+            # Open the Private tab (the phone may come back on another tab, e.g. the chat tab of section 6).
+            if (-not (Wait-Until { Get-Node "key:$($privIds[3]) " } 6000)) {
+                if (Wait-Until { Get-Node "profile:$privTab" } 15000) { Tap "profile:$privTab" 1200 }
+            }
             if (-not (Wait-Until { Get-Node "key:$($privIds[3]) " } 20000)) { throw "Private tab not on the phone ($l)" }
             Start-Sleep 1
             Tap "key:$($privIds[0]) " 2500   # Private chat on: OBS test collection only
@@ -350,7 +402,7 @@ else {
                 [void](Invoke-Js $b 'document.querySelector("#obs-app-open").click(); for (let i = 0; i < 30 && !document.querySelector("#obs-app input[data-app]"); i++) await new Promise(r => setTimeout(r, 200)); for (const a of ["Discord.exe", "Spotify.exe"]) { const c = document.querySelector(`#obs-app input[data-app="${a}"]`); if (c && !c.checked) c.click(); } document.querySelector("#obs-app-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
                 Save-BrowserShot $b (Join-Path $img 'pc-obs-apps.png')
                 # M20: the Settings page's OBS connection, Start with Windows and deck port (OBS really connected here)
-                [void](Invoke-Js $b 'document.querySelector("#set-btn").click(); for (let i = 0; i < 50 && !(document.querySelector("#set-obs-status") && document.querySelector("#set-obs-status").dataset.status === "connected"); i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#set-obs-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
+                [void](Invoke-Js $b 'document.querySelector("#set-btn").click(); for (let i = 0; i < 50 && !(document.querySelector("#set-obs-status") && document.querySelector("#set-obs-status").dataset.status === "connected"); i++) await new Promise(r => setTimeout(r, 200)); drawUsb({ status: "missing", terms: "https://developer.android.com/studio/releases/platform-tools" }); document.querySelector("#set-obs-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
                 Save-BrowserShot $b (Join-Path $img 'pc-settings-more.png')
             } finally { Stop-Browser $b }
         }

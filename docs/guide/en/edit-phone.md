@@ -51,6 +51,7 @@ In the blue bar tap **Tabs**.
 ![Tabs and pages](img/phone-tabs.png)
 
 - **Add tab** — a new tab. Tap a tab to see its pages, and **Add page** there.
+- **Add chat tab** — a tab with your Twitch chat instead of keys, see [Twitch chat](chat.md).
 - The arrows move a tab up or down. The pencil renames it.
 - The bin deletes a tab **with all its keys** (tap twice).
 
