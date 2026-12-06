@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-06 (M17 Settings without Notepad). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-06 (work block M18–M25 started; see "Work block" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -126,6 +126,36 @@ for source slots.
 Tray → Settings… / Restart Kopche; e2e part `settings`; guide pages and pictures in en/bg/ru. The guide-shots
 script now takes the Settings page and the tray menu too (`-SkipObs` leaves a running OBS alone). Ideas found on the
 way (start with a broken settings.json, grey keys whose action is off): IDEAS.md.
+
+## Work block M18–M25 (started 2026-12-06) — RESUME HERE
+
+The user's brief (planned in chat 2026-12-06; the list is in docs/milestones.md "Work block"): M18 broken files never
+stop Kopche (+ e2e m7 fix + retry-once safety net) → M19 grey turned-off keys → M20 more Settings page (OBS, Start with
+Windows, deck port) → M21 import replace/add → M22 USB without adb (ship adb.exe, Wi-Fi note, guide page) → M23 mute on
+stream per app + create OBS audio sources (verify not-running app capture first; ask if impossible) → M24 guide tip
+Game/Window Capture → M25 en/bg/ru text sheet (.xlsx outside git, user marks it, then fix all).
+
+Rules for this block: small steps, commit after each, update this section after each step (done / next / resume).
+**Commit only — no push, tags or releases until the user says so.** Each milestone ends with tests, full e2e, guide
+en/bg/ru + pictures, a try list (max 5). Back up `%APPDATA%\Kopche` to `%APPDATA%\Kopche-backup-m18` before tests that
+write there; put it back at the end (keep a fresh pairing if tests re-paired the phone). New ideas → IDEAS.md.
+Unsure → simplest safe option, noted under "Decisions made" below.
+
+Start-up check (2026-12-06): local main = origin/main (all pushed), last release v0.1.0 (no release for overnight + M17);
+phone visible by serial; .NET build OK (264 unit tests), Android build OK; Node v26.14.0; schema-check 100 OK.
+Note: the user's own Kopche runs from the Debug build folder, so it must be stopped before building (the e2e does that);
+start it again at the end of a session.
+
+### Progress
+
+- [x] Housekeeping: IDEAS.md M12/M14 ticked, M15 parked, M18–M25 added to milestones.md.
+- [ ] M18 · [ ] M19 · [ ] M20 · [ ] M21 · [ ] M22 · [ ] M23 · [ ] M24 · [ ] M25
+
+**Next step:** M18 step 1 — last good copies of settings.json and layouts.
+
+### Decisions made
+
+(none yet)
 
 ## Next
 

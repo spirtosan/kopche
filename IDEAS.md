@@ -5,12 +5,14 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 ## Planned (order set by the user, 2026-12-04) — details in docs/milestones.md
 1. ~~**M10 — Russian translation**~~ — built 2026-12-04
 2. ~~**M11 — Live tiles**~~ — built 2026-12-04 (+ CPU temperature helper)
-3. **M12 — OBS scenes setup:** scene slots set up in one place (PC editor + phone), own slots, Go live / BRB options
+3. ✅ **M12 — OBS scenes setup (done):** scene slots set up in one place (PC editor + phone), own slots, Go live / BRB options
 4. ✅ **M13 — Editor extras (done 2026-12-05):** copy and paste keys; edit recipe steps in a form; clear a key's action; tabs/pages on the phone
-5. **M14 — User guide** in English, Bulgarian, Russian with screenshots
-6. **M15 (optional) — Span mode:** one layout across two phones side by side
+5. ✅ **M14 — User guide (done)** in English, Bulgarian, Russian with screenshots
+6. **M15 (optional) — Span mode:** one layout across two phones side by side — **parked** (user, 2026-12-06): has a second phone but doesn't plan to use it; build only if asked
 7. Later, when the user says so: publish under GPL-3.0 (licenses checked, see milestones.md)
-8. Later, when the user says so: full side-by-side check of all app/guide strings in en/bg/ru (user found a Bulgarian mistake, 2026-12-06)
+8. → **M25** (planned 2026-12-06): full side-by-side check of all app/guide strings in en/bg/ru (user found a Bulgarian mistake, 2026-12-06)
+9. **M18–M25** (planned 2026-12-06): broken files, grey turned-off keys, more Settings, import merge, USB without adb, mute on stream + create OBS sources, capture tip, text check — see docs/milestones.md
+
 ## Parked for a long time
 - Linux agent (PipeWire, MPRIS, AppIndicator)
 - Optional hub on the Ubuntu server (relay, protocol `route` field already reserved)
@@ -18,6 +20,8 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 ## Dropped (user, 2026-12-04)
 - ~~AliExpress 20-key macro pad~~ — obsolete, won't be used
 - ~~sending to another app~~ — never planned (an older project was only a reference for keeping the connection alive)
+
+- ~~Windows "Do not disturb" from a key~~ (user, 2026-12-06): Windows has no official switch for Focus / Do not disturb; a guide tip (Game/Window Capture) covers it instead (M24).
 
 ## Other ideas
 - `audio.sound.play` soundboard with output device choice
@@ -39,24 +43,24 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 
 ## From writing the user guide (M14, 2026-12-05)
 
-- **USB without installing adb**: ship Google's `adb.exe` (Apache-2.0) with the PC app, so USB works out of the box.
+- → M22 **USB without installing adb**: ship Google's `adb.exe` (Apache-2.0) with the PC app, so USB works out of the box.
 - **Which app opens which tab** (`autoSwitch`) editable in the PC editor's tab menu, not only in the layout file.
-- **OBS password** set in the PC editor instead of editing settings.json by hand. (Risky actions: done in M17.)
+- → M20 **OBS password** set in the PC editor instead of editing settings.json by hand. (Risky actions: done in M17.)
 
 ## From the overnight brief (2026-12-06) — add, don't build
 
-- **Windows "Do not disturb" from a key** (Focus assist on/off, so Teams and Windows pop-ups stay off the stream).
-- **Kopche creates the OBS audio sources for you** (one button: Application Audio Capture for the game, Discord and
+- ~~**Windows "Do not disturb" from a key**~~ (dropped, see above) (Focus assist on/off, so Teams and Windows pop-ups stay off the stream).
+- → M23 **Kopche creates the OBS audio sources for you** (one button: Application Audio Capture for the game, Discord and
   music; Desktop Audio off) instead of the step-by-step guide.
-- **Import: merge instead of replace** (take only some tabs or keys from a file).
+- → M21 **Import: merge instead of replace** (take only some tabs or keys from a file).
 - **Read temperatures from MSI Afterburner / HWiNFO / GPU-Z shared memory** (no admin helper needed when one of them runs).
-- **e2e m7 is flaky in the full run**: the phone sometimes moves to another tab (auto tab by app in front?) just
+- → M18 **e2e m7 is flaky in the full run**: the phone sometimes moves to another tab (auto tab by app in front?) just
   before "add a wait step"; make the test pick the key's tab first.
 
 ## From "Settings without Notepad" (M17, 2026-12-06)
 
-- **Kopche starting with a broken settings.json** (e.g. after a hand edit and a PC restart): today it does not start.
+- → M18 **Kopche starting with a broken settings.json** (e.g. after a hand edit and a PC restart): today it does not start.
   Better: start with the defaults and show the same "mistake on line N" message in the tray.
-- **Grey keys whose action is turned off** on the deck (today only the action list in the key form is grey; a tap on
+- → M19 **Grey keys whose action is turned off** on the deck (today only the action list in the key form is grey; a tap on
   such a key says "turned off").
-- **More settings on the Settings page**: OBS connection, Start with Windows, the deck port.
+- → M20 **More settings on the Settings page**: OBS connection, Start with Windows, the deck port.

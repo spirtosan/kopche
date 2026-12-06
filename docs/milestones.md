@@ -277,6 +277,71 @@ by hand applies it with one click.
 **Visible:** tray → Settings… → flip "Press keys": on the phone the action is no longer grey, at once. Tray →
 Restart Kopche: the phone is back in a second or two.
 
-## M15 (optional) — Span mode
+## Work block 2026-12-06 (M18–M25, order set by the user)
+
+Each one ends with: tests (unit + full e2e on the Redmi), guide pages en/bg/ru + pictures, STATUS.md, a try list (max 5).
+Commit only; no push, tags or releases until the user says so.
+
+## M18 — Broken files never stop Kopche
+
+1. ☐ Every good read of settings.json or a layout file keeps a quiet "last good copy".
+2. ☐ A broken file at start-up is moved aside (`settings.broken-yyyy-MM-dd-HHmm.json`), Kopche starts with the last
+   good copy (or built-in defaults) and the tray shows the "mistake on line N" message. Nothing is deleted.
+3. ☐ e2e m7 opens the key's tab first (the full run was flaky); a failed step may retry once and the report says
+   "passed on the second try".
+4. ☐ Tests, guide (en/bg/ru), STATUS, try list.
+
+## M19 — Grey keys whose action is turned off
+
+1. ☐ A key whose action is a risky action that is off is grey on the deck; a tap says "turned off" in the phone's
+   language. Follows the Settings page at once.
+2. ☐ Tests, guide, STATUS, try list.
+
+## M20 — More on the PC editor Settings page
+
+1. ☐ OBS connection: on/off, host, port, password (dots; never in backups/exports).
+2. ☐ Start with Windows (kept in step with the tray tick).
+3. ☐ Deck port with "Reset to default" and a warning (phones may need to find the PC again or pair again).
+4. ☐ Tests, guide, STATUS, try list.
+
+## M21 — Import: replace or add
+
+1. ☐ Import asks "Replace everything" or "Add to mine"; "Add to mine" lets you tick tabs/keys to take; a tab with
+   the same name comes in as "Name (2)". A restore point before any import.
+2. ☐ Tests, guide, STATUS, try list.
+
+## M22 — USB without installing adb
+
+1. ☐ Google's adb.exe (Apache-2.0, notice added) shipped with the PC app; used when no adb is installed.
+2. ☐ Phone note when connected over Wi-Fi: "Connected over Wi-Fi. Want the cable? Turn on USB debugging" with
+   "How?" and "Don't show again". No nagging.
+3. ☐ Guide page: turning on USB debugging (incl. Xiaomi/REDMI HyperOS), en/bg/ru.
+4. ☐ Tests, STATUS, try list.
+
+## M23 — Mute on stream per app + create OBS audio sources
+
+1. ☐ Check M4/M16 for an existing OBS source mute; key type "Mute on stream" for a chosen app (OBS source only;
+   state from OBS).
+2. ☐ Verify that OBS Application Audio Capture can be made for an app that is not running (match by .exe) via
+   obs-websocket; if not, ask the user first.
+3. ☐ "Create OBS audio sources for me" (phone + PC): running apps, a ready list, Browse for .exe; confirm first;
+   Desktop Audio muted, not deleted; undo. Tested with the "Kopche test" collection.
+4. ☐ Tests, guide, STATUS, try list.
+
+## M24 — Guide tip: Game/Window Capture keeps pop-ups off stream
+
+1. ☐ "Keep things off stream": Game Capture or Window Capture instead of Display Capture keeps Windows/Teams pop-ups
+   off the stream. (Do Not Disturb key dropped: no official Windows switch.)
+
+## M25 — Side-by-side text check en/bg/ru
+
+1. ☐ One .xlsx (outside git) of every user-visible string + guide pages: place, en, bg, ru, Claude's notes, user's
+   notes. Wrong/missing marked; "батерия" checked.
+2. ☐ After the user marks it: fix everything at once (app + guide + pictures where text changed).
+
+## M15 (optional, parked) — Span mode
+
+Parked (user, 2026-12-06): the user has a second phone but doesn't plan to use it; build only if asked.
+
 
 One layout across two phones side by side (each shows its half; tab/page changes on both).
