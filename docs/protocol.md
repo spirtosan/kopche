@@ -134,7 +134,7 @@ Direction: **D→A** deck to agent, **A→D** agent to deck.
 | `device-status` | D→A | the deck's battery (M11), after `auth-ok` and on every change; shown on battery tiles | `battery` (0–100), `charging` |
 | `editor` | D→A | edit mode request (§5.4) | `id`, `op`, `source?`, `keyId?`, `toKeyId?`, `profileId?`, `pageId?`, `folderId?`, `key?`, `data?` |
 | `editor-result` | A→D | answer to one `editor` request | `id`, `ok`, `data?`, `error?` |
-| `notice` | A→D | (backups) something to show on the deck: `settings-restored` = a restore point or an import was put back on the PC — the deck shows the text and leaves edit mode (the new `layout` follows as usual) | `code`, `text` (deck's language) |
+| `notice` | A→D | (backups) something to show on the deck: `settings-restored` = a restore point or an import was put back on the PC — the deck shows the text and leaves edit mode (the new `layout` follows as usual) · M17 `actions-changed` = a risky action was turned on or off on the PC (Settings page): the deck shows the text and asks for the `catalog` again, so an open key form greys or un-greys that action without reconnecting (also done after `settings-restored`) | `code`, `text` (deck's language, e.g. "Turned on on the PC: Press keys") |
 | `error` | A→D / D→A | generic protocol error (malformed message, unknown key …) | `code`, `message`, `refId?` |
 
 ### 5.1 Shared objects
@@ -221,7 +221,7 @@ kept as `default.json.bak`); the agent's config watcher reloads it and **every**
 
 | `op` | Request fields | `data` in the answer |
 |---|---|---|
-| `catalog` | — | `actions[]`: `id`, `name`, `description`, `icon`, `category`, `categoryName`, `enabled` (false = turned off in settings.json), `safety`, `stateful`, `params[]` (`name`, `title`, `kind` string/integer/boolean/choice, `required`, `default`, `optionsFrom`, `format`, `min`, `max`, `hint`, `choices[]{value,label}`) — all texts in the deck's language |
+| `catalog` | — | `actions[]`: `id`, `name`, `description`, `icon`, `category`, `categoryName`, `enabled` (false = turned off on the PC: Settings page or settings.json `plugins.enabled`; M17: `notice` `actions-changed` says when it changes), `safety`, `stateful`, `params[]` (`name`, `title`, `kind` string/integer/boolean/choice, `required`, `default`, `optionsFrom`, `format`, `min`, `max`, `hint`, `choices[]{value,label}`) — all texts in the deck's language |
 | `options` | `source` (an `optionsFrom` id: `audio.devices`, `audio.apps`, `audio.groups`, `apps.installed`, `apps.running`, `obs.scenes`, `obs.inputs`, `obs.slots`) | `source`, `options[]{value,label}` — editors show `label`, the key keeps `value` (e.g. `apps.installed` on Windows: label `Calculator`, value `shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App`) |
 | `key` | `keyId` | `keyId`, `kind`, `label`, `icon`, `color`, `onColor`, `stateful`, `action?` (one step, `kind: simple` only), `template?`, `folder?`, M13 `steps?` (the step list as it runs, ready-made keys expanded; only when a form may change it: not on/off keys, folders, Go live/BRB action keys) |
 | `add` | `profileId`, `pageId` or `folderId`, `key{label, icon, color, onColor, action}` | `keyId` (new, `k-xxxxxx`) — added at the end of the page, so it fills the first free cell |
@@ -271,6 +271,9 @@ deck gets the new `layout` the same way.
 | `GET /edit/api/backups?locale=` | (backups) `points[]{id, created, label, reason, named, kept, fromOtherPc, pc, version}` (newest first), `last{at, kind, what, undo}` (the last restore or import of this run: `undo` = the point made just before it) |
 | `POST /edit/api/backups/save` `{name?}` · `/rename` `{id, name}` · `/delete` `{id}` · `/restore` `{id}` | `{ok, …}` or `{ok: false, code, message}` (`backup.not-found`, `backup.locked`, `backup.write-failed`); restore answers `undo` |
 | `POST /edit/api/backups/export?points=true|false` | the Export zip (`Kopche-settings-YYYY-MM-DD.zip`) |
+| `GET /edit/api/settings?locale=` | (M17) the Settings page: `risky[]{id, name, icon, warning, on}` (the actions that ship turned off, as the agent runs them now; names and warnings in `locale`), `language` (saved in settings.json: `auto`/`en`/`bg`/`ru`), `languageInUse` (the one this run started with), `restartNeeded` (they differ), `pid` (changes after a restart) |
+| `POST /edit/api/settings?locale=` `{risky: {id, on}}` or `{language}` | the new state as above (`ok: true`), or `{ok: false, code, message}` (`settings.broken` = settings.json can't be read, nothing changed — the message names the line; `settings.unknown`; `settings.write-failed`). Writes only that one value into settings.json (the rest of the file stays as it is); a risky switch works at once (decks get `notice` `actions-changed`), the language after a restart. The PC only: a deck can't turn a risky action on |
+| `POST /edit/api/restart?locale=` | (M17) "Restart Kopche", the same as the tray item: `{ok: true}` (the agent quits ~0.2 s later and a new copy with the same start options takes over; this page's address and secret stay the same), or `{ok: false, code: settings.broken, message}` (settings.json has a mistake on line N: nothing restarts) |
 | `POST /edit/api/backups/open` (body: a zip) → `POST /edit/api/backups/import?token=&points=` | open checks the file and says what is inside (`token`, `text`, `points`, `converted`; refused: `backup.broken`, `backup.newer`); import puts it back (a "Before import" point first) |
 
 Every `/edit/api/*` call needs the header `X-Kopche-Editor: <secret>` (401 otherwise); a custom header also keeps

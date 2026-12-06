@@ -45,6 +45,8 @@ internal sealed class TrayApp : ApplicationContext
             var edit = new ToolStripMenuItem(Strings.Get("MenuEditKeys"), null, (_, _) => Open(editUrl));
             edit.Font = new Font(edit.Font, FontStyle.Bold); // also what a double-click on the icon does
             menu.Items.Add(edit);
+            // The editor's Settings page: risky actions on/off, language, Restart.
+            menu.Items.Add(Strings.Get("MenuSettings"), null, (_, _) => Open(WithView(editUrl, "settings")));
         }
         menu.Items.Add(Strings.Get("MenuPair"), null, (_, _) => ShowPairWindow());
         if (host.GuideUrl is { } guideUrl) menu.Items.Add(Strings.Get("MenuGuide"), null, (_, _) => Open(guideUrl));

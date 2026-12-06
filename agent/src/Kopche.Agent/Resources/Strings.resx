@@ -65,4 +65,5 @@ Now: {0}</value></data>
   <data name="AutoCopyMissed" xml:space="preserve"><value>No backup copy for 2 weeks: the folder {0} is not there. Tray → Backups → Automatic backup copy.</value></data>
   <data name="MenuRestart" xml:space="preserve"><value>Restart Kopche</value></data>
   <data name="BalloonRestarted" xml:space="preserve"><value>Kopche restarted. Phones reconnect by themselves.</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Settings…</value></data>
 </root>

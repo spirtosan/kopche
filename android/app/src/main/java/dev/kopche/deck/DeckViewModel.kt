@@ -371,6 +371,11 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
                 KLog.i("NOTICE", "code" to m.code)
                 // Settings were restored on the PC: a half-made edit would be about keys that changed; leave edit mode cleanly.
                 if (m.code == "settings-restored") setEditMode(false)
+                // Risky actions turned on/off on the PC (Settings page, or a restore): ask for the action list again.
+                if (m.code == "settings-restored" || m.code == "actions-changed") {
+                    catalogCache = null
+                    _catalogRev.value++
+                }
                 _notices.tryEmit(m)
             }
             else -> KLog.d("PROTO", "unhandled" to m.javaClass.simpleName)
@@ -454,6 +459,9 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
     private val editorWaits = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<EditorResult>>()
     private var editorCounter = 0L
     private var catalogCache: Catalog? = null
+    private val _catalogRev = MutableStateFlow(0)
+    /** Goes up when the PC's action list changed (an open key form loads it again: greyed actions follow the PC). */
+    val catalogRev: StateFlow<Int> = _catalogRev.asStateFlow()
 
     /** One request to the PC's editor; never throws (offline/timeout come back as an error result). */
     suspend fun editor(req: Editor): EditorResult {

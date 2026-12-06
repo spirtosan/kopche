@@ -66,7 +66,7 @@ public sealed class AgentHost : IAsyncDisposable
     /// Restart, unless settings.json has a mistake: then nothing happens and the answer says which line is wrong (in
     /// <paramref name="locale"/>). null = the restart is on its way.
     /// </summary>
-    public string? RequestRestart(string? locale)
+    public string? RequestRestart(string? locale, TimeSpan delay = default)
     {
         if (Config.SettingsFile.Check(Options.ConfigDir) is { } problem)
         {
@@ -74,7 +74,9 @@ public sealed class AgentHost : IAsyncDisposable
             return Config.SettingsFile.ProblemText(problem, locale);
         }
         _app.Services.GetRequiredService<ILogger<AgentHost>>().LogInformation("Restart requested");
-        RestartRequested?.Invoke();
+        // From a web page: a moment for the answer to go out before the app starts quitting.
+        if (delay > TimeSpan.Zero) _ = Task.Run(async () => { await Task.Delay(delay); RestartRequested?.Invoke(); });
+        else RestartRequested?.Invoke();
         return null;
     }
 
@@ -129,6 +131,7 @@ public sealed class AgentHost : IAsyncDisposable
         builder.Services.AddSingleton<Backup.BackupService>();
         builder.Services.AddSingleton<Backup.AutoCopy>();
         builder.Services.AddSingleton<Editor.EditorService>();
+        builder.Services.AddSingleton<Editor.SettingsPage>();
         builder.Services.AddSingleton<Editor.ILayoutStore>(sp => sp.GetRequiredService<Editor.EditorService>());
         builder.Services.AddSingleton<DeckServer>();
         // Quit must be quick: decks are told immediately (CloseAll), nothing should hold the process for 30 s.
@@ -173,6 +176,8 @@ public sealed class AgentHost : IAsyncDisposable
             Editor.EditorWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, server, host._editorSecret);
             Editor.BackupWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, app.Services.GetRequiredService<Backup.BackupService>(), host._editorSecret);
             Editor.GuideWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, options.GuideDir);
+            Editor.SettingsWeb.Map(app, ctx => ctx.Connection.LocalPort == host.EditorPort, app.Services.GetRequiredService<Editor.SettingsPage>(),
+                locale => host.RequestRestart(locale, TimeSpan.FromMilliseconds(200)), host._editorSecret);
         }
         if (options.TestEndpoint) MapTestEndpoints(app, host);
         return host;
@@ -303,7 +308,7 @@ public sealed class AgentHost : IAsyncDisposable
         test.MapGet("/editor",() => Json(new JsonObject { ["url"] = host.EditorUrl }));
         test.MapGet("/adb", () => Json(new JsonArray((host._adb?.ReversedSerials ?? []).Select(s => (JsonNode)s!).ToArray())));
         // Restart: the same path as the tray item (a readable settings.json, then a new copy with the same options).
-        test.MapPost("/restart", () => Json(host.RequestRestart("en") is { } problem
+        test.MapPost("/restart", () => Json(host.RequestRestart("en", TimeSpan.FromMilliseconds(200)) is { } problem
             ? new JsonObject { ["ok"] = false, ["message"] = problem }
             : new JsonObject { ["ok"] = true, ["pid"] = Environment.ProcessId }));
         test.MapGet("/process", () => Json(new JsonObject { ["pid"] = Environment.ProcessId, ["args"] = new JsonArray(Environment.GetCommandLineArgs().Skip(1).Select(a => (JsonNode)a!).ToArray()), ["editorPort"] = host.EditorPort }));
@@ -357,6 +362,9 @@ public sealed class AgentHost : IAsyncDisposable
         _watcher = new ConfigWatcher(Options.ConfigDir, () => Reload("config files changed"));
         // Restore points (backups): watch the settings; a restore or import reloads everything at once and says so.
         var backups = _app.Services.GetRequiredService<Backup.BackupService>();
+        // Settings page: a risky action switched on or off works at once; decks fetch the action list again.
+        var settings = _app.Services.GetRequiredService<Editor.SettingsPage>();
+        settings.RiskyChanged += (id, on) => Server.Notice("actions-changed", settings.NoticeText(id, on));
         backups.Restored += done =>
         {
             Options.ReloadPortableSettings();

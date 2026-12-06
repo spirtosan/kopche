@@ -438,6 +438,7 @@ public sealed class BackupService : IDisposable
         if (detail.StartsWith("tab:")) return Lang.Pick(locale, ($"{detail[4..]} tab", $"раздел {detail[4..]}", $"вкладка {detail[4..]}"));
         if (detail == "section:obs.scenes") return Lang.Pick(locale, ("OBS scenes", "OBS сцени", "Сцены OBS"));
         if (detail == "section:obs.sources") return Lang.Pick(locale, ("OBS sources", "OBS източници", "Источники OBS"));
+        if (detail == "section:settings") return Lang.Pick(locale, ("Settings", "Настройки", "Настройки"));
         if (detail.StartsWith("file:")) return detail[5..];
         if (detail.StartsWith("files:")) return Lang.Pick(locale, ($"{detail[6..]} files", $"{detail[6..]} файла", $"файлов: {detail[6..]}"));
         return detail;

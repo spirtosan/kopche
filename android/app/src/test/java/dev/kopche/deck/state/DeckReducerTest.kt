@@ -35,7 +35,7 @@ class DeckReducerTest {
         s = DeckReducer.snapshot(s, StateSnapshot(0, emptyMap(), emptyMap()))
         assertTrue(s.live)
         assertEquals("work", s.location!!.profileId)
-        assertEquals(3, s.visibleKeys.size)
+        assertEquals(4, s.visibleKeys.size) // mic, work mode, cough (hold), apps folder
     }
 
     @Test

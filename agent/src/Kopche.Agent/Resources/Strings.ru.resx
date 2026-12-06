@@ -65,4 +65,5 @@
   <data name="AutoCopyMissed" xml:space="preserve"><value>Нет резервной копии 2 недели: папки {0} нет. Трей → Резервные копии → Автоматическая резервная копия.</value></data>
   <data name="MenuRestart" xml:space="preserve"><value>Перезапустить Kopche</value></data>
   <data name="BalloonRestarted" xml:space="preserve"><value>Kopche перезапущен. Телефоны подключатся сами.</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Настройки…</value></data>
 </root>

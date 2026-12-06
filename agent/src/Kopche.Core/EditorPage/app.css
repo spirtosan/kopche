@@ -121,6 +121,24 @@ dialog#ask .buttons { position: static; padding: 12px 0 0; background: none; }
 #f-step-edit label.check { flex-direction: row; align-items: center; gap: 8px; }
 #f-step-edit label.check input { width: auto; }
 
+/* Settings: risky actions, language, restart */
+#set-panel { width: 460px; background: var(--surface); border-left: 1px solid #2a2d34; overflow: auto; padding: 16px 18px; }
+#set-panel h2 { margin: 0 0 12px; font-size: 18px; }
+#set-panel h3 { margin: 18px 0 4px; font-size: 15px; color: var(--amber); }
+.risky { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #2a2d34; cursor: pointer; }
+.risky > .sym { color: var(--muted); }
+.risky.on > .sym { color: var(--amber); }
+.risky-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.risky-text .muted { font-size: 12.5px; }
+.risky input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch { flex: none; width: 40px; height: 22px; border-radius: 11px; background: var(--grey); position: relative; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--content); transition: left .15s; }
+.risky input:checked + .switch { background: var(--amber); }
+.risky input:checked + .switch::after { left: 21px; }
+.risky input:focus-visible + .switch { outline: 2px solid var(--blue); outline-offset: 2px; }
+#set-lang { width: auto; min-width: 240px; }
+#set-lang-note { margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
 /* Restore points (backups) */
 #bk-panel { width: 460px; background: var(--surface); border-left: 1px solid #2a2d34; overflow: auto; padding: 16px 18px; }
 #bk-panel h2 { margin: 0 0 12px; font-size: 18px; }

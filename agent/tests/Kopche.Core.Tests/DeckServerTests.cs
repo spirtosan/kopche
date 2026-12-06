@@ -913,6 +913,109 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.Equal(("run.failed", "powershell:echo hi"), (st.Error!.Code, _system.Runs.Single()));
     }
 
+    // ---------- M17: Settings page (risky actions, language, Restart Kopche) ----------
+
+    private static async Task<JsonNode> SettingsAsync(HttpClient http, string? body = null, string locale = "en")
+    {
+        var r = body == null
+            ? await http.GetAsync($"/edit/api/settings?locale={locale}")
+            : await http.PostAsync($"/edit/api/settings?locale={locale}", new StringContent(body, Encoding.UTF8, "application/json"));
+        r.EnsureSuccessStatusCode();
+        return JsonNode.Parse(await r.Content.ReadAsStringAsync())!;
+    }
+
+    private static JsonNode Risky(JsonNode state, string id) => state["risky"]!.AsArray().Single(a => a!["id"]!.GetValue<string>() == id)!;
+
+    private static bool CatalogSays(EditorResultMessage cat, string id) =>
+        cat.Data!["actions"]!.AsArray().Single(a => a!["id"]!.GetValue<string>() == id)!["enabled"]!.GetValue<bool>();
+
+    [Fact]
+    public async Task Settings_page_turns_a_risky_action_on_at_once_and_phones_follow()
+    {
+        var file = Path.Combine(_configDir, "settings.json");
+        var before = File.ReadAllText(file);
+        OneKey("""[{ "do": "keys.send", "keys": "win+d" }]""");
+        using var deck = await ConnectAsync(); // a Bulgarian phone
+        deck.KeepAlive();
+        using var http = PcEditor();
+        using var stranger = PcEditor(withSecret: false);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.GetAsync("/edit/api/settings")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.PostAsync("/edit/api/settings", new StringContent("""{"risky":{"id":"run","on":true}}"""))).StatusCode);
+
+        var st = await SettingsAsync(http, locale: "bg");
+        Assert.Equal(["system.sleep", "system.shutdown", "system.restart", "run", "keys.send", "text.type"],
+            st["risky"]!.AsArray().Select(a => a!["id"]!.GetValue<string>()));
+        Assert.False(Risky(st, "keys.send")["on"]!.GetValue<bool>());
+        Assert.Equal("Натисни клавиши", Risky(st, "keys.send")["name"]!.GetValue<string>());
+        Assert.Contains("прозореца отпред", Risky(st, "keys.send")["warning"]!.GetValue<string>());
+        Assert.False(CatalogSays(await EditAsync(deck, Op("catalog")), "keys.send"));
+        await deck.SendAsync(KeyPress("k-1"));
+        Assert.Equal("plugin.disabled", (await FinalAsync(deck)).Error!.Code);
+
+        // On: at once, no restart; the phone is told and its action list follows.
+        var on = await SettingsAsync(http, """{"risky":{"id":"keys.send","on":true}}""", "bg");
+        Assert.True(on["ok"]!.GetValue<bool>());
+        Assert.True(Risky(on, "keys.send")["on"]!.GetValue<bool>());
+        var notice = (NoticeMessage)(await deck.ReceiveUntilAsync(m => m is NoticeMessage))[^1];
+        Assert.Equal(("actions-changed", "Включено на компютъра: Натисни клавиши"), (notice.Code, notice.Text));
+        Assert.True(CatalogSays(await EditAsync(deck, Op("catalog")), "keys.send"));
+        await deck.SendAsync(KeyPress("k-2"));
+        Assert.Equal("done", (await FinalAsync(deck)).Status);
+        Assert.Equal(["keys:win+d"], _input.Sent);
+        // Only that one value changed in the file: order, other fields and spacing are as they were.
+        Assert.Equal(before.Replace("\"keys.send\": false", "\"keys.send\": true"), File.ReadAllText(file));
+
+        // Off: no question, back to grey.
+        var off = await SettingsAsync(http, """{"risky":{"id":"keys.send","on":false}}""", "bg");
+        Assert.False(Risky(off, "keys.send")["on"]!.GetValue<bool>());
+        notice = (NoticeMessage)(await deck.ReceiveUntilAsync(m => m is NoticeMessage))[^1];
+        Assert.Equal("Изключено на компютъра: Натисни клавиши", notice.Text);
+        await deck.SendAsync(KeyPress("k-3"));
+        Assert.Equal("plugin.disabled", (await FinalAsync(deck)).Error!.Code);
+        Assert.Equal(before, File.ReadAllText(file));
+
+        // Only risky actions can be switched here.
+        var refused = await SettingsAsync(http, """{"risky":{"id":"audio.mute","on":false}}""");
+        Assert.Equal((false, "settings.unknown"), (refused["ok"]!.GetValue<bool>(), refused["code"]!.GetValue<string>()));
+
+    }
+
+    [Fact]
+    public async Task Language_waits_for_a_restart_and_a_broken_file_stops_restart_and_changes()
+    {
+        var file = Path.Combine(_configDir, "settings.json");
+        using var http = PcEditor();
+        var st = await SettingsAsync(http, """{"language":"ru"}""");
+        Assert.Equal(("ru", "auto", true), (st["language"]!.GetValue<string>(), st["languageInUse"]!.GetValue<string>(), st["restartNeeded"]!.GetValue<bool>()));
+        Assert.Contains("\"language\": \"ru\"", File.ReadAllText(file));
+        Assert.Equal("settings.unknown", (await SettingsAsync(http, """{"language":"de"}"""))["code"]!.GetValue<string>());
+        // Like any other settings change, the first one after a quiet time makes a restore point (the state before it).
+        var points = _host.Services.GetRequiredService<Kopche.Core.Backup.BackupService>().Points;
+        await WaitUntilAsync(() => points.All().Any(p => p.Manifest.Detail == "section:settings"), "a restore point for the Settings page");
+        Assert.Equal("Before editing · Settings", Kopche.Core.Backup.BackupService.Label(points.All().First(p => p.Manifest.Detail == "section:settings").Manifest, "en"));
+
+        var asked = 0;
+        _host.RestartRequested += () => Interlocked.Increment(ref asked);
+        var ok = JsonNode.Parse(await (await http.PostAsync("/edit/api/restart?locale=en", null)).Content.ReadAsStringAsync())!;
+        Assert.True(ok["ok"]!.GetValue<bool>());
+        await WaitUntilAsync(() => asked == 1, "the restart to be asked for");
+
+        // A mistake in the file (a missing comma after "dryRun"): no restart, a clear message, nothing written.
+        var broken = File.ReadAllText(file).Replace("\"dryRun\": false,", "\"dryRun\": false");
+        File.WriteAllText(file, broken);
+        var no = JsonNode.Parse(await (await http.PostAsync("/edit/api/restart?locale=en", null)).Content.ReadAsStringAsync())!;
+        Assert.Equal((false, "settings.broken"), (no["ok"]!.GetValue<bool>(), no["code"]!.GetValue<string>()));
+        Assert.Contains("line 6", no["message"]!.GetValue<string>());
+        Assert.Contains("ред 6", _host.RequestRestart("bg")!);
+        await Task.Delay(400);
+        Assert.Equal(1, asked);
+        var change = await SettingsAsync(http, """{"risky":{"id":"run","on":true}}""");
+        Assert.Equal("settings.broken", change["code"]!.GetValue<string>());
+        Assert.Equal(broken, File.ReadAllText(file));
+        Assert.False(Opts.PluginsEnabled.GetValueOrDefault("run"));
+    }
+
+
     [Fact]
     public async Task Http_request_succeeds_on_2xx_and_explains_other_answers()
     {

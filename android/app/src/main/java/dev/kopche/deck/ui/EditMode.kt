@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -154,6 +155,9 @@ fun KeyEditorDialog(vm: DeckViewModel, keyId: String?, onClose: () -> Unit, onMo
     var stepSel by remember { mutableStateOf<Int?>(null) }
     var pickStep by remember { mutableStateOf(false) }
 
+    // The PC turned a risky action on or off: the action list follows without reconnecting.
+    val catalogRev by vm.catalogRev.collectAsState()
+    LaunchedEffect(catalogRev) { if (catalogRev > 0) vm.catalog()?.let { catalog = it } }
     LaunchedEffect(keyId) {
         catalog = vm.catalog()
         if (keyId != null) {
