@@ -165,6 +165,8 @@ start it again at the end of a session.
 - M25 step 1 ✅ the sheet is in the private notes folder (not in git): `Kopche-texts-en-bg-ru.xlsx`, 895 rows (app
   texts + guide sections), 57 with Claude's notes; the scripts that made it are next to it (`m25-tools\`).
   "батерия" is right everywhere. Open question for the user: Bulgarian "ти" or "вие" everywhere.
+- M25 decision (user, 2026-12-06): Bulgarian uses the polite "вие" form everywhere (Натиснете, not Натисни): app
+  texts (phone, PC editor, tray, messages) and all bg guide pages + pictures. To do as M25 step 2.
 - M25 counted as finished by the user (2026-12-06). Step 2 only if they report wrong texts from the sheet.
 - M26 (parked): OBS backup inside restore points: only if the user decides (see milestones.md, IDEAS.md).
 - Everything pushed to GitHub 2026-12-06. No new tag/release yet.
