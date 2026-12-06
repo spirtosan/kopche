@@ -10,6 +10,20 @@ public class LayoutTests
 
     private static LayoutConfig Example() => LayoutConfig.Load(ExamplesDir);
 
+    [Fact]
+    public void Up_to_six_tabs_may_be_shown_in_layout_order()
+    {
+        var profiles = new JsonArray(Enumerable.Range(1, 8).Select(i => (JsonNode)new JsonObject
+        {
+            ["id"] = $"t{i}", ["name"] = $"Tab {i}", ["pages"] = new JsonArray(new JsonObject { ["id"] = "p1", ["keys"] = new JsonArray() }),
+        }).ToArray());
+        var cfg = LayoutConfig.FromJson(new JsonObject { ["profiles"] = profiles, ["keys"] = new JsonObject() }, new Dictionary<string, JsonObject>());
+        var msg = LayoutBuilder.Build(cfg, new Grid(5, 3), "landscape", "en", 1, profilesShown: ["t8", "t2", "t3", "t4", "t5", "t6", "t7", "t1"]);
+        Assert.Equal(["t2", "t3", "t4", "t5", "t6", "t8"], msg.ProfilesShown); // the first 6 asked for, in the layout's order
+        Assert.Equal("t2", msg.Active.ProfileId);
+        Schemas.AssertValidMessage(MessageCodec.Encode(msg));
+    }
+
     [Theory]
     [InlineData(3, 5)]
     [InlineData(4, 6)]

@@ -44,7 +44,7 @@
     <string name="orientation_auto">Auto</string>
     <string name="orientation_portrait">Portrait</string>
     <string name="orientation_landscape">Landscape</string>
-    <string name="settings_profiles">Tabs at the top (green = shown, up to 3)</string>
+    <string name="settings_profiles">Tabs at the top (green = shown, up to %1$d on this screen)</string>
     <string name="settings_auto_profile">Follow the app in front on the PC</string>
     <string name="settings_auto_profile_hint">E.g. a game in front opens the Gaming tab. "Go back" returns to the first tab when you leave the app.</string>
     <string name="auto_profile_off">Off</string>
@@ -141,7 +141,7 @@
     <string name="tabs_page_name">Page name (optional)</string>
     <string name="tabs_new_tab">New tab</string>
     <string name="tabs_delete_again">Tap again to delete with its keys</string>
-    <string name="tabs_note">Tap a tab to see its pages. The phone shows up to 3 tabs at the top: choose them in Settings → This screen.</string>
+    <string name="tabs_note">Tap a tab to see its pages. An upright phone shows up to 3 tabs at the top, more when turned sideways or on a tablet: choose them in Settings → This screen.</string>
     <string name="edit_choose">Choose…</string>
     <string name="edit_no_options">Nothing found on the PC. You can type it.</string>
     <string name="edit_turned_off">Turned off in the PC settings</string>

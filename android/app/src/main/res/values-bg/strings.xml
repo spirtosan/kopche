@@ -42,7 +42,7 @@
     <string name="orientation_auto">Автоматично</string>
     <string name="orientation_portrait">Вертикално</string>
     <string name="orientation_landscape">Хоризонтално</string>
-    <string name="settings_profiles">Раздели горе (зелено = показан, до 3)</string>
+    <string name="settings_profiles">Раздели горе (зелено = показан, до %1$d на този екран)</string>
     <string name="settings_auto_profile">Следвайте програмата отпред на компютъра</string>
     <string name="settings_auto_profile_hint">Напр. игра отпред отваря раздела Игри. „Превключете и се върнете“ отваря първия раздел, щом излезете от програмата.</string>
     <string name="auto_profile_off">Изключено</string>
@@ -139,7 +139,7 @@
     <string name="tabs_page_name">Име на страницата (по желание)</string>
     <string name="tabs_new_tab">Нов раздел</string>
     <string name="tabs_delete_again">Докоснете пак, за да изтриете с бутоните</string>
-    <string name="tabs_note">Докоснете раздел, за да видите страниците му. Телефонът показва до 3 раздела горе: изберете ги в Настройки → Този екран.</string>
+    <string name="tabs_note">Докоснете раздел, за да видите страниците му. Изправен телефон показва до 3 раздела горе, а хоризонтален телефон или таблет — повече: изберете ги в Настройки → Този екран.</string>
     <string name="edit_choose">Изберете…</string>
     <string name="edit_no_options">Нищо не е намерено на компютъра. Можете да го напишете.</string>
     <string name="edit_turned_off">Изключено в настройките на компютъра</string>

@@ -13,7 +13,7 @@
     "grid": { "$ref": "common.schema.json#/$defs/grid" },
     "orientation": { "$ref": "common.schema.json#/$defs/orientation" },
     "profiles": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/profile" }, "minItems": 1 },
-    "profilesShown": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/entityId" }, "maxItems": 3, "description": "Profile ids shown as tabs on this deck; absent = the first 3. Hidden profiles stay reachable by navigation." },
+    "profilesShown": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/entityId" }, "maxItems": 6, "description": "Profile ids shown as tabs on this deck (it draws as many as fit its width: 3 on an upright phone); absent = the first ones that fit. Hidden profiles stay reachable by navigation." },
     "backPos": { "$ref": "common.schema.json#/$defs/pos", "description": "Fixed position of the back key on folder pages" },
     "active": {
       "type": "object",

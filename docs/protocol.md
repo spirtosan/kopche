@@ -121,7 +121,7 @@ Direction: **D→A** deck to agent, **A→D** agent to deck.
 | `auth-error` | A→D | rejected, socket closes | `code` (`bad-token`, `unknown-device`, `revoked`, `not-authenticated`, `unsupported-protocol`, `pairing-invalid`, `pairing-expired`, `handshake-timeout`), `message` |
 | `pair-request` | D→A | first pairing via QR secret | `pairingSecret`, `appVersion`, `protocol`, `device`, `screen`, `suggestedName` |
 | `pair-ok` | A→D | pairing accepted | `deviceId`, `token`, `deviceName` |
-| `layout` | A→D | full render-ready layout for this device | `rev`, `grid`, `orientation` (the device's choice: `portrait`/`landscape`/`auto`), `profiles[]` (all), `profilesShown[]?` (ids shown as tabs, ≤ 3; absent = first 3), `active{profileId,pageId}` |
+| `layout` | A→D | full render-ready layout for this device | `rev`, `grid`, `orientation` (the device's choice: `portrait`/`landscape`/`auto`), `profiles[]` (all), `profilesShown[]?` (ids shown as tabs, ≤ 6 — M27: the deck draws as many as fit its width, 3 on an upright phone, up to 6 sideways or on a tablet; absent = the first ones that fit), `active{profileId,pageId}` |
 | `navigate` | A→D | agent-driven navigation (`profile.switch`, auto profile, `page.switch`) | `profileId`, `pageId?`, `folderId?` |
 | `state-snapshot` | A→D | full state | `seq`, `keys{}`, `vars{}`, `agent{}` |
 | `state-update` | A→D | changed keys/vars only | `seq`, `keys{}`, `vars{}` (value `null` = removed) |

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -53,6 +54,7 @@ import dev.kopche.deck.protocol.Grid
 import dev.kopche.deck.protocol.LayoutKey
 import dev.kopche.deck.state.Conn
 import dev.kopche.deck.state.DeckState
+import dev.kopche.deck.state.TabLimit
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -221,9 +223,10 @@ private fun TopBar(state: DeckState, onSelectProfile: (String) -> Unit, onOpenSe
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val all = state.layout?.profiles.orEmpty()
-        // Tabs chosen for this screen (else the first 3); a hidden profile opened by a recipe shows as an extra tab.
-        val profiles = (state.layout?.profilesShown?.mapNotNull { id -> all.find { it.id == id } } ?: all.take(3))
-            .let { tabs -> state.profile?.takeIf { it !in tabs }?.let { tabs + it } ?: tabs }
+        // Tabs chosen for this screen, as many as fit this width (M27: 3 on an upright phone, up to 6 when wide); a
+        // hidden profile opened by a recipe shows as an extra tab.
+        val maxTabs = TabLimit.max(LocalConfiguration.current.screenWidthDp)
+        val profiles = TabLimit.visible(all, state.layout?.profilesShown, state.profile, maxTabs)
         if (profiles.size > 1 && state.live) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 profiles.forEach { p ->

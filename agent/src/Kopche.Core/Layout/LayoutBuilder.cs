@@ -166,6 +166,9 @@ public sealed class LayoutConfig
 /// <summary>Builds the render-ready <see cref="LayoutMessage"/> for one device (grid, orientation, locale).</summary>
 public static class LayoutBuilder
 {
+    /// <summary>M27: tabs a deck may show at the top (it shows as many of them as fit its width; an upright phone 3).</summary>
+    public const int MaxShown = 6;
+
     public static LayoutMessage Build(LayoutConfig cfg, Grid grid, string orientation, string? locale, int rev, string? deviceId = null, IReadOnlyList<string>? profilesShown = null)
     {
         var profiles = new List<LayoutProfile>();
@@ -197,8 +200,8 @@ public static class LayoutBuilder
             profiles.Add(new LayoutProfile(pid, Localize(p["name"], locale) ?? pid, pages, folders.Count > 0 ? folders : null, p["icon"]?.GetValue<string>()));
         }
         if (profiles.Count == 0) throw new InvalidDataException("layout has no profiles");
-        // Unknown ids (a profile removed from the config) are dropped; nothing left = default (first 3).
-        var shown = profilesShown?.Where(id => profiles.Any(p => p.Id == id)).Distinct().Take(3).ToList();
+        // Unknown ids (a profile removed from the config) are dropped; nothing left = default (the first ones that fit).
+        var shown = profilesShown?.Where(id => profiles.Any(p => p.Id == id)).Distinct().Take(MaxShown).ToList();
         if (shown is { Count: 0 }) shown = null;
         shown = shown?.OrderBy(id => profiles.FindIndex(p => p.Id == id)).ToList();
         var first = shown != null ? profiles.First(p => p.Id == shown[0]) : profiles[0];

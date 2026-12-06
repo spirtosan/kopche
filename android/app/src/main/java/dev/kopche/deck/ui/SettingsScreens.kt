@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +57,7 @@ import dev.kopche.deck.net.FoundAgent
 import dev.kopche.deck.protocol.Grid
 import dev.kopche.deck.protocol.Layout
 import dev.kopche.deck.state.DeckState
+import dev.kopche.deck.state.TabLimit
 import kotlinx.coroutines.delay
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -202,8 +204,10 @@ private fun ScreenSection(layout: Layout, autoProfile: Boolean?, autoProfileBack
             }
     }
     if (layout.profiles.size > 1) {
-        val shown = layout.profilesShown ?: layout.profiles.take(3).map { it.id }
-        Text(stringResource(R.string.settings_profiles), color = KColors.Muted, fontSize = 13.sp)
+        // M27: as many as fit this screen's width (3 on an upright phone, up to 6 sideways or on a tablet).
+        val maxTabs = TabLimit.max(LocalConfiguration.current.screenWidthDp)
+        val shown = TabLimit.chosen(layout.profiles, layout.profilesShown, maxTabs)
+        Text(stringResource(R.string.settings_profiles, maxTabs), color = KColors.Muted, fontSize = 13.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { // wraps instead of cutting off a chip
             layout.profiles.forEach { p ->
                 val on = p.id in shown
@@ -212,11 +216,11 @@ private fun ScreenSection(layout: Layout, autoProfile: Boolean?, autoProfileBack
                     onClick = {
                         when {
                             on && shown.size > 1 -> send(null, null, shown - p.id, null, null)
-                            !on && shown.size < 3 -> send(null, null, shown + p.id, null, null)
+                            !on && shown.size < maxTabs -> send(null, null, shown + p.id, null, null)
                         }
                     },
                     // Green with a check = shown at the top; grey = hidden. Always tappable-looking: a tap that is not
-                    // allowed (last tab, or already 3) simply does nothing.
+                    // allowed (last tab, or already as many as fit) simply does nothing.
                     leadingIcon = { Text(if (on) "check" else "visibility_off", fontFamily = Symbols, fontSize = 18.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = KColors.GreySurface, labelColor = KColors.Muted, iconColor = KColors.Muted,

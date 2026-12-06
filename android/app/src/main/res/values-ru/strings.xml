@@ -42,7 +42,7 @@
     <string name="orientation_auto">Автоматически</string>
     <string name="orientation_portrait">Вертикально</string>
     <string name="orientation_landscape">Горизонтально</string>
-    <string name="settings_profiles">Вкладки сверху (зелёная = показана, до 3)</string>
+    <string name="settings_profiles">Вкладки сверху (зелёная = показана, до %1$d на этом экране)</string>
     <string name="settings_auto_profile">Следовать за программой на переднем плане компьютера</string>
     <string name="settings_auto_profile_hint">Например, игра на переднем плане открывает вкладку «Игры». «Переключить и вернуться» открывает первую вкладку, когда вы уходите из программы.</string>
     <string name="auto_profile_off">Выключено</string>
@@ -139,7 +139,7 @@
     <string name="tabs_page_name">Название страницы (необязательно)</string>
     <string name="tabs_new_tab">Новая вкладка</string>
     <string name="tabs_delete_again">Нажмите ещё раз, чтобы удалить вместе с кнопками</string>
-    <string name="tabs_note">Нажмите на вкладку, чтобы увидеть её страницы. Телефон показывает до 3 вкладок сверху: выберите их в Настройки → Этот экран.</string>
+    <string name="tabs_note">Нажмите на вкладку, чтобы увидеть её страницы. Телефон в вертикальном положении показывает до 3 вкладок сверху, в горизонтальном или планшет — больше: выберите их в Настройки → Этот экран.</string>
     <string name="edit_choose">Выбрать…</string>
     <string name="edit_no_options">На компьютере ничего не найдено. Можно ввести вручную.</string>
     <string name="edit_turned_off">Выключено в настройках компьютера</string>

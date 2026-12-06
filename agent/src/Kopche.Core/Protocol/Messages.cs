@@ -130,7 +130,7 @@ public sealed record LayoutMessage : Message
     public required Grid Grid { get; init; }
     public required string Orientation { get; init; }
     public required IReadOnlyList<LayoutProfile> Profiles { get; init; }
-    /// <summary>Profile ids this deck shows as tabs (others stay reachable by navigation). Absent = the first 3.</summary>
+    /// <summary>Profile ids this deck shows as tabs, up to 6 (it draws as many as fit; others stay reachable by navigation). Absent = the first ones that fit.</summary>
     public IReadOnlyList<string>? ProfilesShown { get; init; }
     public required ActiveLocation Active { get; init; }
     public Pos? BackPos { get; init; }
