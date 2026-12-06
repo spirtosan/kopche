@@ -33,6 +33,10 @@ public static class EditorWeb
 
     public static string NewSecret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
 
+    /// <summary>A secret handed over by the previous copy ("Restart Kopche"): only one that looks like ours is used.</summary>
+    public static string? ValidSecret(string? s) =>
+        s is { Length: 32 } && s.All(c => char.IsAsciiDigit(c) || c is >= 'a' and <= 'f') ? s : null;
+
     public static void Map(WebApplication app, Func<HttpContext, bool> isEditorPort, DeckServer server, string secret)
     {
         bool Allowed(HttpContext ctx) => isEditorPort(ctx) && IPAddress.IsLoopback(ctx.Connection.RemoteIpAddress!);

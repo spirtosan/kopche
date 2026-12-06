@@ -63,4 +63,6 @@
   <data name="AutoCopyTurnOff" xml:space="preserve"><value>Выключить</value></data>
   <data name="AutoCopyOn" xml:space="preserve"><value>Каждую неделю копия идёт в {0}</value></data>
   <data name="AutoCopyMissed" xml:space="preserve"><value>Нет резервной копии 2 недели: папки {0} нет. Трей → Резервные копии → Автоматическая резервная копия.</value></data>
+  <data name="MenuRestart" xml:space="preserve"><value>Перезапустить Kopche</value></data>
+  <data name="BalloonRestarted" xml:space="preserve"><value>Kopche перезапущен. Телефоны подключатся сами.</value></data>
 </root>

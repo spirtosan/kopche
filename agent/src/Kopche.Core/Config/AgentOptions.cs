@@ -15,6 +15,9 @@ public sealed class AgentOptions
     /// <summary>PC editor web page (M8), loopback only (settings.json "editor": { "enabled", "port" }). Port 0 = any free port.</summary>
     public bool EditorWeb { get; set; } = true;
     public int EditorPort { get; set; }
+    /// <summary>After "Restart Kopche": the old copy's editor port (used when free) and secret, so an open page keeps working.</summary>
+    public int? PreferredEditorPort { get; set; }
+    public string? EditorSecret { get; set; }
     /// <summary>The user guide pages (docs/guide, shipped in guide next to the exe; M14).</summary>
     public string GuideDir { get; set; } = Path.Combine(AppContext.BaseDirectory, "guide");
     /// <summary>settings.json "language": auto (follow Windows / the browser) or en, bg, ru — tray and PC editor page.</summary>

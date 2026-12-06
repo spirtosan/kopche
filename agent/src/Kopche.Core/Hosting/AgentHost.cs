@@ -45,7 +45,9 @@ public sealed class AgentHost : IAsyncDisposable
 
     /// <summary>PC editor (M8): loopback port, 0 when off. Open <see cref="EditorUrl"/> in a browser.</summary>
     public int EditorPort { get; private set; }
-    private readonly string _editorSecret = Editor.EditorWeb.NewSecret();
+    private readonly string _editorSecret;
+    /// <summary>The PC editor secret (handed to the next copy on "Restart Kopche").</summary>
+    public string EditorSecret => _editorSecret;
     public string? EditorUrl => EditorPort != 0 ? $"http://127.0.0.1:{EditorPort}/edit{(Options.Language == "auto" ? "" : "?lang=" + Options.Language)}#{_editorSecret}" : null;
 
     /// <summary>The user guide in the PC's language (M14); null when the editor port is off.</summary>
@@ -56,11 +58,32 @@ public sealed class AgentHost : IAsyncDisposable
     /// <summary>Raised by POST /test/quit; the app should run its normal Quit path.</summary>
     public event Action? QuitRequested;
 
+    /// <summary>"Restart Kopche" was asked for (tray, PC editor, /test/restart) and settings.json is readable: the app
+    /// starts a new copy and quits (see <see cref="Config.Restart"/>).</summary>
+    public event Action? RestartRequested;
+
+    /// <summary>
+    /// Restart, unless settings.json has a mistake: then nothing happens and the answer says which line is wrong (in
+    /// <paramref name="locale"/>). null = the restart is on its way.
+    /// </summary>
+    public string? RequestRestart(string? locale)
+    {
+        if (Config.SettingsFile.Check(Options.ConfigDir) is { } problem)
+        {
+            _app.Services.GetRequiredService<ILogger<AgentHost>>().LogWarning("Restart refused: settings.json line {Line}: {Detail}", problem.Line, problem.Detail);
+            return Config.SettingsFile.ProblemText(problem, locale);
+        }
+        _app.Services.GetRequiredService<ILogger<AgentHost>>().LogInformation("Restart requested");
+        RestartRequested?.Invoke();
+        return null;
+    }
+
     private AgentHost(WebApplication app, DeckServer server, AgentOptions options)
     {
         _app = app;
         Server = server;
         Options = options;
+        _editorSecret = Editor.EditorWeb.ValidSecret(options.EditorSecret) ?? Editor.EditorWeb.NewSecret();
     }
 
     /// <param name="services">Composition hook: platform services (IAudioService…), state providers and action
@@ -69,7 +92,8 @@ public sealed class AgentHost : IAsyncDisposable
     {
         var builder = WebApplication.CreateSlimBuilder();
         // The editor port is chosen now (not by Kestrel) so it is known before start; loopback only.
-        var editorPort = options.EditorWeb ? (options.EditorPort != 0 ? options.EditorPort : FreeLoopbackPort()) : 0;
+        var editorPort = options.EditorWeb ? (options.EditorPort != 0 ? options.EditorPort
+            : options.PreferredEditorPort is { } before && LoopbackPortFree(before) ? before : FreeLoopbackPort()) : 0;
         builder.Logging.ClearProviders();
         logging?.Invoke(builder.Logging);
         builder.WebHost.ConfigureKestrel(k =>
@@ -161,6 +185,18 @@ public sealed class AgentHost : IAsyncDisposable
         var port = ((IPEndPoint)l.LocalEndpoint).Port;
         l.Stop();
         return port;
+    }
+
+    private static bool LoopbackPortFree(int port)
+    {
+        try
+        {
+            var l = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
+            l.Start();
+            l.Stop();
+            return true;
+        }
+        catch (System.Net.Sockets.SocketException) { return false; }
     }
 
     private static bool IsDeckPort(HttpContext ctx, AgentHost host) => ctx.Connection.LocalPort == host.Port;
@@ -266,6 +302,11 @@ public sealed class AgentHost : IAsyncDisposable
         test.MapPost("/auto-copy/check", () => Json(new JsonObject { ["written"] = autoCopy.Check() }));
         test.MapGet("/editor",() => Json(new JsonObject { ["url"] = host.EditorUrl }));
         test.MapGet("/adb", () => Json(new JsonArray((host._adb?.ReversedSerials ?? []).Select(s => (JsonNode)s!).ToArray())));
+        // Restart: the same path as the tray item (a readable settings.json, then a new copy with the same options).
+        test.MapPost("/restart", () => Json(host.RequestRestart("en") is { } problem
+            ? new JsonObject { ["ok"] = false, ["message"] = problem }
+            : new JsonObject { ["ok"] = true, ["pid"] = Environment.ProcessId }));
+        test.MapGet("/process", () => Json(new JsonObject { ["pid"] = Environment.ProcessId, ["args"] = new JsonArray(Environment.GetCommandLineArgs().Skip(1).Select(a => (JsonNode)a!).ToArray()), ["editorPort"] = host.EditorPort }));
         test.MapPost("/quit", () => { _ = Task.Run(async () => { await Task.Delay(100); host.QuitRequested?.Invoke(); }); return Json(new JsonObject { ["ok"] = true }); });
         test.MapPost("/reset", () => { server.Events.Clear(); return Json(new JsonObject { ["ok"] = true, ["lastEvent"] = server.Events.Last }); });
     }

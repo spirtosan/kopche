@@ -15,12 +15,16 @@ internal static class Program
     /// Kopche agent (tray app).
     /// Args: --config &lt;dir&gt;  --port &lt;n&gt;  --test (enable 127.0.0.1 test endpoint)  --demo (guide screenshots: fake media, no OBS, dry run)  --demo-obs (the same with OBS and real key runs)  --dry-run  --no-tray (console-less headless run)  --no-adb (no automatic adb reverse)  --pair (open the pairing QR window at start)
     ///   --autostart (started by Windows at sign-in: quiet, no balloon)  --no-autostart (tests: leave the Run key alone)
+    ///   --restarted-from &lt;pid&gt; (tray "Restart Kopche": wait for the old copy to quit instead of quitting quietly)
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
     {
         using var mutex = new Mutex(true, @"Local\Kopche.Agent", out var first);
         var opts = ParseArgs(args);
+        // "Restart Kopche": the old copy is still quitting; wait for its lock instead of quitting quietly.
+        if (!first && opts.restartedFrom != null) first = Restart.WaitForTurn(mutex, Restart.WaitForOld);
+        var handover = Restart.TakeHandover(); // read and cleared at once: programs Kopche starts never inherit it
         if (!first && !opts.noTray)
         {
             // A second copy quits quietly (e.g. an old Startup-folder shortcut next to the Run key). Started by hand,
@@ -30,6 +34,7 @@ internal static class Program
         }
 
         var options = new AgentOptions { ConfigDir = opts.configDir ?? AgentOptions.DefaultConfigDir };
+        if (handover is { } h) { options.PreferredEditorPort = h.Port; options.EditorSecret = h.Secret; }
         options.AgentId = Kopche.Core.Network.AgentIdentity.LoadOrCreate(options.ConfigDir);
         options.SeedDefaults(Path.Combine(AppContext.BaseDirectory, "defaults"));
         options.LoadSettingsFile();
@@ -101,29 +106,58 @@ internal static class Program
             return 2;
         }
 
+        var restart = false;
+        host.RestartRequested += () => restart = true;
         if (opts.noTray)
         {
             // Headless (tests/automation): run until the process is killed or stdin closes.
             using var quit = new ManualResetEventSlim();
             AppDomain.CurrentDomain.ProcessExit += (_, _) => quit.Set();
             host.QuitRequested += () => quit.Set();
+            host.RestartRequested += () => quit.Set();
             quit.Wait();
         }
         else
         {
             ApplicationConfiguration.Initialize();
-            Application.Run(new TrayApp(host, opts.pair, quiet: opts.autostart));
+            Application.Run(new TrayApp(host, opts.pair, quiet: opts.autostart, restarted: opts.restartedFrom != null));
         }
 
+        var editorPort = host.EditorPort;
+        var editorSecret = host.EditorSecret;
         host.StopAsync().GetAwaiter().GetResult();
         host.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        if (restart)
+        {
+            // Ports are closed now; let go of the lock, then start the new copy (it waits for the lock anyway).
+            if (first) { try { mutex.ReleaseMutex(); } catch (ApplicationException) { } }
+            StartNewCopy(args, editorPort, editorSecret);
+        }
         Log.CloseAndFlush();
         return 0;
     }
 
-    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair, bool demo, bool autostart, bool noAutostart, bool demoObs) ParseArgs(string[] args)
+    /// <summary>Tray → Restart Kopche: the same .exe with the same start options.</summary>
+    private static void StartNewCopy(string[] args, int editorPort, string editorSecret)
     {
-        string? config = null; int? port = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false, demo = false, autostart = false, noAutostart = false, demoObs = false;
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, WorkingDirectory = Environment.CurrentDirectory };
+            foreach (var a in Restart.ArgsFor(args, Environment.ProcessId)) psi.ArgumentList.Add(a);
+            if (editorPort != 0) psi.Environment[Restart.HandoverVariable] = Restart.Handover(editorPort, editorSecret);
+            System.Diagnostics.Process.Start(psi)?.Dispose();
+            Log.Information("Restart: new copy started ({Args})", string.Join(" ", psi.ArgumentList));
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Restart: could not start the new copy");
+            MessageBox.Show(Strings.Get("StartFailed", e.Message), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private static (string? configDir, int? port, bool test, bool dryRun, bool noTray, bool noAdb, bool pair, bool demo, bool autostart, bool noAutostart, bool demoObs, int? restartedFrom) ParseArgs(string[] args)
+    {
+        string? config = null; int? port = null, restartedFrom = null; bool test = false, dry = false, noTray = false, noAdb = false, pair = false, demo = false, autostart = false, noAutostart = false, demoObs = false;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -139,9 +173,10 @@ internal static class Program
                 case "--demo-obs": demo = true; demoObs = true; break;
                 case StartAtLogin.Flag: autostart = true; break;
                 case "--no-autostart": noAutostart = true; break;
+                case Restart.Flag when i + 1 < args.Length: restartedFrom = int.TryParse(args[++i], out var pid) ? pid : 0; break;
             }
         }
-        return (config, port, test, dry, noTray, noAdb, pair, demo, autostart, noAutostart, demoObs);
+        return (config, port, test, dry, noTray, noAdb, pair, demo, autostart, noAutostart, demoObs, restartedFrom);
     }
 
     private static bool SamePath(string a, string b) =>

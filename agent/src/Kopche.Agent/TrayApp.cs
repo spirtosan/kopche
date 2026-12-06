@@ -26,7 +26,8 @@ internal sealed class TrayApp : ApplicationContext
     public const string ShowEventName = @"Local\Kopche.Agent.Show";
 
     /// <param name="quiet">Started by Windows at sign-in: no "Kopche is running" balloon.</param>
-    public TrayApp(AgentHost host, bool showPairing = false, bool quiet = false)
+    /// <param name="restarted">Started by "Restart Kopche": a "Kopche restarted" balloon instead.</param>
+    public TrayApp(AgentHost host, bool showPairing = false, bool quiet = false, bool restarted = false)
     {
         _host = host;
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
@@ -99,14 +100,23 @@ internal sealed class TrayApp : ApplicationContext
         menu.Items.Add(Strings.Get("MenuCpuTemp"), null, (_, _) =>
             ((Kopche.Core.Platform.ISensorSetup?)host.Services.GetService(typeof(Kopche.Core.Platform.ISensorSetup)))?.Offer(askAgain: true));
         menu.Items.Add(new ToolStripSeparator());
+        // A new copy with the same start options; a settings.json with a mistake is said, not restarted into.
+        menu.Items.Add(Strings.Get("MenuRestart"), null, (_, _) =>
+        {
+            if (host.RequestRestart(Locale) is { } problem)
+                MessageBox.Show(problem, "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        });
         menu.Items.Add(Strings.Get("MenuQuit"), null, (_, _) => ExitThread());
 
         _icon = new NotifyIcon { Icon = MakeIcon(), ContextMenuStrip = menu, Visible = true };
         if (host.EditorUrl is { } url) _icon.DoubleClick += (_, _) => Open(url);
         host.Server.SessionsChanged += () => _ui.Post(_ => UpdateStatus(), null);
         host.QuitRequested += () => _ui.Post(_ => ExitThread(), null); // /test/quit uses the same path as the menu
+        host.RestartRequested += () => _ui.Post(_ => ExitThread(), null); // Program then starts the new copy
         UpdateStatus();
-        if (!quiet)
+        if (restarted)
+            _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("BalloonRestarted"), ToolTipIcon.None);
+        else if (!quiet)
             _icon.ShowBalloonTip(3000, "Kopche", Strings.Get("BalloonStarted", Kopche.Core.Network.NetworkInfo.LanAddresses().FirstOrDefault() ?? "127.0.0.1", host.Port), ToolTipIcon.None);
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (_, _) => _ui.Post(_ =>
