@@ -382,9 +382,10 @@ tags, releases) until the user says so. Nothing starts before the user says "sta
    from Windows (truth rule). Check first what a running call / OBS does when it flips. `[PROTOCOL CHANGE]` only if a
    new state key needs it (manifest + docs/protocol.md + schemas + example).
 3. ☐ **Talk** key (template from existing actions): game sound off for the person (Windows per-app / group mute), mic
-   off on stream (OBS), and the game's own voice-mute key pressed (only when the game is in front; Kopche can't read
-   it, so the key's light follows the parts it can read); tap again = back. Check first that a Windows per-app mute
-   also silences OBS's app sound source.
+   off on stream (OBS), and the game's own use of the mic muted in Windows (new: per-program **mic** mute = the
+   program's capture session; games have no toggle-mute key, and this works even when the game is not in front and
+   can be read back); tap again = back. Check first that a Windows per-app mute also silences OBS's app sound
+   source, and that Windows really mutes a program's capture session.
 4. ☐ Guide en/bg/ru for the new keys + pictures; e2e parts for them; then the user's deck set up with them.
 
 ## M29 (planned, not urgent) — Twitch stream info keys
