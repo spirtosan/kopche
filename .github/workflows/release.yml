@@ -43,11 +43,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $notes = Join-Path $env:RUNNER_TEMP 'notes.md'
-          @"
+          # What's new: this version's section of CHANGELOG.md ("## [0.3.0] - date" up to the next "## [").
+          $ver = $env:GITHUB_REF_NAME.TrimStart('v')
+          $cl = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($cl, "(?ms)^## \[$([regex]::Escape($ver))\][^\r\n]*\r?\n(.*?)(?=^## \[|\z)")
+          $new = if ($m.Success) { "## What's new`n`n" + $m.Groups[1].Value.Trim() + "`n`n## Install`n`n" } else { '' }
+          $install = @"
           **PC (Windows 10/11, 64-bit):** download ``Kopche-PC-*.zip``, unzip it anywhere, run ``Kopche.Agent.exe``. Nothing else to install.
 
           **Phone (Android 8 or newer):** download ``Kopche-Phone-*.apk`` on the phone and open it (allow "install unknown apps" when asked).
 
           The user guide is inside the PC zip (``guide`` folder) and opens from the tray icon. It is also in the repo: docs/guide.
-          "@ | Set-Content $notes
+          "@
+          ($new + $install) | Set-Content $notes -Encoding utf8
           gh release create $env:GITHUB_REF_NAME artifacts/release/* --title "Kopche $env:GITHUB_REF_NAME" --notes-file $notes

@@ -10,7 +10,9 @@ a physical button.
 | **Agent** (`/agent`) | Windows tray app: runs actions, watches real state, serves the decks | C# / .NET 10 |
 | **Deck** (`/android`) | Android app: draws keys, sends presses, haptics + sounds | Kotlin + Jetpack Compose, minSdk 26 |
 
-Status: **M16 done** (editors on the PC and the phone, live tiles, OBS, sound and apps, user guide, restore points and Export/Import, "Private from stream" keys for OBS, weekly backup copy). See [docs/STATUS.md](docs/STATUS.md) and [docs/milestones.md](docs/milestones.md).
+Status: **M27 done** (editors on the PC and the phone, live tiles, OBS, sound and apps, user guide in English, Bulgarian
+and Russian, restore points and Export/Import, "Private from stream" keys for OBS, settings on a PC page, USB cable
+without setup, a **Twitch chat tab** on the deck, up to 6 tabs on wide screens). See [docs/STATUS.md](docs/STATUS.md) and [docs/milestones.md](docs/milestones.md).
 
 ## Get it
 
@@ -22,13 +24,15 @@ The **[user guide](docs/guide/README.md)** (English, Български, Рус�
 
 ## Docs
 
+- [Changelog](CHANGELOG.md) — what changed in each release
+
 - [Architecture](docs/architecture.md) — components, platform interfaces, files on disk, security
 - [Protocol](docs/protocol.md) + [JSON Schemas](docs/schemas/) — WebSocket messages between agent and deck
 - [Plugins](docs/plugins.md) — action manifest format and the built-in action catalog
 - [Recipes](docs/recipes.md) — layouts, keys, state expressions, multi-step recipes
 - [UX](docs/ux.md) — deck screens, colours, haptic and sound language, screen-off, OEM guidance
 - [Testing](docs/testing.md) — unit, schema, integration and real-phone E2E tests (all automated)
-- [Milestones](docs/milestones.md) — M0…M16 with definitions of done
+- [Milestones](docs/milestones.md) — M0…M27 with definitions of done
 
 ## Repo layout
 

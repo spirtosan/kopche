@@ -4,12 +4,17 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
 ### Added
 - **Twitch chat on the deck**: a chat tab shows your channel's chat (read only, no Twitch login): name colours,
   emotes as pictures, subs and raids, deleted messages go away, a "New messages" button when you scroll up. Set the
   channel on the PC Settings page (**Chat tab**); add the tab on the phone (Tabs → **Add chat tab**) or with the chat
   button in the PC editor. The PC only reads the chat while a chat tab exists
 - More tabs at the top on wide screens (a phone on its side, tablets): up to 6; an upright phone keeps 3
+
+### Fixed
+- PC Settings page: a stray "null" under **USB cable** when adb is already installed
 
 ## [0.2.0] - 2026-12-06
 
