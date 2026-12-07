@@ -45,6 +45,8 @@ data class ScreenSettings(
     val wakeOnError: Boolean = true,
     /** Shift the keys by up to 2 px every 3 minutes (OLED burn-in care). */
     val burnIn: Boolean = true,
+    /** M28: swipe left/right past a tab's pages to open the next / previous tab at the top. */
+    val swipeTabs: Boolean = true,
 ) {
     companion object { val MINUTES = listOf(0, 1, 2, 5, 10, 30) }
 }

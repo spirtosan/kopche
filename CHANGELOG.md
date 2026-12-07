@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- **Swipe between tabs**: keep swiping past a tab's last page and the next tab at the top opens (back from the first
+  page goes to the tab before), with a soft tick. Phone Settings → *This screen* → *Swipe left/right past the pages to
+  change tabs* turns it off
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

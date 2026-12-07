@@ -357,6 +357,16 @@ like any tab.
    line when no channel is set or the PC can't reach Twitch. Add it from Tabs and pages (phone) or + (PC editor).
 5. ☑ Tests (unit + e2e part `chat` with test messages), guide en/bg/ru + pictures, STATUS, try list.
 
+## M28 — Swipe between tabs (user, 2026-12-07)
+
+Asked by the user: swipe left/right to change tabs. Decided: chained with pages (past a tab's last page = the next
+tab at the top, back from its first page = the previous tab's last page); only the tabs shown at the top; a soft
+tick when the tab changes; a phone setting to turn it off (on by default). Phone only, no protocol change.
+
+1. ☑ One pager through the pages of the tabs at the top (`SwipeTabs`), the chat tab as one page; setting
+   *Swipe left/right past the pages to change tabs* (This screen).
+2. ☑ Tests (unit + e2e part `swipe`), guide en/bg/ru (deck, settings, chat), CHANGELOG, STATUS, release.
+
 ## M26 (future, parked) — OBS backup inside restore points
 
 1. ☐ Opt-in tick "Include OBS scenes and settings": OBS scene collections + profiles + small images the scenes use

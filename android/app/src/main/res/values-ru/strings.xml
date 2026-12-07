@@ -207,4 +207,6 @@
     <string name="chat_empty">Читаем чат %1$s. Сообщений пока нет.</string>
     <string name="chat_new">Новые сообщения</string>
     <string name="chat_newest">К последним</string>
+    <!-- M28 -->
+    <string name="settings_swipe_tabs">Свайп влево/вправо после страниц меняет вкладку</string>
 </resources>

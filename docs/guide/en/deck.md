@@ -28,6 +28,9 @@ If something goes wrong, the key flashes red and a short message appears at the 
 
 - **Tabs** are at the top: *Work*, *Gaming*, *Stream*. Tap one to switch. A tab can also show your Twitch chat, see [Twitch chat](chat.md).
 - A tab can have more **pages**. Swipe left or right. The dots at the bottom show which page you are on.
+- Keep swiping past the last page and the **next tab** opens; swipe back from the first page to the tab before.
+  **Example:** tabs *Work* (2 pages) and *Chat*. On *Work* page 2, swipe left: *Chat* opens. Swipe right: back on
+  *Work* page 2. You feel a soft tick when the tab changes. Only the tabs at the top take part.
 - A key with a **dashed border** is a **folder**. Tap it to open; tap **Back** to leave.
 
 An upright phone shows up to 3 tabs; a phone on its side or a tablet shows more (up to 6). Which ones: Settings → *This screen* → *Tabs at the top*.

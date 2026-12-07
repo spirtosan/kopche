@@ -31,7 +31,8 @@ The line above the box tells you how it goes, e.g. *Reading the chat*.
 
 ## Chat and keys
 
-The chat is a normal tab. Tap **Chat** to see it; tap another tab to go back to your keys.
+The chat is a normal tab. Tap **Chat** to see it; tap another tab to go back to your keys. Or swipe left/right:
+the chat is one page in the row of tabs.
 
 The chat tab has no keys. You can rename, move or remove it like any other tab (**Tabs** in edit mode on the
 phone, or right-click it in the PC editor). There is only one chat tab. Removing it stops reading the chat.

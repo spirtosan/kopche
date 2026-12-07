@@ -144,6 +144,8 @@ fun SettingsDialog(
             )
             ToggleRow(stringResource(R.string.settings_silent_mode), settings.silentInSilentMode) { onChange(settings.copy(silentInSilentMode = it)) }
             if (layout != null) ScreenSection(layout, autoProfile, autoProfileBack, onDeviceSettings)
+            if (layout != null && layout.profiles.size > 1)
+                ToggleRow(stringResource(R.string.settings_swipe_tabs), screen.swipeTabs, "swipe-tabs") { onScreen(screen.copy(swipeTabs = it)) }
             IdleSection(screen, onScreen)
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = KColors.GreySurface)
             Text(stringResource(R.string.settings_dedicated), color = KColors.Content, fontSize = 16.sp)

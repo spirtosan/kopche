@@ -54,6 +54,7 @@ import dev.kopche.deck.protocol.Grid
 import dev.kopche.deck.protocol.LayoutKey
 import dev.kopche.deck.state.Conn
 import dev.kopche.deck.state.DeckState
+import dev.kopche.deck.state.SwipeTabs
 import dev.kopche.deck.state.TabLimit
 import kotlinx.coroutines.launch
 
@@ -73,6 +74,9 @@ fun DeckScreen(
     usbNote: UsbNoteCallbacks? = null,
     /** M27: what the chat tab shows. */
     chat: dev.kopche.deck.state.ChatState = dev.kopche.deck.state.ChatState(),
+    /** M28: swiping past a tab's first/last page opens the previous/next tab at the top (phone setting). */
+    swipeTabs: Boolean = true,
+    onSwipeTab: (String, Int) -> Unit = { id, page -> onSelectProfile(id); onSelectPage(page) },
 ) {
     val view = LocalView.current
     Column(Modifier.fillMaxSize().background(KColors.Background).systemBarsPadding()) {
@@ -87,19 +91,29 @@ fun DeckScreen(
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when {
                 layout == null || profile == null -> Text(stringResource(R.string.waiting_layout), color = KColors.Muted)
-                profile.isChat -> ChatView(chat, editing = edit != null)
-                state.location?.folderId != null -> KeyGrid(state.visibleKeys, layout.grid, state, view, onPress, onHold, edit)
+                state.location?.folderId != null && !profile.isChat -> KeyGrid(state.visibleKeys, layout.grid, state, view, onPress, onHold, edit)
                 else -> {
-                    val pager = rememberPagerState(initialPage = state.location?.pageIndex ?: 0) { profile.pages.size }
-                    LaunchedEffect(state.location?.pageIndex, profile.id) {
-                        val target = state.location?.pageIndex ?: 0
-                        if (pager.currentPage != target && target < profile.pages.size) pager.scrollToPage(target)
+                    // M28: one row of pages through the tabs at the top (or only this tab's pages when swiping
+                    // between tabs is off). Moving to a page of another tab opens that tab once the swipe settles.
+                    val maxTabs = TabLimit.max(LocalConfiguration.current.screenWidthDp)
+                    val tabs = if (swipeTabs) TabLimit.visible(layout.profiles, layout.profilesShown, profile, maxTabs) else listOf(profile)
+                    val slots = remember(tabs) { SwipeTabs.slots(tabs) }
+                    val target = SwipeTabs.indexOf(slots, profile.id, state.location?.pageIndex ?: 0)
+                    val pager = rememberPagerState(initialPage = target) { slots.size }
+                    val nowSlots by rememberUpdatedState(slots)
+                    val nowProfile by rememberUpdatedState(profile.id)
+                    LaunchedEffect(target, slots) { if (pager.currentPage != target) pager.scrollToPage(target) }
+                    LaunchedEffect(pager) {
+                        snapshotFlow { pager.settledPage }.collect { i ->
+                            val s = nowSlots.getOrNull(i) ?: return@collect
+                            if (s.profile.id != nowProfile) onSwipeTab(s.profile.id, s.page) else onSelectPage(s.page)
+                        }
                     }
-                    LaunchedEffect(pager, profile.id) {
-                        snapshotFlow { pager.currentPage }.collect { onSelectPage(it) }
-                    }
-                    HorizontalPager(pager, Modifier.fillMaxSize(), key = { profile.pages[it].id }) { index ->
-                        KeyGrid(profile.pages[index].keys, layout.grid, state, view, onPress, onHold, edit)
+                    HorizontalPager(pager, Modifier.fillMaxSize().semantics { contentDescription = "pager:${slots.getOrNull(pager.settledPage)?.key}" },
+                        key = { slots[it].key }) { i ->
+                        val s = slots[i]
+                        if (s.profile.isChat) ChatView(chat, editing = edit != null)
+                        else KeyGrid(s.profile.pages[s.page].keys, layout.grid, state, view, onPress, onHold, edit)
                     }
                 }
             }

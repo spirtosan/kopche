@@ -121,6 +121,8 @@ class MainActivity : ComponentActivity() {
                             onOpenSettings = { vm.settingsHint.settingsOpened(); showSettings = true },
                             settingsHint = settingsHint && !editMode,
                             chat = chat,
+                            swipeTabs = screen.swipeTabs,
+                            onSwipeTab = vm::swipeToTab,
                             usbNote = if (usbNoteOpen && !settingsHint && state.connection.state == dev.kopche.deck.state.Conn.CONNECTED &&
                                 state.connection.transport == "wifi" && state.layout != null) dev.kopche.deck.ui.UsbNoteCallbacks(
                                 onHow = {

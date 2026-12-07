@@ -229,6 +229,13 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
 
     fun selectProfile(id: String) = _state.update { DeckReducer.selectProfile(it, id) }
     fun selectPage(index: Int) = _state.update { DeckReducer.selectPage(it, index) }
+
+    /** M28: a swipe opened another tab (on [page]: the first page going forward, the last one going back). */
+    fun swipeToTab(id: String, page: Int) {
+        _state.update { DeckReducer.selectPage(DeckReducer.selectProfile(it, id), page) }
+        feedback.play(Fx.TAB)
+        KLog.i("NAV", "swipe-tab" to id, "page" to page)
+    }
     fun openFolder(id: String) = _state.update { DeckReducer.openFolder(it, id) }
 
     /** Grid / orientation / tabs for this screen. The PC stores them and answers with a new layout (nothing changes here first). */
@@ -276,13 +283,13 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
     fun setScreen(s: ScreenSettings) {
         _screenSettings.value = s
         prefs.edit().putInt("screenOffMin", s.offMinutes).putBoolean("dimClock", s.clock).putBoolean("wakeOnRed", s.wakeOnRed)
-            .putBoolean("wakeOnError", s.wakeOnError).putBoolean("burnIn", s.burnIn).apply()
+            .putBoolean("wakeOnError", s.wakeOnError).putBoolean("burnIn", s.burnIn).putBoolean("swipeTabs", s.swipeTabs).apply()
     }
 
     private fun loadScreenSettings() = ScreenSettings(
         offMinutes = prefs.getInt("screenOffMin", 5), clock = prefs.getBoolean("dimClock", true),
         wakeOnRed = prefs.getBoolean("wakeOnRed", true), wakeOnError = prefs.getBoolean("wakeOnError", true),
-        burnIn = prefs.getBoolean("burnIn", true),
+        burnIn = prefs.getBoolean("burnIn", true), swipeTabs = prefs.getBoolean("swipeTabs", true),
     )
 
     fun setFeedback(f: FeedbackSettings) {

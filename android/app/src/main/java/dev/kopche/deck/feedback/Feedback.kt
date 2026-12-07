@@ -12,7 +12,8 @@ import dev.kopche.deck.R
 import dev.kopche.deck.log.KLog
 
 /** Feedback events (docs/ux.md §5–6). */
-enum class Fx { PRESS, LONG_PRESS, TOGGLE_ON, TOGGLE_OFF, ERROR, DONE, BUSY }
+/** TAB (M28): a soft tick when a swipe opens another tab (no sound). */
+enum class Fx { PRESS, LONG_PRESS, TOGGLE_ON, TOGGLE_OFF, ERROR, DONE, BUSY, TAB }
 
 enum class Strength { LOW, MEDIUM, HIGH }
 
@@ -64,7 +65,7 @@ class Feedback(context: Context) {
     fun play(fx: Fx) {
         val s = settings
         val vibrated = if (s.haptics) haptic(fx) else "off"
-        val sound = if (s.sounds && fx != Fx.DONE && fx != Fx.LONG_PRESS) sound(fx, s) else "off"
+        val sound = if (s.sounds && fx != Fx.DONE && fx != Fx.LONG_PRESS && fx != Fx.TAB) sound(fx, s) else "off"
         KLog.d("FX", "fx" to fx, "haptic" to vibrated, "sound" to sound)
     }
 
@@ -96,6 +97,7 @@ class Feedback(context: Context) {
                     if (settings.strength == Strength.LOW) VibrationEffect.EFFECT_TICK else VibrationEffect.EFFECT_CLICK,
                 )
                 Fx.ERROR -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
+                Fx.TAB -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
                 else -> Unit
             }
         }
@@ -107,6 +109,7 @@ class Feedback(context: Context) {
             Fx.ERROR -> VibrationEffect.createWaveform(longArrayOf(0, 40, 60, 40), intArrayOf(0, 255, 0, 255), -1)
             Fx.DONE -> VibrationEffect.createOneShot(120, 160)
             Fx.BUSY -> VibrationEffect.createOneShot(40, 80)
+            Fx.TAB -> VibrationEffect.createOneShot(10, 120)
         }
     }
 

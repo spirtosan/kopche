@@ -39,12 +39,12 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, appaudio, offkeys, chat, rescue, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, appaudio, offkeys, chat, swipe, rescue, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1529,6 +1529,48 @@ try {
 $restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutCopy)
 Add-Result 'chat: layout file is back as it was' $restored
 if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
+} while (Retry-Part) }
+if (Want 'swipe') { Start-Part 'swipe'; do {
+# ---------- M28: swipe left/right past a tab's pages opens the next / previous tab; a phone setting turns it off ----------
+function Get-PagerKey { $n = Get-Node 'pager:'; if ($n) { $n.Desc -replace '^pager:', '' } }
+function Swipe-Deck([int]$dir) {  # 1 = finger right -> left (next), -1 = left -> right (back)
+    $n = Get-Node 'pager:'
+    if (-not $n) { return }
+    Invoke-Adb shell input swipe ($n.X + 350 * $dir) $n.Y ($n.X - 350 * $dir) $n.Y 250 | Out-Null
+    Start-Sleep -Milliseconds 900
+}
+try {
+    Tap-Node 'profile:work' | Out-Null
+    $start = Wait-Until { $k = Get-PagerKey; if ($k -like 'work/*') { $k } } 5000
+    # Forward until another tab opens (work may have more than one page).
+    $last = $start; $next = $null
+    for ($i = 0; $i -lt 6 -and -not $next; $i++) {
+        Swipe-Deck 1
+        $k = Get-PagerKey
+        if ($k -and $k -notlike 'work/*') { $next = $k } elseif ($k) { $last = $k }
+    }
+    Add-Result 'swipe: past the last page opens the next tab' ([bool]($start -and $next -like '*/p1')) "$start .. $last -> $next"
+    Swipe-Deck -1
+    $back = Get-PagerKey
+    Add-Result 'swipe: back from its first page opens the last page of the tab before' ($back -eq $last) "$next -> $back"
+    if (-not $back -or $back -notlike 'work/*') { Tap-Node 'profile:work' | Out-Null; Start-Sleep -Milliseconds 800 }
+
+    # Off on the phone: a swipe at the last page of the tab stays there.
+    [void](Open-Settings)
+    $off = (Tap-Node 'swipe-tabs:true') -and [bool](Wait-Until { Get-Node 'swipe-tabs:false' } 3000)
+    Close-Settings
+    Tap-Node 'profile:work' | Out-Null; Start-Sleep -Milliseconds 800
+    for ($i = 0; $i -lt 6; $i++) { Swipe-Deck 1 }
+    $stay = Get-PagerKey
+    Add-Result 'swipe: turned off on the phone, swiping stays in the tab' ([bool]($off -and $stay -like 'work/*')) $stay
+    Save-Screenshot 'm28-swipe-off.png'
+} catch {
+    Add-Result 'swipe check ran' $false $_.Exception.Message
+} finally {
+    [void](Open-Settings)
+    if (Find-Node 'swipe-tabs:false') { [void](Tap-Node 'swipe-tabs:false') }
+    Close-Settings
+}
 } while (Retry-Part) }
 if (Want 'rescue') { Start-Part 'rescue'; do {
 # ---------- M18: broken settings.json + layout at start-up -> moved aside, last good copies used, phone works ----------

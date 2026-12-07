@@ -52,11 +52,12 @@ function Tap([string]$prefix, [int]$waitMs = 800) {
     Invoke-Adb shell input tap $n.X $n.Y | Out-Null; Start-Sleep -Milliseconds $waitMs
 }
 function Tap-Scroll([string]$prefix, [string]$container, [int]$waitMs = 800) {  # scrolls a list until the control shows
-    for ($i = 0; $i -lt 10; $i++) {
+    for ($i = 0; $i -lt 20; $i++) {   # down first, then back up (the list may already be scrolled past it)
         $n = Get-Node $prefix
         if ($n) { Invoke-Adb shell input tap $n.X $n.Y | Out-Null; Start-Sleep -Milliseconds $waitMs; return }
         $c = Get-Node $container
-        if ($c) { Invoke-Adb shell input swipe $c.X ($c.Y + 250) $c.X ($c.Y - 250) 300 | Out-Null }
+        $dy = if ($i -lt 10) { 250 } else { -250 }
+        if ($c) { Invoke-Adb shell input swipe $c.X ($c.Y + $dy) $c.X ($c.Y - $dy) 300 | Out-Null }
         Start-Sleep -Milliseconds 700
     }
     throw "not found: $prefix"

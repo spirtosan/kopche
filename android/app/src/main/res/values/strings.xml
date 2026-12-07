@@ -209,4 +209,6 @@
     <string name="chat_empty">Reading the chat of %1$s. No messages yet.</string>
     <string name="chat_new">New messages</string>
     <string name="chat_newest">Back to newest</string>
+    <!-- M28 -->
+    <string name="settings_swipe_tabs">Swipe left/right past the pages to change tabs</string>
 </resources>
