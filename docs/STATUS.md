@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-06 (work block M18–M25 started; see "Work block" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-07 (M27 Twitch chat done, release v0.3.0; see "M27" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -198,7 +198,17 @@ no keys on the chat tab; channel name on the PC Settings page; the chat tab is r
 - Full e2e, two runs (2026-12-07): run 1 failed m6 (4 checks) + chat (the tab was not at the top after m6: fixed);
   run 2: only m7 "add a wait step…" failed twice. m6, m7, chat and hint+keys+m6 all pass when run again
   (alone or together): timing in the long run, not the chat. `rescue` passes on its 2nd try, as before.
-- Waiting for the user's try (list in the chat). Nothing pushed.
+- Release **v0.3.0** (2026-12-07): pushed, GitHub release with the PC zip + APK. Release notes now come from this
+  version's CHANGELOG section (workflow); v0.2.0's notes were filled in the same way.
+- User (2026-12-07): the Windows user name / adb folder in pictures is not a secret (no history rewrite).
+
+**Next step:** nothing planned. Open (all waiting on the user, nothing started):
+- M27 try list (counts as OK unless the user says otherwise): channel on PC Settings, Add chat tab on the phone,
+  readability while live, New messages button, more tabs sideways.
+- Parked: YouTube / Kick in the chat tab, M15 span mode, M26 OBS backup, light theme. Can wait: Home Assistant etc.
+- Later: "Make this deck reliable" with a real phone restart; full en/bg/ru side-by-side text check (IDEAS #8);
+  text fixes only when the user reports some.
+- Maybe: the long full e2e has an occasional timing miss in a random part (m6 / m7) that passes when run again.
 
 Decisions: the PC relays chat (one connection, works on a USB cable without internet); decks get `chat` messages only
 when their layout has a chat tab; the PC keeps the last 100 lines, the phone 200; lines go out in batches (200 ms).
