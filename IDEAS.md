@@ -69,3 +69,9 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 - **OBS backup inside Kopche restore points** (asked 2026-12-06, not built): copy OBS's scene collections
   (`%APPDATA%\obs-studio\basic\scenes\*.json`) and profiles, plus small images the scenes use (size cap). Never the stream
   key (`profiles\*\service.json`). Restore only while OBS is closed; files in other folders/PCs may not match. Opt-in.
+
+## From the stream setup (2026-12-07)
+
+- **Full screen in one move** (user, 2026-12-07): turning the deck's full screen on/off from Settings each time is too
+  hard. Wanted: a quick way on the deck itself (e.g. a gesture, a long-press on the tab bar, or a small button).
+  Plan with the user before building.

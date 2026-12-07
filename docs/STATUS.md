@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-07 (M28 swipe between tabs done, release v0.4.0; see "M28" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-07 (M28 done, v0.4.0; next block M30 → M26 → M29 planned, see the end of "M28"). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -212,7 +212,13 @@ no keys on the chat tab; channel name on the PC Settings page; the chat tab is r
 - Guide en/bg/ru: deck (with an example), settings (also "up to 6 tabs", missed in M27), chat. Release **v0.4.0**.
 - Waiting for the user's try in the morning.
 
-**Next step:** nothing planned. Open (all waiting on the user, nothing started):
+## Next work block M30 → M26 → M29 (planned 2026-12-07) — RESUME HERE
+
+Plan: docs/milestones.md "Next work block". The user's own stream setup (what was already done in OBS, decisions,
+open questions, the night's checklist) is in the private notes: `STREAM-SETUP-HANDOFF-2026-12-07.md`. Read it first.
+**Start only when the user says "start".** Commit only (no push / tags / releases).
+
+**Before M30:** open (all waiting on the user, nothing started):
 - M27 try list (counts as OK unless the user says otherwise): channel on PC Settings, Add chat tab on the phone,
   readability while live, New messages button, more tabs sideways.
 - Parked: YouTube / Kick in the chat tab, M15 span mode, M26 OBS backup, light theme. Can wait: Home Assistant etc.

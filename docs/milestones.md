@@ -367,10 +367,45 @@ tick when the tab changes; a phone setting to turn it off (on by default). Phone
    *Swipe left/right past the pages to change tabs* (This screen).
 2. ☑ Tests (unit + e2e part `swipe`), guide en/bg/ru (deck, settings, chat), CHANGELOG, STATUS, release.
 
-## M26 (future, parked) — OBS backup inside restore points
+## Next work block (planned with the user 2026-12-07): M30 → M26 → M29, later M31
+
+Asked while setting up the user's own stream (details of that setup: private notes, not in git). Each part: build →
+tests (unit + e2e on the test phone) → guide en/bg/ru + pictures → commit → try list (max 5). Commit only (no push,
+tags, releases) until the user says so. Nothing starts before the user says "start".
+
+## M30 — Stream keys
+
+1. ☐ **Camera on stream** key (new OBS option): show / hide the camera job's source in *every* scene that has it
+   (like Work call), lit while shown. Today's "show / hide in a scene" works on one scene only.
+2. ☐ **Camera for all apps** key (new action, Windows): Windows' own camera switch for this user (Privacy → Camera →
+   "Let apps access your camera"), so the camera is really off (light off) for every program, OBS too. State read
+   from Windows (truth rule). Check first what a running call / OBS does when it flips. `[PROTOCOL CHANGE]` only if a
+   new state key needs it (manifest + docs/protocol.md + schemas + example).
+3. ☐ **Talk** key (template from existing actions): game sound off for the person (Windows per-app / group mute), mic
+   off on stream (OBS), and the game's own voice-mute key pressed (only when the game is in front; Kopche can't read
+   it, so the key's light follows the parts it can read); tap again = back. Check first that a Windows per-app mute
+   also silences OBS's app sound source.
+4. ☐ Guide en/bg/ru for the new keys + pictures; e2e parts for them; then the user's deck set up with them.
+
+## M29 (planned, not urgent) — Twitch stream info keys
+
+Keys that set the stream's category, title, language and tags on Twitch (e.g. one per game). The stream key in OBS
+can't change these, so this needs a one-time Twitch login (device code flow, scope `channel:manage:broadcast`, a
+Twitch app Client ID set on this PC, not in git). The login token is a secret: never in exports or restore points
+(log in again after a reinstall). Twitch keeps one stream language per channel; more languages go in as tags.
+State = the channel's current category (read from Twitch). After M26.
+
+## M31 (later) — Full screen in one move
+
+Turning the deck's full screen on/off in Settings each time is too hard (user, 2026-12-07). Plan the gesture / button
+with the user first (IDEAS.md).
+
+## M26 (after M30) — OBS backup inside restore points
 
 1. ☐ Opt-in tick "Include OBS scenes and settings": OBS scene collections + profiles + small images the scenes use
    (size cap). Never the stream key. Restore only while OBS is closed. Ask the user before building.
+   User (2026-12-07): easy restore after a reinstall; build it before M29. Also a "stream folder" the person picks in
+   Settings (pictures, scripts the scenes use). Never the stream key or a Twitch login.
 
 ## M15 (optional, parked) — Span mode
 
