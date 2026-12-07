@@ -369,7 +369,7 @@ else {
                          @{ icon = 'front_hand'; action = @{ do = 'obs.private.hold' } }, @{ icon = 'hearing'; action = @{ do = 'obs.stream.hears' } },
                          # M30 stream keys (not tapped here: "Camera for all apps" would switch the real Windows camera)
                          @{ icon = 'record_voice_over'; action = @{ do = 'obs.private.talk' } }, @{ icon = 'videocam'; action = @{ do = 'obs.camera' } },
-                         @{ icon = 'no_photography'; action = @{ do = 'system.camera' } })) {
+                         @{ icon = 'photo_camera'; action = @{ do = 'system.camera' } })) {
             $privIds += (Invoke-Editor $editorUrl @{ op = 'add'; profileId = $privTab; pageId = 'p1'; key = ($k + @{ label = 'x' }) }).data.keyId
         }
         foreach ($l in $Lang) {
