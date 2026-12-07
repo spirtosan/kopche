@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-07 (M27 Twitch chat done, release v0.3.0; see "M27" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-07 (M28 swipe between tabs done, release v0.4.0; see "M28" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -201,6 +201,16 @@ no keys on the chat tab; channel name on the PC Settings page; the chat tab is r
 - Release **v0.3.0** (2026-12-07): pushed, GitHub release with the PC zip + APK. Release notes now come from this
   version's CHANGELOG section (workflow); v0.2.0's notes were filled in the same way.
 - User (2026-12-07): the Windows user name / adb folder in pictures is not a secret (no history rewrite).
+
+## M28 Swipe between tabs (2026-12-07, overnight) — done
+
+- Swiping past a tab's last page opens the next tab at the top; back from the first page = the tab before (its last
+  page). Only tabs at the top; the chat tab is one page; a soft tick (no sound) on a tab change. Phone Settings →
+  This screen → "Swipe left/right past the pages to change tabs" (on by default). Phone only, no protocol change.
+- Tests: unit `SwipeTabsTest`, e2e part `swipe`. Full e2e passed (`rescue` on its 2nd try, as always).
+- Also fixed: a flaky PC test (read the layout file while Kopche wrote it); guide-shots scrolls lists both ways.
+- Guide en/bg/ru: deck (with an example), settings (also "up to 6 tabs", missed in M27), chat. Release **v0.4.0**.
+- Waiting for the user's try in the morning.
 
 **Next step:** nothing planned. Open (all waiting on the user, nothing started):
 - M27 try list (counts as OK unless the user says otherwise): channel on PC Settings, Add chat tab on the phone,
