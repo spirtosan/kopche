@@ -75,3 +75,11 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 - **Full screen in one move** (user, 2026-12-07): turning the deck's full screen on/off from Settings each time is too
   hard. Wanted: a quick way on the deck itself (e.g. a gesture, a long-press on the tab bar, or a small button).
   Plan with the user before building.
+
+## From the overnight block M30 → M26 → M29 (2026-12-08)
+
+- **Twitch category picker:** the "Twitch: game and title" form takes the game's name as text. A list filled from
+  Twitch's category search (like the app lists) would avoid typos.
+- **Game mic for Talk:** Windows can't mute one program's mic (tested). If the user wants it: switch the game's input
+  device to an unused one while Talk is on (undocumented Windows API, the game may need a restart to follow).
+- **"Put back OBS" from the tray** after a reinstall (today: PC editor → Restore points, or Import → the file).

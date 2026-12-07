@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-07 (M28 done, v0.4.0; next block M30 → M26 → M29 planned, see the end of "M28"). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-08 (overnight block M30 → M26 → M29 done, commit only, waiting for the user's try; see "Work block M30 → M26 → M29"). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -212,7 +212,26 @@ no keys on the chat tab; channel name on the PC Settings page; the chat tab is r
 - Guide en/bg/ru: deck (with an example), settings (also "up to 6 tabs", missed in M27), chat. Release **v0.4.0**.
 - Waiting for the user's try in the morning.
 
-## Next work block M30 → M26 → M29 (planned 2026-12-07) — RESUME HERE
+## Work block M30 → M26 → M29 (overnight 2026-12-08) — done, waiting for the user's try — RESUME HERE
+
+Done (commit only, nothing pushed): M30 stream keys (Camera on stream, Camera for all apps, Talk), M26 OBS backup in
+restore points, M29 "Twitch: game and title" key. Unit tests 356/356, schema check ALL GOOD, e2e part `stream`
+(real OBS + real Windows camera switch) and the full e2e: see the try list below. The user's own deck, OBS source
+jobs, the OBS backup tick and the Twitch login were set up on the user's PC (details: private notes,
+`STREAM-SETUP-HANDOFF-2026-12-08-progress.md`).
+
+Findings (also in docs/milestones.md):
+- Windows' camera switch can't be flipped through the registry (Windows ignores it): Kopche presses the switch on the
+  Settings page through UI Automation, with the window off screen. OBS cameras stay frozen after the switch comes back
+  on: Kopche refreshes OBS's video capture sources then.
+- A Windows per-app sound mute also silences OBS's app sound capture of that program. A per-app *mic* (capture
+  session) mute does nothing: the game-mic part of Talk is not built (question for the user).
+- Twitch's refresh tokens for public clients work once: each refresh stores the new one (twitch.json, DPAPI).
+
+Open: the game-mic question (whole-mic mute / the game's input device / the game's push-to-talk); push + release when
+the user says so; M31 full screen in one move (plan with the user first).
+
+## Plan of the block (2026-12-07)
 
 Plan: docs/milestones.md "Next work block". The user's own stream setup (what was already done in OBS, decisions,
 open questions, the night's checklist) is in the private notes: `STREAM-SETUP-HANDOFF-2026-12-07.md`. Read it first.

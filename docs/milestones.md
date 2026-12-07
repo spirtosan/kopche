@@ -375,38 +375,49 @@ tags, releases) until the user says so. Nothing starts before the user says "sta
 
 ## M30 — Stream keys
 
-1. ☐ **Camera on stream** key (new OBS option): show / hide the camera job's source in *every* scene that has it
+Status 2026-12-08 (overnight): M30 done except the game-mic part of Talk (see 3); M26 and M29 done. Waiting for the
+user's try.
+
+1. ☑ **Camera on stream** key (new OBS option): show / hide the camera job's source in *every* scene that has it
    (like Work call), lit while shown. Today's "show / hide in a scene" works on one scene only.
-2. ☐ **Camera for all apps** key (new action, Windows): Windows' own camera switch for this user (Privacy → Camera →
+2. ☑ **Camera for all apps** key (new action, Windows): Windows' own camera switch for this user (Privacy → Camera →
    "Let apps access your camera"), so the camera is really off (light off) for every program, OBS too. State read
    from Windows (truth rule). Check first what a running call / OBS does when it flips. `[PROTOCOL CHANGE]` only if a
    new state key needs it (manifest + docs/protocol.md + schemas + example).
-3. ☐ **Talk** key (template from existing actions): game sound off for the person (Windows per-app / group mute), mic
+3. ◐ **Talk** key (template from existing actions): game sound off for the person (Windows per-app / group mute), mic
    off on stream (OBS), and the game's own use of the mic muted in Windows (new: per-program **mic** mute = the
    program's capture session; games have no toggle-mute key, and this works even when the game is not in front and
    can be read back); tap again = back. Check first that a Windows per-app mute also silences OBS's app sound
    source, and that Windows really mutes a program's capture session.
-4. ☐ Guide en/bg/ru for the new keys + pictures; e2e parts for them; then the user's deck set up with them.
+   Found: the per-app sound mute does silence OBS's app sound source (built). A capture session mute does **not**
+   stop a program's mic (tested: the recording kept the voice), so the game-mic part is not built; options for the
+   user: mute the whole mic in Windows, switch the game's input device, or the game's own push-to-talk.
+4. ☑ Guide en/bg/ru for the new keys + pictures; e2e parts for them; then the user's deck set up with them.
 
-## M29 (planned, not urgent) — Twitch stream info keys
+## M29 — Twitch stream info keys (done 2026-12-08)
 
 Keys that set the stream's category, title, language and tags on Twitch (e.g. one per game). The stream key in OBS
 can't change these, so this needs a one-time Twitch login (device code flow, scope `channel:manage:broadcast`, a
 Twitch app Client ID set on this PC, not in git). The login token is a secret: never in exports or restore points
 (log in again after a reinstall). Twitch keeps one stream language per channel; more languages go in as tags.
 State = the channel's current category (read from Twitch). After M26.
+Built as one action "Twitch: game and title" (only the filled-in boxes change); login in PC editor Settings; each
+person registers their own Twitch app (Public client) and pastes its Client ID: nothing Twitch-specific ships.
 
 ## M31 (later) — Full screen in one move
 
 Turning the deck's full screen on/off in Settings each time is too hard (user, 2026-12-07). Plan the gesture / button
 with the user first (IDEAS.md).
 
-## M26 (after M30) — OBS backup inside restore points
+## M26 — OBS backup inside restore points (done 2026-12-08)
 
-1. ☐ Opt-in tick "Include OBS scenes and settings": OBS scene collections + profiles + small images the scenes use
+1. ☑ Opt-in tick "Include OBS scenes and settings": OBS scene collections + profiles + small images the scenes use
    (size cap). Never the stream key. Restore only while OBS is closed. Ask the user before building.
    User (2026-12-07): easy restore after a reinstall; build it before M29. Also a "stream folder" the person picks in
    Settings (pictures, scripts the scenes use). Never the stream key or a Twitch login.
+   Built: the tick and the stream folder are in the Restore points panel (this PC only, `obs-backup.json`). Points
+   saved by hand, exports and the weekly copy carry OBS; automatic points don't. Files > 20 MB are left out (150 MB
+   in all). "Put back OBS" (a point or an opened file) refuses while OBS runs and copies the old files aside first.
 
 ## M15 (optional, parked) — Span mode
 
