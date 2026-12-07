@@ -130,6 +130,8 @@ public sealed class AgentHost : IAsyncDisposable
         builder.Services.AddSingleton<PluginRegistry>();
         builder.Services.AddSingleton<RecipeRunner>();
         builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<Backup.ObsBackup>(sp => new Backup.ObsBackup(sp.GetRequiredService<AgentOptions>(), sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Backup.ObsBackup>>(),
+            Environment.GetEnvironmentVariable("KOPCHE_OBS_DIR"))); // tests point it at a copy
         builder.Services.AddSingleton<Backup.BackupService>();
         builder.Services.AddSingleton<Backup.AutoCopy>();
         builder.Services.AddSingleton<Editor.EditorService>();

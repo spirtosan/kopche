@@ -27,6 +27,7 @@ public static class BackupWeb
     private static JsonObject Describe(Pending p, string? locale) => new()
     {
         ["token"] = p.Token, ["text"] = BackupService.Describe(p.Contents, locale), ["points"] = p.Contents.Points.Count, ["converted"] = p.Contents.Converted,
+        ["obs"] = ObsBackup.Has(p.Contents),
         ["tabs"] = new JsonArray(BackupService.OfferTabs(p.Contents, locale).Select(t => (JsonNode)new JsonObject
         {
             ["id"] = t.Id, ["name"] = t.Name, ["icon"] = t.Icon,
@@ -66,6 +67,25 @@ public static class BackupWeb
         {
             var d = await backups.RestoreAsync(Id(await Body(req)), locale);
             return new JsonObject { ["undo"] = d.UndoPointId };
+        }));
+
+        // M26: "Include OBS scenes and settings" (this PC only) and putting OBS back from a point / an opened file.
+        g.MapPost("/obs", (HttpRequest req, string? locale) => Try(locale, async () =>
+        {
+            var obs = backups.Obs ?? throw new BackupException("backup.no-obs", "Not available.");
+            var body = await Body(req);
+            var folder = body?["streamFolder"]?.GetValue<string>();
+            if (!string.IsNullOrWhiteSpace(folder) && !Directory.Exists(folder.Trim()))
+                throw new BackupException("backup.no-folder", "This folder does not exist.");
+            obs.Set(body?["include"]?.GetValue<bool>() == true, folder);
+            return ObsState(backups) ?? new JsonObject();
+        }));
+        g.MapPost("/restore-obs", (HttpRequest req, string? locale) => Try(locale, async () =>
+            Restored(backups.RestoreObs(Id(await Body(req))))));
+        g.MapPost("/import-obs", (string token, string? locale) => Try(locale, () =>
+        {
+            if (_pending is not { } p || p.Token != token) throw new BackupException("backup.not-found", "Open the file again.");
+            return Task.FromResult(Restored(backups.RestoreObs(p.Contents)));
         }));
 
         // Export: the zip itself (the page saves it as a download).
@@ -110,10 +130,23 @@ public static class BackupWeb
     internal static JsonObject State(BackupService backups, string? locale)
     {
         var o = new JsonObject { ["points"] = backups.List(locale) };
+        if (ObsState(backups) is { } obs) o["obs"] = obs;
         if (backups.LastRestore is { } last)
             o["last"] = new JsonObject { ["at"] = last.At.ToString("O"), ["kind"] = last.Kind, ["what"] = last.What, ["undo"] = last.UndoPointId };
         return o;
     }
+
+    /// <summary>M26: the tick, the stream folder, and whether OBS is running now (putting OBS back needs it closed).</summary>
+    private static JsonObject? ObsState(BackupService backups) => backups.Obs is not { } obs ? null : new JsonObject
+    {
+        ["include"] = obs.Current.Include, ["streamFolder"] = obs.Current.StreamFolder, ["running"] = obs.ObsRunning(),
+        ["found"] = Directory.Exists(obs.ObsDir),
+    };
+
+    private static JsonObject Restored(ObsBackup.Restored r) => new()
+    {
+        ["config"] = r.Config, ["files"] = r.Files, ["stream"] = r.Stream, ["safetyCopy"] = r.SafetyCopy,
+    };
 
     private static string Id(JsonObject? body) =>
         body?["id"]?.GetValue<string>() is { } id && RestorePointStore.ValidId(id) ? id : throw new BackupException("backup.not-found", "No such restore point.");

@@ -40,6 +40,8 @@ public sealed record BackupManifest
     public string? PcName { get; init; }
     /// <summary>Exports with "Include restore points": the points inside (backups/&lt;id&gt;.zip).</summary>
     public List<string>? Points { get; init; }
+    /// <summary>M26: the zip has an OBS part (<c>obs/</c>; "Include OBS scenes and settings" was on).</summary>
+    public ObsBackup.Part? Obs { get; init; }
 
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -66,6 +68,8 @@ public sealed class ArchiveContents
     public Dictionary<string, byte[]> Points { get; init; } = new(StringComparer.Ordinal);
     /// <summary>True when an older format was converted on reading.</summary>
     public bool Converted { get; init; }
+    /// <summary>M26: the OBS part (zip path under <c>obs/</c> → bytes); empty when there is none.</summary>
+    public Dictionary<string, byte[]> Obs { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -81,7 +85,8 @@ public static class SettingsArchive
     private const long MaxEntryBytes = 64L * 1024 * 1024;
 
     public static byte[] Write(BackupManifest manifest, IReadOnlyDictionary<string, byte[]> files,
-        IReadOnlyDictionary<string, byte[]>? images = null, IReadOnlyDictionary<string, byte[]>? points = null)
+        IReadOnlyDictionary<string, byte[]>? images = null, IReadOnlyDictionary<string, byte[]>? points = null,
+        IReadOnlyDictionary<string, byte[]>? obs = null)
     {
         using var ms = new MemoryStream();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
@@ -90,6 +95,7 @@ public static class SettingsArchive
             foreach (var (rel, bytes) in files) Add(zip, "settings/" + rel, bytes);
             foreach (var (rel, bytes) in images ?? new Dictionary<string, byte[]>()) Add(zip, rel, bytes, CompressionLevel.NoCompression);
             foreach (var (id, bytes) in points ?? new Dictionary<string, byte[]>()) Add(zip, $"backups/{id}.zip", bytes, CompressionLevel.NoCompression);
+            foreach (var (rel, bytes) in obs ?? new Dictionary<string, byte[]>()) Add(zip, rel, bytes);
         }
         return ms.ToArray();
     }
@@ -159,7 +165,9 @@ public static class SettingsArchive
                 .ToDictionary(e => e.Key.ToLowerInvariant(), e => e.Value, StringComparer.OrdinalIgnoreCase);
             var points = entries.Where(e => e.Key.StartsWith("backups/", StringComparison.OrdinalIgnoreCase) && e.Key.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                 .ToDictionary(e => Path.GetFileNameWithoutExtension(e.Key), e => e.Value, StringComparer.Ordinal);
-            return new ArchiveContents { Manifest = manifest with { Format = Format }, Files = files, Images = images, Points = points, Converted = converted };
+            var obs = entries.Where(e => e.Key.StartsWith(ObsBackup.Prefix, StringComparison.OrdinalIgnoreCase))
+                .ToDictionary(e => e.Key, e => e.Value, StringComparer.OrdinalIgnoreCase);
+            return new ArchiveContents { Manifest = manifest with { Format = Format }, Files = files, Images = images, Points = points, Converted = converted, Obs = obs };
         }
     }
 

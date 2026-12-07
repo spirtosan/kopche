@@ -50,8 +50,13 @@ public sealed class BackupService : IDisposable
 
     private readonly IEnumerable<IReloadAfterRestore> _reloadables;
 
-    public BackupService(AgentOptions options, ILogger<BackupService> log, TimeProvider? clock = null, IEnumerable<IReloadAfterRestore>? reloadables = null)
+    /// <summary>M26: the opt-in OBS part (null in tests that don't need it).</summary>
+    public ObsBackup? Obs { get; }
+
+    public BackupService(AgentOptions options, ILogger<BackupService> log, TimeProvider? clock = null, IEnumerable<IReloadAfterRestore>? reloadables = null,
+        ObsBackup? obs = null)
     {
+        Obs = obs;
         _options = options;
         _log = log;
         _clock = clock ?? TimeProvider.System;
@@ -173,10 +178,12 @@ public sealed class BackupService : IDisposable
         KopcheVersion = Server.DeckServer.AgentVersion, PcId = _options.AgentId, PcName = _options.AgentName,
     };
 
-    private RestorePoint Save(IReadOnlyDictionary<string, byte[]> files, string reason, string? detail, DateTimeOffset now, string? name = null)
+    private RestorePoint Save(IReadOnlyDictionary<string, byte[]> files, string reason, string? detail, DateTimeOffset now, string? name = null,
+        bool withObs = false)
     {
-        var m = NewManifest(reason, detail, now) with { Name = name, Kept = reason == PointReason.Manual || name != null };
-        var p = Points.Add(m, SettingsArchive.Write(m, files));
+        var obs = withObs ? Obs?.Collect() : null;
+        var m = NewManifest(reason, detail, now) with { Name = name, Kept = reason == PointReason.Manual || name != null, Obs = obs?.part };
+        var p = Points.Add(m, SettingsArchive.Write(m, files, obs: obs?.files));
         _log.LogInformation("Restore point {Id}: {Reason} {Detail} {Name}", p.Id, reason, detail, name);
         PointsChanged?.Invoke();
         return p;
@@ -189,7 +196,8 @@ public sealed class BackupService : IDisposable
         try
         {
             lock (_gate)
-                return Save(SettingsFiles.Read(_options.ConfigDir), PointReason.Manual, null, _clock.GetUtcNow(), string.IsNullOrWhiteSpace(name) ? null : name.Trim());
+                return Save(SettingsFiles.Read(_options.ConfigDir), PointReason.Manual, null, _clock.GetUtcNow(), string.IsNullOrWhiteSpace(name) ? null : name.Trim(),
+                    withObs: true); // M26: points made by hand carry OBS too (when the tick is on); automatic ones never
         }
         finally { WriteLock.Release(); }
     }
@@ -232,8 +240,9 @@ public sealed class BackupService : IDisposable
                 var path = Path.Combine(_options.ConfigDir, "images", $"{hash}.{ext}");
                 if (File.Exists(path)) images[$"images/{hash}.{ext}"] = File.ReadAllBytes(path);
             }
-        var m = NewManifest(PointReason.Export, null, _clock.GetUtcNow(), kind: "export") with { Points = points.Keys.Select(id => $"backups/{id}.zip").ToList() };
-        return SettingsArchive.Write(m, files, images, points);
+        var obs = Obs?.Collect();
+        var m = NewManifest(PointReason.Export, null, _clock.GetUtcNow(), kind: "export") with { Points = points.Keys.Select(id => $"backups/{id}.zip").ToList(), Obs = obs?.part };
+        return SettingsArchive.Write(m, files, images, points, obs?.files);
     }
 
     /// <summary>Writes the Export zip to a file (temp file first, then swapped in: never half a file).</summary>
@@ -252,6 +261,16 @@ public sealed class BackupService : IDisposable
         var contents = SettingsArchive.Read(Points.ReadZip(pointId));
         return ApplyAsync(contents, PointReason.BeforeRestore, "restore", Label(point.Manifest, locale), importPoints: false);
     }
+
+    /// <summary>M26: puts back the OBS part of a restore point (OBS must be closed). Kopche's own settings are not touched.</summary>
+    public ObsBackup.Restored RestoreObs(string pointId)
+    {
+        var point = Points.Get(pointId) ?? throw new BackupException("backup.not-found", "This restore point is gone.");
+        return RestoreObs(SettingsArchive.Read(Points.ReadZip(pointId)));
+    }
+
+    public ObsBackup.Restored RestoreObs(ArchiveContents contents) =>
+        (Obs ?? throw new BackupException("backup.no-obs", "This backup has no OBS part.")).Restore(contents, _clock.GetUtcNow());
 
     public Task<RestoreDone> ImportAsync(ArchiveContents contents, bool importPoints = true) =>
         ApplyAsync(contents, PointReason.BeforeImport, "import", contents.Manifest.PcName ?? "", importPoints);
@@ -529,9 +548,17 @@ public sealed class BackupService : IDisposable
     /// <summary>"What is inside" for Import (in the person's language).</summary>
     public static string Describe(ArchiveContents c, string? locale)
     {
-        var (tabs, keys, recipes) = SettingsFiles.Count(c.Files);
         var from = c.Manifest.PcName is { Length: > 0 } pc ? pc : "?";
         var when = c.Manifest.Created.LocalDateTime.ToString("g", System.Globalization.CultureInfo.GetCultureInfo(Lang.Code(locale)));
+        var obs = !ObsBackup.Has(c) ? "" : Lang.Pick(locale, ($"\nOBS scenes and settings: yes ({c.Obs.Count} files; put back separately, with OBS closed)",
+            $"\nСцени и настройки на OBS: да ({c.Obs.Count} файла; връщат се отделно, при затворен OBS)",
+            $"\nСцены и настройки OBS: да (файлов: {c.Obs.Count}; возвращаются отдельно, при закрытом OBS)"));
+        return obs.Length == 0 ? DescribeKopche(c, locale, from, when) : DescribeKopche(c, locale, from, when) + obs;
+    }
+
+    private static string DescribeKopche(ArchiveContents c, string? locale, string from, string when)
+    {
+        var (tabs, keys, recipes) = SettingsFiles.Count(c.Files);
         return Lang.Pick(locale, (
             $"From: {from}, {when}\nTabs: {tabs} · keys: {keys} · recipe files: {recipes} · pictures: {c.Images.Count} · restore points: {c.Points.Count}",
             $"От: {from}, {when}\nРаздели: {tabs} · бутони: {keys} · файлове с рецепти: {recipes} · картинки: {c.Images.Count} · точки за връщане: {c.Points.Count}",
@@ -540,6 +567,11 @@ public sealed class BackupService : IDisposable
 
     private static readonly Dictionary<string, (string en, string bg, string ru)> Errors = new()
     {
+        ["backup.obs-running"] = ("Close OBS first, then try again: OBS writes its files when it quits.",
+            "Първо затворете OBS, после опитайте пак: OBS записва файловете си, когато се затваря.",
+            "Сначала закройте OBS, потом попробуйте снова: OBS записывает свои файлы, когда закрывается."),
+        ["backup.no-folder"] = ("This folder does not exist.", "Тази папка не съществува.", "Такой папки нет."),
+        ["backup.no-obs"] = ("This backup has no OBS part.", "В това копие няма част за OBS.", "В этой копии нет части для OBS."),
         ["backup.broken"] = ("This file is not a Kopche settings file, or it is damaged. Nothing was changed.", "Този файл не е файл с настройки на Kopche или е повреден. Нищо не е променено.", "Это не файл настроек Kopche, или он повреждён. Ничего не изменено."),
         ["backup.newer"] = ("This file was made by a newer Kopche. Update Kopche on this PC, then try again. Nothing was changed.", "Файлът е направен от по-нов Kopche. Обновете Kopche на този компютър и опитайте пак. Нищо не е променено.", "Файл сделан более новой версией Kopche. Обновите Kopche на этом компьютере и попробуйте снова. Ничего не изменено."),
         ["backup.write-failed"] = ("Could not write the settings (is the disk full?). Nothing was changed.", "Настройките не могат да се запишат (пълен ли е дискът?). Нищо не е променено.", "Не удалось записать настройки (диск заполнен?). Ничего не изменено."),
@@ -563,6 +595,7 @@ public sealed class BackupService : IDisposable
         ["fromOtherPc"] = p.Manifest.FromOtherPc,
         ["pc"] = p.Manifest.PcName,
         ["version"] = p.Manifest.KopcheVersion,
+        ["obs"] = p.Manifest.Obs != null,
     }).ToArray());
 
     /// <summary>On quit: an open editing session gets its finished point now (not lost with the timer).</summary>

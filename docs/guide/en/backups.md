@@ -133,3 +133,40 @@ Google Drive, and the copy is also safe in the cloud — even if the PC breaks.
 
 Example: you choose OneDrive. Every Sunday a file like `Kopche backup 2026-12-06 2000.zip` appears in
 *OneDrive → Kopche backups*, and OneDrive puts it in the cloud.
+
+## OBS scenes and settings too
+
+Kopche can keep your OBS setup next to your keys. After a reinstall you get your scenes back in a minute.
+
+1. Open the PC editor → **Restore points**.
+2. Tick **Include OBS scenes and settings**.
+3. Optional: type your **stream folder**, e.g. `C:\streaming`, and press **Save folder**. Everything in it comes
+   along: pictures, sounds, AutoHotkey scripts.
+
+From now on, restore points you **save yourself**, **Export** and the **weekly copy** also keep OBS. They get the
+mark **+ OBS** in the list. (The points Kopche makes by itself while you edit keys don't: they would only fill up.)
+
+What is kept:
+
+- your scene collections and profiles (resolution, bitrate, recording settings),
+- the pictures and other files your scenes use, e.g. `C:\streaming\brb.png`,
+- your stream folder.
+
+What is **never** kept: your **stream key**, a Twitch login, the OBS WebSocket password. After a reinstall you paste
+the stream key into OBS once more (OBS → Settings → Stream).
+
+**Put OBS back:**
+
+1. **Close OBS.** (OBS writes its files when it quits, so it would undo the restore.)
+2. In **Restore points**, press **Put back OBS** next to a point with **+ OBS**. With an exported file: **Import
+   settings…** → **Put back OBS from this file**.
+3. Start OBS. Your scenes are there.
+
+The OBS files that were there before are copied aside first, to a folder like
+`obs-studio-before-restore-2026-12-08-213000` next to OBS's own folder. Scene collections that are not in the backup
+stay as they are.
+
+**Example:** you reinstall Windows. Install OBS and Kopche, import last week's file, press **Put back OBS from this
+file**, start OBS, paste your stream key. Your *Start*, *Lol* and *BRB* scenes and their pictures are back.
+
+Files bigger than 20 MB (a long video, for example) are left out. Keep those somewhere else.
