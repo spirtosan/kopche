@@ -44,7 +44,7 @@ param(
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'rescue', 'network' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'rescue', 'network', 'stream' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1199,6 +1199,119 @@ try {
     if ($pvSwapped) { Open-Settings | Out-Null; Tap-Node "tab:$pvSwapped" | Out-Null; Close-Settings }
 }
 Add-Result 'private: layout file is back as it was' ([IO.File]::ReadAllText($layoutFile) -eq $pvLayout)
+}
+} while (Retry-Part) }
+
+if (Want 'stream') { Start-Part 'stream'; do {
+# ---------- M30 stream keys, with the real OBS (test scene collection) and the real Windows camera switch:
+#            Talk (mic in OBS + the "games" group in Windows), Camera on stream (every scene), Camera for all apps
+#            (Windows Settings switch: really off, then on again; no Settings window left open). Everything put back. ----------
+$obsTool = Join-Path $PSScriptRoot 'obs-test.mjs'
+function Get-Obs { node $obsTool state | ConvertFrom-Json }
+function Invoke-PcEditor([hashtable]$fields) {
+    $u = (Invoke-RestMethod "$test/editor").url; $base = $u.Substring(0, $u.IndexOf('/edit')); $secret = $u.Substring($u.IndexOf('#') + 1)
+    $body = (@{ type = 'editor'; v = 1; id = 'e2e-st' } + $fields) | ConvertTo-Json -Compress -Depth 6
+    Invoke-RestMethod "$base/edit/api/editor?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $secret } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+}
+function Set-SourceSlot([string]$slot, $source) { Invoke-PcEditor @{ op = 'section-change'; source = 'obs.sources'; change = @{ action = 'set'; slot = $slot; source = $source } } | Out-Null }
+function Read-State([string]$expr) { (Invoke-RestMethod "$test/read?key=$([uri]::EscapeDataString($expr))").value }
+function Get-CameraReg { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam' -Name Value).Value }
+function Get-SettingsWindows {
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $pids = @(Get-Process SystemSettings -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+    $n = 0
+    foreach ($f in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ClassNameProperty, 'ApplicationFrameWindow')))) {
+        $core = $f.FindFirst('Children', (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ClassNameProperty, 'Windows.UI.Core.CoreWindow')))
+        if ($core -and $pids -contains $core.Current.ProcessId) { $n++ }
+    }
+    $n
+}
+$stLayout = [IO.File]::ReadAllText($layoutFile)
+if (-not (Get-Process obs64 -ErrorAction SilentlyContinue)) { Add-Result 'stream (needs OBS running)' $true 'skipped: OBS is not running' }
+else {
+$srcBefore = $null; $stSwapped = $null
+try {
+    $setup = node $obsTool setup | ConvertFrom-Json
+    Add-Result 'stream: OBS test scene collection ready' ([bool]$setup.collection) "before: $($setup.before)"
+    Add-Result 'stream: Kopche sees OBS' ([bool](Wait-Until { (Invoke-RestMethod "$test/read?key=obs.connected").value -eq $true } 15000))
+    $srcBefore = (Invoke-PcEditor @{ op = 'section'; source = 'obs.sources' }).data
+    Wait-Until { (Invoke-PcEditor @{ op = 'section'; source = 'obs.sources' }).data.sources | Where-Object { $_.name -eq 'Test mic' } } 8000 | Out-Null
+    foreach ($p in @(@('mic', 'Test mic'), @('camera', 'Test camera'))) { Set-SourceSlot $p[0] $p[1] }
+
+    $st = (Invoke-PcEditor @{ op = 'profile-add'; name = 'E2E stream'; icon = 'videocam' }).data.profileId
+    Invoke-PcEditor @{ op = 'profile-update'; profileId = $st; index = 0 } | Out-Null
+    $actions = @(@{ do = 'obs.private.talk' }, @{ do = 'obs.camera' }, @{ do = 'system.camera' })
+    $names = @('E2E talk', 'E2E cam stream', 'E2E cam all')
+    $ids = @()
+    for ($i = 0; $i -lt 3; $i++) {
+        $r = Invoke-PcEditor @{ op = 'add'; profileId = $st; pageId = 'p1'; key = @{ label = $names[$i]; action = $actions[$i] } }
+        if (-not $r.ok) { throw "add key: $($r.error.message)" }
+        $ids += $r.data.keyId
+    }
+    $tab = Wait-Until { Get-Node "profile:$st" } 8000
+    if (-not $tab) {
+        $shownNow = (Get-Events 0 | Where-Object { $_.kind -eq 'device-settings' -and $_.data.profilesShown } | Select-Object -Last 1).data.profilesShown
+        Open-Settings | Out-Null
+        if ($shownNow -and @($shownNow -split ',').Count -ge 3) { $stSwapped = @($shownNow -split ',')[-1]; Tap-Node "tab:$stSwapped" | Out-Null; Start-Sleep -Milliseconds 500 }
+        Tap-Node "tab:$st" | Out-Null
+        Close-Settings
+        $tab = Wait-Until { Get-Node "profile:$st" } 8000
+    }
+    if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null }
+    $talk = $ids[0]; $camStream = $ids[1]; $camAll = $ids[2]
+    $keysOk = [bool](Wait-Until { (Get-KeyNode $talk) -and (Get-KeyNode $camAll) } 8000)
+    Add-Result 'stream: the three keys are on the phone' $keysOk
+    if (-not $keysOk) { throw 'test keys not on the phone: nothing is tapped' }
+
+    # Talk: mic muted in OBS, the games group muted in Windows (sticky), then all back.
+    $groupBefore = Read-State "audio.group.muted('games')"
+    $k = Get-KeyNode $talk; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $on = Wait-Until { (Get-Obs).muted.'Test mic' -and (Read-State "audio.group.muted('games')") -eq $true } 8000
+    Add-Result 'talk: OBS mic muted + games muted in Windows' ([bool]$on)
+    Add-Result 'talk: key is on' ([bool](Wait-Until { (Get-KeyNode $talk).Desc -match 'look:on' } 6000))
+    Save-Screenshot 'stream-talk-on.png'
+    $k = Get-KeyNode $talk; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $off = Wait-Until { -not (Get-Obs).muted.'Test mic' -and (Read-State "audio.group.muted('games')") -eq $groupBefore } 8000
+    Add-Result 'talk: second tap puts mic and games back' ([bool]$off)
+
+    # Camera on stream: Test camera is in Main and BRB (both shown after setup).
+    $k = Get-KeyNode $camStream
+    Add-Result 'camera on stream: key on while the camera is shown' ([bool](Wait-Until { (Get-KeyNode $camStream).Desc -match 'look:on' } 6000))
+    Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $hidden = Wait-Until { $o = Get-Obs; -not $o.items.Main.'Test camera' -and -not $o.items.BRB.'Test camera' } 8000
+    Add-Result 'camera on stream: hidden in every scene' ([bool]$hidden)
+    Add-Result 'camera on stream: key off' ([bool](Wait-Until { (Get-KeyNode $camStream).Desc -match 'look:off' } 6000))
+    $k = Get-KeyNode $camStream; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $shown = Wait-Until { $o = Get-Obs; $o.items.Main.'Test camera' -and $o.items.BRB.'Test camera' } 8000
+    Add-Result 'camera on stream: second tap shows it in every scene' ([bool]$shown)
+
+    # Camera for all apps: the real Windows switch.
+    Add-Result 'camera for all apps: on before the test' ((Get-CameraReg) -eq 'Allow') (Get-CameraReg)
+    $k = Get-KeyNode $camAll; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $denied = Wait-Until { (Get-CameraReg) -eq 'Deny' -and (Read-State 'system.camera') -eq $false } 10000
+    Add-Result 'camera for all apps: Windows switch off' ([bool]$denied)
+    Add-Result 'camera for all apps: key off, no Settings window left' ([bool](Wait-Until { (Get-KeyNode $camAll).Desc -match 'look:off' } 6000) -and (Get-SettingsWindows) -eq 0)
+    Save-Screenshot 'stream-camera-off.png'
+    $k = Get-KeyNode $camAll; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    $allowed = Wait-Until { (Get-CameraReg) -eq 'Allow' -and (Read-State 'system.camera') -eq $true } 10000
+    Add-Result 'camera for all apps: second tap turns it back on' ([bool]$allowed)
+    Add-Result 'camera for all apps: no Settings window left' ((Get-SettingsWindows) -eq 0)
+} catch {
+    Add-Result 'stream check ran' $false $_.Exception.Message
+} finally {
+    if ((Get-CameraReg) -ne 'Allow') {
+        # Never leave the camera off: press the switch back (the same way Kopche does), via the key if it still works.
+        try { $k = Get-KeyNode $camAll; if ($k) { Invoke-Adb shell input tap $k.X $k.Y | Out-Null; Wait-Until { (Get-CameraReg) -eq 'Allow' } 10000 | Out-Null } } catch { }
+        Add-Result 'stream: camera switch is on again' ((Get-CameraReg) -eq 'Allow') (Get-CameraReg)
+    }
+    [IO.File]::WriteAllText($layoutFile, $stLayout)
+    Start-Sleep -Milliseconds 2000
+    $r = node $obsTool restore | ConvertFrom-Json
+    Wait-Until { (Invoke-PcEditor @{ op = 'section'; source = 'obs.sources' }).data.sources | Where-Object { $_.name -notlike 'Test *' } } 10000 | Out-Null
+    if ($srcBefore) { foreach ($s in $srcBefore.slots) { try { Set-SourceSlot $s.id $s.source } catch { } } }
+    Add-Result 'stream: OBS is back on its own scene collection' ([bool]$r.restored) $r.restored
+    if ($stSwapped) { Open-Settings | Out-Null; Tap-Node "tab:$stSwapped" | Out-Null; Close-Settings }
+}
 }
 } while (Retry-Part) }
 

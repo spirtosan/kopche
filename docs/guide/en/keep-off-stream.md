@@ -91,12 +91,15 @@ Add them like any key: **What it does → OBS**.
 | **Private chat** | the stream stops hearing your mic and Discord; the *Private* picture shows | everything back as it was |
 | **Work call** | the stream stops hearing your mic, switches to your *BRB* scene, hides the camera | back to the scene you were on, mic and camera back |
 | **Hold to mute** (cough key) | hold it: the stream does not hear your mic | let go: it hears you again |
+| **Talk** | the stream stops hearing your mic, and your games go quiet in Windows, for you **and** for the stream | mic and game sound back |
+| **Camera on stream** | hides your camera in **every** OBS scene that has it | shows it again in all of them |
+| **Camera for all apps** | turns the camera off in Windows: **no program** can use it, and its light goes off | the camera works again |
 | **Mute on stream** (one program, e.g. Spotify) | the stream stops hearing that program; **you still hear it** | the stream hears it again |
 | **What the stream hears** | shows mic, game, Discord and camera; **crossed out** = not on the stream now | — |
 
 - The second tap puts back **only what the key changed**. Example: Discord was already muted in OBS before you
   pressed *Private chat*. After the second tap it stays muted.
-- **Reminder:** when *Private chat* or *Work call* is on for 5 minutes, the key starts to pulse gently, so you don't
+- **Reminder:** when *Private chat*, *Work call* or *Talk* is on for 5 minutes, the key starts to pulse gently, so you don't
   forget that the stream can't hear you. Change the minutes in the key's settings (*Remind me after*; 0 = never).
 - **Grey key with "!"**: a source this key needs is not chosen (or is gone from OBS). Pick it under **Sources**.
   **Grey key without "!"**: OBS is closed.
@@ -104,6 +107,43 @@ Add them like any key: **What it does → OBS**.
 - *Mute on stream* needs the program's own source (see *Let Kopche make the sound sources*). Without it the key is grey,
   and a tap tells you what to do.
 - The tile reads OBS itself. If you mute something in OBS with the mouse, the tile shows it too.
+
+## Talk: when someone in the room talks to you
+
+*Talk* is for a short moment off the game: someone at the door, a family member asks you something.
+
+- The stream stops hearing your mic (in OBS).
+- Your **games** go quiet in Windows. You don't hear the game, and the stream doesn't either, because OBS takes the
+  game sound from the game itself.
+- A game you start while *Talk* is on stays quiet too.
+- Discord, Teams and Chrome are **not** touched. Your friends in Discord still hear you.
+
+Which programs are "games"? The ones in the app group **games**, in the file `audio-groups.json` on the PC
+(tray → *Open config folder*). Add your game there once, e.g. `"League of Legends.exe"`. You can pick another group
+in the key's settings.
+
+**Example:** you play League of Legends. Your mum comes in. Tap *Talk*: the game sound and your mic are off for
+the stream, you can talk. Tap again: everything is back.
+
+**Note:** *Talk* can't mute your voice **inside the game's own voice chat** (Fortnite party, LoL voice). Windows
+has no switch for one program's microphone. Mute yourself there with the game's own mic button.
+
+## Camera: off for the stream, or off for real?
+
+| | **Camera on stream** | **Camera for all apps** |
+|---|---|---|
+| What changes | OBS only | Windows' own camera switch |
+| The stream shows your camera | no | no |
+| Teams or Discord can use the camera | **yes** | no |
+| The camera light | goes off (with *Deactivate when not showing*, step 4 above) | goes off |
+| How fast | at once | about 1 second |
+
+- **Camera on stream** hides the camera in every scene that has it. Example: you have the camera in the *Lol* and
+  *Fortnite* scenes. One tap hides it in both, so it stays hidden when you switch scenes. The key needs the
+  **Camera** job (see *Tell Kopche which source is which*).
+- **Camera for all apps** is the switch in Windows **Settings → Privacy & security → Camera → Let apps access your
+  camera**. Kopche presses it for you. A Settings window may flash for a moment: that is normal.
+- When you turn **Camera for all apps** back on, Kopche wakes the camera in OBS too, so the stream picture comes back.
 
 ## Kopche mute or OBS mute?
 
@@ -123,6 +163,10 @@ stream should not hear you.
   *Private* picture shows. Tap again when you are done.
 - **Your boss calls.** Tap *Work call*. The stream sees your BRB scene and no camera. Tap again after the call.
 - **You need to cough or sneeze.** Hold *Hold to mute* while you do it.
+- **Someone in the room talks to you.** Tap *Talk*. The stream hears neither you nor the game. Tap again when you
+  are back.
+- **A video call where nobody should see you.** Tap *Camera for all apps*. No program gets the camera until you
+  tap again.
 - **Fortnite party voice (no Discord).** Fortnite plays party voice itself, so *Application Audio Capture* of
   Fortnite catches the game **and** your party. Fortnite has a setting **Settings → Audio → Voice Chat Output
   Device**, but players report that it does not work while **Proximity Chat** is on. The simple way: talk in Discord

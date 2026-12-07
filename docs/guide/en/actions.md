@@ -32,6 +32,7 @@ The **Mic** key also turns red when you mute the mic somewhere else, for example
 | Open a file or folder | `C:\Users\Me\Documents\Notes.txt` |
 | Lock the PC | Lock when you walk away. |
 | Screenshot | Snip a part of the screen. |
+| Camera for all apps | Turn the camera off for every program (Windows' own switch). |
 | Copy text to the clipboard | Your email address, ready to paste. |
 | Web request | Call a smart-home or Discord webhook address. |
 
@@ -99,6 +100,6 @@ Tiles are keys that show something that changes:
 **CPU temperature** needs admin rights once: the PC asks for approval when you first use it
 (or tray → **Turn on CPU temperature…**). The GPU temperature works for NVIDIA cards without this.
 
-**OBS, private from stream:** *Private chat*, *Work call*, *Hold to mute* (works while you hold the key) and the tile
-*What the stream hears*. **Mute on stream** takes one program (e.g. Spotify) off the stream while you still hear it.
+**OBS, private from stream:** *Private chat*, *Work call*, *Hold to mute* (works while you hold the key), *Talk*,
+*Camera on stream* and the tile *What the stream hears*. **Mute on stream** takes one program (e.g. Spotify) off the stream while you still hear it.
 See [Keep things off stream](keep-off-stream.md).

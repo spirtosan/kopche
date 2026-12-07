@@ -345,9 +345,9 @@ finally {
 # ---- 4. "Keep things off stream": the same demo with OBS on its test scene collection (tools\obs-test.mjs) ----
 $obsTool = Join-Path $PSScriptRoot 'obs-test.mjs'
 $privNames = @{
-    en = @('Private', 'Private chat', 'Work call', 'Cough', 'Stream hears')
-    bg = @('Лично', 'Личен разговор', 'Служебен', 'Кашлица', 'Стриймът чува')
-    ru = @('Лично', 'Личный разговор', 'Рабочий звонок', 'Кашель', 'Стрим слышит')
+    en = @('Private', 'Private chat', 'Work call', 'Cough', 'Stream hears', 'Talk', 'Cam on stream', 'Camera')
+    bg = @('Лично', 'Личен разговор', 'Служебен', 'Кашлица', 'Стриймът чува', 'Разговор', 'Камера стрийм', 'Камера')
+    ru = @('Лично', 'Личный разговор', 'Рабочий звонок', 'Кашель', 'Стрим слышит', 'Разговор', 'Камера в стриме', 'Камера')
 }
 if ($SkipObs) { Write-Host '-SkipObs: no Private pictures' }
 elseif (-not (Get-Process obs64 -ErrorAction SilentlyContinue)) { Write-Warning 'OBS is not running: no Private pictures' }
@@ -366,13 +366,16 @@ else {
         [void](Invoke-Editor $editorUrl @{ op = 'profile-update'; profileId = $privTab; index = 0 })
         $privIds = @()
         foreach ($k in @(@{ icon = 'voice_over_off'; action = @{ do = 'obs.private.chat' } }, @{ icon = 'work'; action = @{ do = 'obs.private.call' } },
-                         @{ icon = 'front_hand'; action = @{ do = 'obs.private.hold' } }, @{ icon = 'hearing'; action = @{ do = 'obs.stream.hears' } })) {
+                         @{ icon = 'front_hand'; action = @{ do = 'obs.private.hold' } }, @{ icon = 'hearing'; action = @{ do = 'obs.stream.hears' } },
+                         # M30 stream keys (not tapped here: "Camera for all apps" would switch the real Windows camera)
+                         @{ icon = 'record_voice_over'; action = @{ do = 'obs.private.talk' } }, @{ icon = 'videocam'; action = @{ do = 'obs.camera' } },
+                         @{ icon = 'no_photography'; action = @{ do = 'system.camera' } })) {
             $privIds += (Invoke-Editor $editorUrl @{ op = 'add'; profileId = $privTab; pageId = 'p1'; key = ($k + @{ label = 'x' }) }).data.keyId
         }
         foreach ($l in $Lang) {
             $img = Image-Dir $l; $n = $privNames[$l]
             [void](Invoke-Editor $editorUrl @{ op = 'profile-update'; profileId = $privTab; name = $n[0] })
-            for ($i = 0; $i -lt 4; $i++) { [void](Invoke-Editor $editorUrl @{ op = 'update'; keyId = $privIds[$i]; key = @{ label = $n[$i + 1] } }) }
+            for ($i = 0; $i -lt $privIds.Count; $i++) { [void](Invoke-Editor $editorUrl @{ op = 'update'; keyId = $privIds[$i]; key = @{ label = $n[$i + 1] } }) }
             Set-PhoneLanguage $l
             # Open the Private tab (the phone may come back on another tab, e.g. the chat tab of section 6).
             if (-not (Wait-Until { Get-Node "key:$($privIds[3]) " } 6000)) {

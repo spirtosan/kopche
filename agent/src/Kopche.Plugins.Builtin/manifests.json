@@ -151,6 +151,7 @@
         "action": { "title": { "en": "What to do", "bg": "Какво да направи", "ru": "Что сделать" }, "enum": ["toggle", "on", "off"], "default": "toggle" } } },
       "state": [ { "key": "system.camera", "type": "boolean" } ],
       "suggestedState": "system.camera",
+      "suggestedOnColor": "green",
       "errors": ["system.camera-pc-off", "system.camera-failed", "system.unsupported"]
     },
     {
