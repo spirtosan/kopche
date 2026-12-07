@@ -355,7 +355,7 @@ like any tab.
    Deleted messages / timeouts disappear. `[PROTOCOL CHANGE]` new message `chat`, profile `kind: "chat"`.
 4. ☑ Chat tab on the phone: big readable lines, name colours, emotes, "new messages" button when scrolled up, a clear
    line when no channel is set or the PC can't reach Twitch. Add it from Tabs and pages (phone) or + (PC editor).
-5. ☐ Tests (unit + e2e part `chat` with test messages), guide en/bg/ru + pictures, STATUS, try list.
+5. ☑ Tests (unit + e2e part `chat` with test messages), guide en/bg/ru + pictures, STATUS, try list.
 
 ## M26 (future, parked) — OBS backup inside restore points
 

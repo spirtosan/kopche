@@ -189,8 +189,16 @@ no keys on the chat tab; channel name on the PC Settings page; the chat tab is r
   reading only while a chat tab exists, message `chat`, profile `kind: "chat"`, `/emote/<id>` (pictures kept in
   `cache\emotes`). Checked once against a real live channel (`KOPCHE_LIVE_TWITCH=<channel>` runs that test).
 - Step 4 ✅ phone chat tab + "Add chat tab"; PC editor chat button, Settings → Chat tab, a note instead of keys.
-- Step 5: e2e part `chat` passes; guide page `chat.md` (en/bg/ru) + pictures (`phone-chat.png`,
-  `pc-chat-settings.png`; guide-shots section 6 with made-up chat).
+- Step 5 ✅ e2e part `chat` (adds the tab with the phone's button); guide page `chat.md` (en/bg/ru) + pictures
+  (`phone-chat.png`, `pc-chat-settings.png`; guide-shots section 6 with made-up chat). The guide now also says how
+  many tabs fit (step 1 had missed it).
+- "Add chat tab" on the phone also puts the tab at the top when the phone's tabs were picked by hand (if there is room).
+- Found on the way: PC Settings pictures showed this PC's adb folder (with the Windows user name) and a stray "null"
+  under USB cable; both fixed, pictures retaken (the old picture is still in git history and in v0.2.0).
+- Full e2e, two runs (2026-12-07): run 1 failed m6 (4 checks) + chat (the tab was not at the top after m6: fixed);
+  run 2: only m7 "add a wait step…" failed twice. m6, m7, chat and hint+keys+m6 all pass when run again
+  (alone or together): timing in the long run, not the chat. `rescue` passes on its 2nd try, as before.
+- Waiting for the user's try (list in the chat). Nothing pushed.
 
 Decisions: the PC relays chat (one connection, works on a USB cable without internet); decks get `chat` messages only
 when their layout has a chat tab; the PC keeps the last 100 lines, the phone 200; lines go out in batches (200 ms).
