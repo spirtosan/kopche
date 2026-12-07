@@ -49,3 +49,41 @@ An emote shows as its name until its picture arrives. The PC keeps the pictures,
 without internet sees them too.
 
 For now only Twitch. YouTube and Kick may come later.
+
+## Change the game and title on Twitch
+
+A **Twitch: game and title** key changes what your stream shows on Twitch: the category (the game), the title, the
+language and the tags. One tap before you go live, and the stream is in the right place.
+
+The key lights up while Twitch shows its game. So you can see at a glance which game Twitch thinks you are playing.
+
+**Log in once** (PC editor → **Settings** → **Twitch stream info**):
+
+1. Kopche needs a small Twitch app of your own (free, it takes 2 minutes). Go to
+   [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) → **Register Your Application**:
+   - Name: anything, e.g. *Kopche for me*
+   - OAuth Redirect URL: `http://localhost`
+   - Category: *Other*
+   - Client Type: **Public**
+2. Open the app, copy its **Client ID** and paste it into Kopche. Press **Save**.
+3. Press **Log in to Twitch**. Kopche shows a code, e.g. `ABCD-EFGH`.
+4. On your phone or PC, open [twitch.tv/activate](https://www.twitch.tv/activate), type the code and press
+   **Authorize**. Kopche shows *Logged in as …* a few seconds later.
+
+Your login stays on this PC. It is never in restore points or exported files. After a Windows reinstall, log in again.
+
+**Make the keys:** add a key → action **Twitch: game and title**. Fill in only what should change:
+
+| Box | Example | Empty means |
+|---|---|---|
+| Category (game) | `League of Legends` | the game stays |
+| Stream title | `Ranked with friends` | the title stays |
+| Language | `en` | the language stays |
+| Tags, with commas | `English, Russian, Bulgarian` | the tags stay |
+
+**Example:** two keys on the *Stream* tab. *LoL* with category `League of Legends`, *Fortnite* with `Fortnite`,
+both with language `en` and tags `English, Russian, Bulgarian`. Tap *Fortnite* before the stream: Twitch shows
+Fortnite, and the *Fortnite* key lights up.
+
+Write the game's name as Twitch writes it. A wrong name gives *Twitch has no such category*.
+Tags: no spaces inside a tag (`DropsEnabled`, not `Drops Enabled`), at most 10.

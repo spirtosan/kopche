@@ -11,7 +11,7 @@
     "name": { "$ref": "config-common.schema.json#/$defs/localized" },
     "description": { "$ref": "config-common.schema.json#/$defs/localized" },
     "icon": { "$ref": "config-common.schema.json#/$defs/icon" },
-    "category": { "enum": ["audio", "media", "app", "web", "system", "input", "obs", "flow", "net", "tile"] },
+    "category": { "enum": ["audio", "media", "app", "web", "system", "input", "obs", "flow", "net", "tile", "twitch"] },
     "safety": { "enum": ["direct", "focused-window", "system"] },
     "enabledByDefault": { "type": "boolean", "default": true },
     "milestone": { "type": "string", "pattern": "^M\\d+\\+?$" },

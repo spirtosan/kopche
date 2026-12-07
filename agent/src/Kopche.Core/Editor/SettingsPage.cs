@@ -22,6 +22,7 @@ public sealed class SettingsPage
     private readonly StartAtLogin? _autoStart;
     private readonly Network.UsbHelper? _usb;
     private readonly Chat.ChatHub? _chat;
+    private readonly Twitch.TwitchService? _twitch;
 
     /// <summary>The languages offered (settings.json "language"); "auto" = follow Windows.</summary>
     public static readonly string[] Languages = ["auto", .. Lang.All];
@@ -31,9 +32,10 @@ public sealed class SettingsPage
 
     public SettingsPage(AgentOptions options, PluginRegistry plugins, Backup.BackupService? backups = null,
         IEnumerable<State.IAgentStatusPart>? status = null, StartAtLogin? autoStart = null, Network.UsbHelper? usb = null,
-        Chat.ChatHub? chat = null)
+        Chat.ChatHub? chat = null, Twitch.TwitchService? twitch = null)
     {
         _chat = chat;
+        _twitch = twitch;
         _usb = usb;
         _options = options;
         _plugins = plugins;
@@ -97,6 +99,17 @@ public sealed class SettingsPage
             },
             // M27: the chat tab's Twitch channel and whether it is being read now (live / connecting / error / no-channel / off).
             ["chat"] = new JsonObject { ["twitch"] = _options.TwitchChannel ?? "", ["status"] = _chat?.Status ?? "off" },
+            // M29: the Twitch login for the stream info keys (this PC only; the tokens never leave it).
+            ["twitchApi"] = _twitch == null ? null : new JsonObject
+            {
+                ["clientId"] = _twitch.ClientId ?? "",
+                ["login"] = _twitch.Login,
+                ["code"] = _twitch.Pending?.UserCode,
+                ["uri"] = _twitch.Pending?.Uri,
+                ["error"] = _twitch.LastError,
+                ["category"] = _twitch.Info?.GameName,
+                ["title"] = _twitch.Info?.Title,
+            },
             ["portInUse"] = _options.Port,
             ["portDefault"] = AgentOptions.DefaultPort,
             ["risky"] = new JsonArray(Risky.Select(p => (JsonNode)new JsonObject
@@ -187,6 +200,23 @@ public sealed class SettingsPage
     /// M27: the Twitch channel the chat tab reads ("" = none). "MyChannel", "@mychannel" and a twitch.tv link all
     /// work. Works at once: the chat tab on every phone follows.
     /// </summary>
+    /// <summary>M29: Client ID / log in (shows a code) / log out.</summary>
+    public async Task SetTwitchApiAsync(JsonObject o, string? locale)
+    {
+        var twitch = _twitch ?? throw new SettingsException("settings.invalid", "Twitch is not available here.");
+        try
+        {
+            if (o["clientId"] is JsonValue c && c.TryGetValue<string>(out var id)) twitch.SetClientId(id);
+            else if (o["login"] is JsonValue l && l.TryGetValue<bool>(out var login) && login) await twitch.StartLoginAsync(CancellationToken.None);
+            else if (o["logout"] is JsonValue x && x.TryGetValue<bool>(out var logout) && logout) twitch.Logout();
+            else throw new SettingsException("settings.invalid", "Send {twitchApi:{clientId}}, {twitchApi:{login:true}} or {twitchApi:{logout:true}}.");
+        }
+        catch (Platform.ActionException e)
+        {
+            throw new SettingsException(e.Code, Actions.ErrorTexts.Format(e.Code, e.Message, locale));
+        }
+    }
+
     public async Task SetTwitchAsync(string text, string? locale)
     {
         var channel = Chat.TwitchIrc.NormalizeChannel(text)

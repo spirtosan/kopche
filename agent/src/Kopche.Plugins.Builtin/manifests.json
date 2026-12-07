@@ -155,6 +155,23 @@
       "errors": ["system.camera-pc-off", "system.camera-failed", "system.unsupported"]
     },
     {
+      "id": "twitch.stream", "version": "1.0.0", "category": "twitch", "safety": "direct", "icon": "live_tv", "milestone": "M29",
+      "name": { "en": "Twitch: game and title", "bg": "Twitch: игра и заглавие", "ru": "Twitch: игра и название" },
+      "description": {
+        "en": "Changes your Twitch stream info: the category (the game), the title, the language and the tags. Only what you fill in changes. The key lights up while Twitch shows this category. Log in to Twitch once first: PC editor → Settings → Twitch.",
+        "bg": "Сменя информацията за стрийма в Twitch: категорията (играта), заглавието, езика и таговете. Сменя се само попълненото. Бутонът свети, докато Twitch показва тази категория. Първо влезте в Twitch веднъж: редакторът на компютъра → Настройки → Twitch.",
+        "ru": "Меняет информацию о стриме в Twitch: категорию (игру), название, язык и теги. Меняется только заполненное. Кнопка горит, пока Twitch показывает эту категорию. Сначала один раз войдите в Twitch: редактор на ПК → Настройки → Twitch." },
+      "params": { "type": "object", "properties": {
+        "category": { "type": "string", "title": { "en": "Category (game), as on Twitch", "bg": "Категория (игра), както в Twitch", "ru": "Категория (игра), как в Twitch" } },
+        "title": { "type": "string", "title": { "en": "Stream title (empty = keep)", "bg": "Заглавие на стрийма (празно = същото)", "ru": "Название стрима (пусто = оставить)" } },
+        "language": { "type": "string", "examples": ["en", "bg", "ru"], "title": { "en": "Language, two letters (en, bg, ru; empty = keep)", "bg": "Език, две букви (en, bg, ru; празно = същия)", "ru": "Язык, две буквы (en, bg, ru; пусто = оставить)" } },
+        "tags": { "type": "string", "title": { "en": "Tags, with commas (empty = keep)", "bg": "Тагове, със запетаи (празно = същите)", "ru": "Теги, через запятую (пусто = оставить)" } } } },
+      "state": [ { "key": "twitch.playing", "type": "boolean" }, { "key": "twitch.category", "type": "string" }, { "key": "twitch.title", "type": "string" } ],
+      "suggestedState": "twitch.playing('$category')",
+      "suggestedOnColor": "purple",
+      "errors": ["twitch.not-logged-in", "twitch.no-client-id", "twitch.category-not-found", "twitch.failed"]
+    },
+    {
       "id": "system.screenshot", "version": "1.0.0", "category": "system", "safety": "direct", "icon": "screenshot_monitor", "milestone": "M5",
       "name": { "en": "Screenshot", "bg": "Снимка на екрана", "ru": "Снимок экрана" },
       "params": { "type": "object", "properties": {

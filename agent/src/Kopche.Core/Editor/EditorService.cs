@@ -88,11 +88,11 @@ public sealed class EditorService : ILayoutStore
     {
         ["audio"] = ("Sound", "Звук", "Звук"), ["media"] = ("Music and video", "Музика и видео", "Музыка и видео"), ["app"] = ("Programs and files", "Програми и файлове", "Программы и файлы"),
         ["web"] = ("Web", "Уеб", "Веб"), ["obs"] = ("OBS", "OBS", "OBS"), ["system"] = ("PC", "Компютър", "Компьютер"), ["input"] = ("Keyboard and clipboard", "Клавиатура и копиране", "Клавиатура и буфер обмена"),
-        ["net"] = ("Network", "Мрежа", "Сеть"),
+        ["net"] = ("Network", "Мрежа", "Сеть"), ["twitch"] = ("Twitch", "Twitch", "Twitch"),
         ["tile"] = ("Live tiles", "Живи плочки", "Живые плитки"),
     };
 
-    private static readonly string[] CategoryOrder = ["audio", "media", "obs", "tile", "app", "web", "system", "input", "net"];
+    private static readonly string[] CategoryOrder = ["audio", "media", "obs", "twitch", "tile", "app", "web", "system", "input", "net"];
 
     /// <summary>Generic names for choice values (a manifest's own titles name the field).</summary>
     private static readonly Dictionary<string, (string en, string bg, string ru)> ChoiceNames = new()

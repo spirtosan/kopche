@@ -18,7 +18,7 @@ This guide is also inside the PC app: right-click the Kopche icon in the tray �
 4. [Change keys on the PC](edit-pc.md) — the easiest way for big changes
 5. [What a key can do](actions.md) — sound, music, apps, web pages, steps, live tiles
 6. [OBS (streaming)](obs.md)
-7. [Twitch chat on the deck](chat.md) — a chat tab to watch the chat while you stream
+7. [Twitch chat on the deck](chat.md) — a chat tab to watch the chat while you stream; keys that change the game and title
 8. [Keep things off stream](keep-off-stream.md) — private chat, work call, cough key: mute in OBS only
 9. [Phone settings](settings.md) — size of the grid, screen, sound, "make this deck reliable"
 10. [Move to another PC and backups](backups.md) — restore points, export, import

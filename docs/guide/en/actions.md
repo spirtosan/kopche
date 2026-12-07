@@ -100,6 +100,9 @@ Tiles are keys that show something that changes:
 **CPU temperature** needs admin rights once: the PC asks for approval when you first use it
 (or tray → **Turn on CPU temperature…**). The GPU temperature works for NVIDIA cards without this.
 
+**Twitch: game and title:** sets the category, title, language and tags of your Twitch stream; it lights up while Twitch shows that game.
+See [Twitch chat on the deck](chat.md#change-the-game-and-title-on-twitch).
+
 **OBS, private from stream:** *Private chat*, *Work call*, *Hold to mute* (works while you hold the key), *Talk*,
 *Camera on stream* and the tile *What the stream hears*. **Mute on stream** takes one program (e.g. Spotify) off the stream while you still hear it.
 See [Keep things off stream](keep-off-stream.md).
