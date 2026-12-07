@@ -141,6 +141,19 @@
       "params": { "type": "object", "properties": {} }
     },
     {
+      "id": "system.camera", "version": "1.0.0", "category": "system", "safety": "direct", "icon": "videocam", "milestone": "M30",
+      "name": { "en": "Camera for all apps", "bg": "Камера за всички програми", "ru": "Камера для всех программ" },
+      "description": {
+        "en": "Windows' own camera switch. Off: no program can use the camera, OBS too, and the camera light stays off. Tap again: the camera works again. It takes about 2 seconds: Windows Settings may flash for a moment.",
+        "bg": "Превключвателят на камерата в самия Windows. Изключено: никоя програма не може да ползва камерата, и OBS, а лампичката на камерата не свети. Пак: камерата работи отново. Отнема около 2 секунди: Настройките на Windows може да се мярнат за миг.",
+        "ru": "Переключатель камеры в самом Windows. Выключено: ни одна программа не может использовать камеру, OBS тоже, а лампочка камеры не горит. Ещё раз: камера снова работает. Занимает около 2 секунд: Параметры Windows могут мелькнуть на миг." },
+      "params": { "type": "object", "properties": {
+        "action": { "title": { "en": "What to do", "bg": "Какво да направи", "ru": "Что сделать" }, "enum": ["toggle", "on", "off"], "default": "toggle" } } },
+      "state": [ { "key": "system.camera", "type": "boolean" } ],
+      "suggestedState": "system.camera",
+      "errors": ["system.camera-pc-off", "system.camera-failed", "system.unsupported"]
+    },
+    {
       "id": "system.screenshot", "version": "1.0.0", "category": "system", "safety": "direct", "icon": "screenshot_monitor", "milestone": "M5",
       "name": { "en": "Screenshot", "bg": "Снимка на екрана", "ru": "Снимок экрана" },
       "params": { "type": "object", "properties": {

@@ -134,6 +134,25 @@ public interface IInputService
     void SetClipboard(string text);
 }
 
+/// <summary>
+/// Windows' own camera switch for this user (Settings → Privacy → Camera → "Let apps access your camera"). Off = no
+/// program gets the camera (the light stays off), OBS too. Read from Windows (truth rule).
+/// </summary>
+public interface ICameraPrivacy
+{
+    /// <summary>True = apps may use the camera; false = off for this user or for the whole PC; null = this PC can't tell.</summary>
+    bool? Allowed { get; }
+
+    /// <summary>The PC-wide switch ("Camera access") is off: only Settings can turn it back on (it may need an admin).</summary>
+    bool BlockedForPc { get; }
+
+    /// <summary>Raised when the switch changed (by Kopche or by hand in Settings).</summary>
+    event Action? Changed;
+
+    /// <summary>Flips the switch. Throws <see cref="ActionException"/> system.camera-pc-off / system.camera-failed.</summary>
+    Task SetAsync(bool allow, CancellationToken ct);
+}
+
 /// <summary>Stand-ins used when no platform is wired (tests, a future headless/Linux build): everything is unavailable.</summary>
 /// <summary>PC load and temperatures for tiles (M11). Null = this PC cannot tell (no NVIDIA card, no sensor access).</summary>
 public sealed record PcStats(double? Cpu, double? Ram, double? Gpu, double? GpuTemp, double? CpuTemp = null);
@@ -197,6 +216,14 @@ public static class NullPlatform
         public Task<int?> RunAsync(string command, string shell, bool hidden, bool wait, CancellationToken ct) => throw new ActionException("system.unsupported", "Not supported on this PC");
         public void Power(string action) => throw new ActionException("system.unsupported", "Not supported on this PC");
         public string? Screenshot(string mode, string? folder) => throw new ActionException("system.unsupported", "Not supported on this PC");
+    }
+
+    public sealed class NoCamera : ICameraPrivacy
+    {
+        public bool? Allowed => null;
+        public bool BlockedForPc => false;
+        public event Action? Changed { add { } remove { } }
+        public Task SetAsync(bool allow, CancellationToken ct) => throw new ActionException("system.unsupported", "Not supported on this PC");
     }
 
     public sealed class NoSensorSetup : ISensorSetup

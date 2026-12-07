@@ -21,6 +21,7 @@ public static class WindowsPlatform
         s.AddSingleton<CpuSensor>();
         s.AddSingleton<ISensorSetup>(p => p.GetRequiredService<CpuSensor>());
         s.AddSingleton<ISystemStats, SystemStats>();
+        s.AddSingleton<ICameraPrivacy, CameraPrivacy>();
         s.AddSingleton<Kopche.Core.Actions.IOptionsSource, InstalledApps>(); // before the built-in list: this one wins
         return s;
     }

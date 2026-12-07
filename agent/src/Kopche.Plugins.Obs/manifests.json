@@ -334,6 +334,54 @@
       ]
     },
     {
+      "id": "obs.camera",
+      "version": "1.0.0",
+      "category": "obs",
+      "safety": "direct",
+      "icon": "videocam",
+      "milestone": "M30",
+      "name": {
+        "en": "Camera on stream",
+        "bg": "Камера в стрийма",
+        "ru": "Камера в стриме"
+      },
+      "description": {
+        "en": "Tap: shows or hides your camera in every OBS scene that has it. Lit = the stream can show your camera. Only OBS changes: other programs can still use the camera.",
+        "bg": "Докоснете: показва или скрива камерата във всяка сцена в OBS, която я има. Свети = стриймът може да показва камерата. Променя се само OBS: другите програми пак могат да ползват камерата.",
+        "ru": "Нажатие: показывает или прячет камеру во всех сценах OBS, где она есть. Горит = стрим может показывать камеру. Меняется только OBS: другие программы по-прежнему могут использовать камеру."
+      },
+      "params": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "title": {
+              "en": "What to do",
+              "bg": "Какво да направи",
+              "ru": "Что сделать"
+            },
+            "enum": ["toggle", "show", "hide"],
+            "default": "toggle"
+          }
+        }
+      },
+      "state": [
+        {
+          "key": "obs.camera.shown",
+          "type": "boolean"
+        }
+      ],
+      "suggestedState": "obs.camera.shown",
+      "suggestedDynamic": {
+        "badge": "obs.camera.warning"
+      },
+      "suggestedOnColor": "green",
+      "errors": [
+        "obs.not-running",
+        "obs.source-not-set",
+        "obs.camera-not-in-scene"
+      ]
+    },
+    {
       "id": "obs.stream.hears",
       "version": "1.0.0",
       "category": "obs",

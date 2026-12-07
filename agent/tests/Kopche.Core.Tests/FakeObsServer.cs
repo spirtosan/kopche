@@ -29,6 +29,8 @@ public sealed class FakeObsServer : IAsyncDisposable
     /// <summary>Scene items per scene: id, source, visible.</summary>
     public Dictionary<string, List<(int Id, string Source, bool Enabled)>> Items { get; } = new();
     public ConcurrentQueue<string> Requests { get; } = new();
+    /// <summary>Inputs that got a SetInputSettings (the camera refresh after Windows' camera switch).</summary>
+    public ConcurrentQueue<string> SettingsSet { get; } = new();
     /// <summary>M23: an input's kind and settings (others are "fake" with no settings).</summary>
     public Dictionary<string, (string Kind, JsonObject Settings)> Kinds { get; } = new();
     public int Connections;
@@ -198,6 +200,11 @@ public sealed class FakeObsServer : IAsyncDisposable
                 var en = req["sceneItemEnabled"]!.GetValue<bool>();
                 if (!Items.TryGetValue(sc, out var its) || its.All(i => i.Id != id)) return (false, 600, null, null);
                 return (true, 100, null, () => SetItemAsync(sc, id, en));
+            case "SetInputSettings":
+                var setIn = req!["inputName"]!.GetValue<string>();
+                if (!Inputs.ContainsKey(setIn) && !Kinds.ContainsKey(setIn)) return (false, 600, null, null);
+                SettingsSet.Enqueue(setIn);
+                return (true, 100, null, null);
             default: return (false, 204, null, null); // unknown request type
         }
     }

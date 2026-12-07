@@ -9,12 +9,13 @@ namespace Kopche.Plugins.Obs;
 /// <summary>obs.* state keys. Everything is "unavailable" (grey keys) while OBS is not connected.</summary>
 public sealed class ObsStateProvider : IStateProvider, IDisposable
 {
-    private static readonly HashSet<string> Plain = ["obs.scene", "obs.streaming", "obs.stream.time", "obs.recording", "obs.record.time", "obs.recording.paused", "obs.replay.active", "obs.virtualcam", "obs.studioMode", "obs.connected", "obs.stream.hears"];
+    private static readonly HashSet<string> Plain = ["obs.scene", "obs.streaming", "obs.stream.time", "obs.recording", "obs.record.time", "obs.recording.paused", "obs.replay.active", "obs.virtualcam", "obs.studioMode", "obs.connected", "obs.stream.hears", "obs.camera.shown", "obs.camera.warning"];
     private static readonly HashSet<string> WithArg = ["obs.source.muted", "obs.app.muted", "obs.item.visible", "obs.filter.enabled", "obs.role", "obs.slot.live", "obs.scene.live", "obs.scene.warning", "obs.private", "obs.private.warning", "obs.private.long"];
     private readonly ObsClient _obs;
     private readonly ObsSlots _roles;
     private readonly ObsPrivate? _private;
     private readonly ObsSources? _sources;
+    private readonly ObsCamera? _camera;
     private readonly Timer _ticker;
 
     public void Dispose() => _ticker.Dispose();
@@ -22,9 +23,11 @@ public sealed class ObsStateProvider : IStateProvider, IDisposable
     /// <summary>"12:34" or "1:02:03"; null when not live (the key then looks like a normal key).</summary>
     private static string? Time(TimeSpan? t) => t is { } v ? (v.TotalHours >= 1 ? $"{(int)v.TotalHours}:{v.Minutes:00}:{v.Seconds:00}" : $"{v.Minutes}:{v.Seconds:00}") : null;
 
-    public ObsStateProvider(ObsClient obs, ObsSlots roles, ObsPrivate? privateModes = null, ObsSources? sources = null)
+    public ObsStateProvider(ObsClient obs, ObsSlots roles, ObsPrivate? privateModes = null, ObsSources? sources = null, ObsCamera? camera = null)
     {
         _obs = obs;
+        _camera = camera;
+        if (camera != null) camera.Changed += () => Changed?.Invoke();
         _roles = roles;
         _private = privateModes;
         _sources = sources;
@@ -67,6 +70,8 @@ public sealed class ObsStateProvider : IStateProvider, IDisposable
     public object? Read(StateRef r)
     {
         if (r.Name == "obs.connected") return _obs.IsConnected;
+        if (r.Name == "obs.camera.shown") return _camera?.Shown ?? (object)Unavailable.Value;
+        if (r.Name == "obs.camera.warning") return _camera?.Warning;
         if (r.Name.StartsWith("obs.private", StringComparison.Ordinal) || r.Name == "obs.stream.hears") return ReadPrivate(r);
         if (r.Name == "obs.role") return _roles.Resolve(r.Arg!); // a setting, not OBS: never unavailable
         if (r.Name == "obs.slot.live") return _obs.IsConnected ? _roles.Resolve(r.Arg!) is { } sc && sc == _obs.Scene : Unavailable.Value;
@@ -382,6 +387,9 @@ public static class ObsPlugins
         s.AddSingleton<IActionPlugin, ObsPrivateChatPlugin>();
         s.AddSingleton<IActionPlugin, ObsPrivateCallPlugin>();
         s.AddSingleton<IActionPlugin, ObsPrivateHoldPlugin>();
+        // M30 stream keys
+        s.AddSingleton<ObsCamera>();
+        s.AddSingleton<IActionPlugin, ObsCameraPlugin>();
         s.AddSingleton<Kopche.Core.Editor.IEditorSection, ObsSourcesSection>();
         s.AddSingleton<IOptionsSource, ObsScenesOptions>();
         s.AddSingleton<IOptionsSource, ObsInputsOptions>();

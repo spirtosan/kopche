@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- UI Automation (UIAutomationClient) flips Windows' camera switch through the Settings page (CameraPrivacy). -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
     <ProjectReference Include="..\Kopche.Core\Kopche.Core.csproj" />
   </ItemGroup>
 

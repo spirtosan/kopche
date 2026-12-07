@@ -24,6 +24,8 @@ public static class BuiltinPlugins
         s.TryAddSingleton<Kopche.Core.Platform.ISystemStats, Kopche.Core.Platform.NullPlatform.NoStats>(); // the platform's own one wins
         s.TryAddSingleton<Kopche.Core.Platform.ISensorSetup, Kopche.Core.Platform.NullPlatform.NoSensorSetup>();
         s.AddSingleton<IStateProvider, PcStatsProvider>();
+        s.TryAddSingleton<ICameraPrivacy, NullPlatform.NoCamera>();
+        s.AddSingleton<IStateProvider, SystemStateProvider>();
         s.AddSingleton<IOptionsSource, AudioDevicesOptions>();
         s.AddSingleton<IOptionsSource, AudioAppsOptions>();
         s.AddSingleton<IOptionsSource, AudioGroupsOptions>();
@@ -52,6 +54,7 @@ public static class BuiltinPlugins
         s.AddSingleton<IActionPlugin, TextTypePlugin>();
         s.AddSingleton<IActionPlugin, ClipboardSetPlugin>();
         s.AddSingleton<IActionPlugin, ScreenshotPlugin>();
+        s.AddSingleton<IActionPlugin, CameraPlugin>();
         s.AddSingleton<IActionPlugin>(_ => new TileShowPlugin("tile.clock"));
         s.AddSingleton<IActionPlugin, TimerPlugin>();
         s.AddSingleton<IActionPlugin, StopwatchPlugin>();

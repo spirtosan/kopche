@@ -369,8 +369,12 @@ public sealed class ObsClient : IDisposable
 
     private static TimeSpan Ms(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var ms) ? TimeSpan.FromMilliseconds(ms) : TimeSpan.Zero;
 
+    /// <summary>Every OBS event by its type (raised before the caches above are updated; read OBS again if you need them).</summary>
+    public event Action<string>? EventSeen;
+
     private void OnEvent(string? type, JsonObject? d)
     {
+        if (type != null) EventSeen?.Invoke(type);
         switch (type)
         {
             case "CurrentProgramSceneChanged": Scene = d?["sceneName"]?.GetValue<string>(); break;

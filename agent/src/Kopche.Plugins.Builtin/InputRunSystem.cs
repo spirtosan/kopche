@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Kopche.Core.Actions;
 using Kopche.Core.Platform;
+using Kopche.Core.State;
 
 namespace Kopche.Plugins.Builtin;
 
@@ -136,4 +137,47 @@ public sealed class ScreenshotPlugin(ISystemService system) : IActionPlugin
         var path = system.Screenshot(mode, null);
         return Task.FromResult(path != null ? new StepResult(true, Message: $"saved {path}") : StepResult.Success);
     }
+}
+
+/// <summary>
+/// system.camera — Windows' own camera switch for this user ("Let apps access your camera"): off = no program gets the
+/// camera (the light stays off), OBS included. <c>action</c> toggle (default) / on / off. State <c>system.camera</c>.
+/// </summary>
+public sealed class CameraPlugin(ICameraPrivacy camera) : IActionPlugin
+{
+    public PluginInfo Info { get; } = new("system.camera", "system", DefaultTimeoutMs: 20000);
+
+    public async Task<StepResult> ExecuteAsync(StepContext ctx, JsonObject step, CancellationToken ct)
+    {
+        var now = camera.Allowed ?? throw new ActionException("system.unsupported", "This PC can't tell whether the camera is on");
+        var want = (Param.OptString(step, "action") ?? "toggle") switch
+        {
+            "toggle" => !now,
+            "on" => true,
+            "off" => false,
+            var other => throw Param.Invalid("action", $"'{other}' must be toggle, on or off"),
+        };
+        await camera.SetAsync(want, ct);
+        return StepResult.Success;
+    }
+}
+
+/// <summary>system.* state: <c>system.camera</c> = programs may use the camera (unavailable when this PC can't tell).</summary>
+public sealed class SystemStateProvider : IStateProvider
+{
+    private readonly ICameraPrivacy _camera;
+
+    public SystemStateProvider(ICameraPrivacy camera)
+    {
+        _camera = camera;
+        camera.Changed += () => Changed?.Invoke();
+    }
+
+    public string Root => "system";
+    public event Action? Changed;
+
+    public string? Check(StateRef r) =>
+        r.Name != "system.camera" ? $"unknown state key '{r.Name}'" : r.Arg != null ? "'system.camera' takes no argument" : null;
+
+    public object? Read(StateRef r) => _camera.Allowed is { } v ? v : Unavailable.Value;
 }
