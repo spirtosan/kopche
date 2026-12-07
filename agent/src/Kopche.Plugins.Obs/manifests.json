@@ -296,6 +296,68 @@
       ]
     },
     {
+      "id": "obs.private.talk",
+      "version": "1.0.0",
+      "category": "obs",
+      "safety": "direct",
+      "icon": "record_voice_over",
+      "milestone": "M30",
+      "name": {
+        "en": "Talk",
+        "bg": "Разговор",
+        "ru": "Разговор"
+      },
+      "description": {
+        "en": "Tap when someone in the room talks to you: the stream stops hearing your mic, and your games go quiet in Windows, for you and for the stream. A game you start later stays quiet too. Tap again: everything back. Discord, Teams and Chrome are not touched.",
+        "bg": "Докоснете, когато някой в стаята ви говори: стриймът спира да чува микрофона, а игрите замлъкват в Windows, за вас и за стрийма. Игра, която пуснете по-късно, също мълчи. Пак: всичко се връща. Discord, Teams и Chrome не се пипат.",
+        "ru": "Нажмите, когда с вами заговорили в комнате: стрим перестаёт слышать микрофон, а игры замолкают в Windows, для вас и для стрима. Игра, запущенная позже, тоже молчит. Ещё раз: всё возвращается. Discord, Teams и Chrome не трогаются."
+      },
+      "params": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": {
+              "en": "Programs to quiet (app group)",
+              "bg": "Програми за заглушаване (група)",
+              "ru": "Какие программы заглушить (группа)"
+            },
+            "optionsFrom": "audio.groups",
+            "default": "games"
+          },
+          "remind": {
+            "type": "integer",
+            "title": {
+              "en": "Remind me after (minutes, 0 = never)",
+              "bg": "Напомнете след (минути, 0 = никога)",
+              "ru": "Напомнить через (минут, 0 = никогда)"
+            },
+            "minimum": 0,
+            "maximum": 240,
+            "default": 5
+          }
+        }
+      },
+      "state": [
+        {
+          "key": "obs.private",
+          "arg": "mode",
+          "type": "boolean"
+        }
+      ],
+      "suggestedState": "obs.private('talk')",
+      "suggestedDynamic": {
+        "badge": "obs.private.warning('talk')",
+        "pulse": "obs.private.long('talk|$remind')"
+      },
+      "suggestedOnColor": "amber",
+      "errors": [
+        "obs.not-running",
+        "obs.source-not-set",
+        "audio.group-not-found"
+      ]
+    },
+    {
       "id": "obs.private.hold",
       "version": "1.0.0",
       "category": "obs",

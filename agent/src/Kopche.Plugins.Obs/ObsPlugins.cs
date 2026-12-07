@@ -57,9 +57,9 @@ public sealed class ObsStateProvider : IStateProvider, IDisposable
             if (r.Arg == null) return $"'{r.Name}' needs an argument";
             if (r.Name is "obs.role" or "obs.slot.live" or "obs.scene.live" or "obs.scene.warning") return null; // any slot id / scene name
             if (r.Name is "obs.private" or "obs.private.warning")
-                return r.Arg is ObsPrivate.Chat or ObsPrivate.Call or "hold" ? null : $"'{r.Name}' takes chat, call or hold";
+                return r.Arg is ObsPrivate.Chat or ObsPrivate.Call or ObsPrivate.Talk or "hold" ? null : $"'{r.Name}' takes chat, call, talk or hold";
             if (r.Name == "obs.private.long")
-                return r.Arg.Split('|') is [ObsPrivate.Chat or ObsPrivate.Call, var m] && int.TryParse(m, out _) ? null : $"'{r.Name}' takes 'chat|minutes' or 'call|minutes'";
+                return r.Arg.Split('|') is [ObsPrivate.Chat or ObsPrivate.Call or ObsPrivate.Talk, var m] && int.TryParse(m, out _) ? null : $"'{r.Name}' takes 'chat|minutes', 'call|minutes' or 'talk|minutes'";
             if (r.Name == "obs.app.muted") return AppCapture.Normal(r.Arg) == null ? $"'{r.Name}' needs a program name like Discord.exe" : null;
             if (r.Name != "obs.source.muted" && !r.Arg.Contains('/')) return $"'{r.Name}' needs 'scene/item' or 'source/filter'";
             return null;
@@ -387,6 +387,7 @@ public static class ObsPlugins
         s.AddSingleton<IActionPlugin, ObsPrivateChatPlugin>();
         s.AddSingleton<IActionPlugin, ObsPrivateCallPlugin>();
         s.AddSingleton<IActionPlugin, ObsPrivateHoldPlugin>();
+        s.AddSingleton<IActionPlugin, ObsPrivateTalkPlugin>();
         // M30 stream keys
         s.AddSingleton<ObsCamera>();
         s.AddSingleton<IActionPlugin, ObsCameraPlugin>();

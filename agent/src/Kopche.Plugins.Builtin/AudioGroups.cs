@@ -11,7 +11,7 @@ namespace Kopche.Plugins.Builtin;
 /// group toggle = any unmuted → mute all, else unmute all; sticky = apps that start later are muted the moment
 /// they appear, until the group is unmuted; survives restarts (state.json). Also keeps apps-seen.json.
 /// </summary>
-public sealed class AudioGroups : IDisposable
+public sealed class AudioGroups : IAudioGroups, IDisposable
 {
     public const string SystemSounds = "system sounds";
 

@@ -15,10 +15,11 @@ namespace Kopche.Plugins.Obs;
 /// </summary>
 public sealed class ObsPrivate
 {
-    public const string Chat = "chat", Call = "call";
+    public const string Chat = "chat", Call = "call", Talk = "talk";
 
-    /// <summary>What one mode changed: sources it muted, items it showed / hid, the scene it left.</summary>
-    public sealed record Record(DateTimeOffset Since, List<string> Muted, List<ItemChange> Items, string? SceneBefore, string? SceneSet);
+    /// <summary>What one mode changed: sources it muted, items it showed / hid, the scene it left, the Windows app group
+    /// it muted (Talk; null = none).</summary>
+    public sealed record Record(DateTimeOffset Since, List<string> Muted, List<ItemChange> Items, string? SceneBefore, string? SceneSet, string? Group = null);
 
     /// <summary>A scene item the mode switched (<c>Shown</c> = the mode made it visible, false = it hid it).</summary>
     public sealed record ItemChange(string Scene, int Id, string Source, bool Shown);
@@ -29,6 +30,7 @@ public sealed class ObsPrivate
     private readonly ObsSlots _slots;
     private readonly TimeProvider _time;
     private readonly ILogger _log;
+    private readonly IAudioGroups? _groups;
     private readonly string _file;
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _busy = new(1, 1);
@@ -38,8 +40,9 @@ public sealed class ObsPrivate
 
     public event Action? Changed;
 
-    public ObsPrivate(ObsClient obs, ObsSources sources, ObsSlots slots, AgentOptions options, ILogger<ObsPrivate> log, TimeProvider? time = null)
+    public ObsPrivate(ObsClient obs, ObsSources sources, ObsSlots slots, AgentOptions options, ILogger<ObsPrivate> log, TimeProvider? time = null, IAudioGroups? groups = null)
     {
+        _groups = groups;
         _obs = obs;
         _sources = sources;
         _slots = slots;
@@ -48,6 +51,7 @@ public sealed class ObsPrivate
         _file = Path.Combine(options.ConfigDir, "private-modes.json");
         _modes = Load();
         obs.Changed += CheckEndedByHand;
+        if (groups != null) groups.Changed += CheckEndedByHand;
     }
 
     public Record? Get(string mode) { lock (_gate) return _modes.GetValueOrDefault(mode); }
@@ -63,6 +67,7 @@ public sealed class ObsPrivate
     {
         Chat => ["mic"],
         Call => ["mic"],
+        Talk => ["mic"],
         "hold" => ["mic"],
         _ => [],
     };
@@ -159,6 +164,43 @@ public sealed class ObsPrivate
         finally { _busy.Release(); }
     }
 
+    // ---------- Talk ----------
+
+    /// <summary>
+    /// Talk on (M30): the stream stops hearing your mic (OBS) and the app group (<paramref name="group"/>, e.g. games)
+    /// is muted in Windows — for you and for the stream, whose game sound comes from those programs. Sticky: a game
+    /// that starts later is muted too. Off: puts back exactly what was changed.
+    /// </summary>
+    public async Task ToggleTalkAsync(string group, string? locale, CancellationToken ct)
+    {
+        await _busy.WaitAsync(ct);
+        try
+        {
+            if (Get(Talk) is { } rec) { await UndoAsync(Talk, rec, ct); return; }
+            NeedReady(Talk, locale);
+            if (_groups == null || _groups.IsMuted(group) == null)
+                throw new ActionException("audio.group-not-found", $"no app group '{group}' (audio-groups.json)");
+            var muted = new List<string>();
+            string? groupMuted = null;
+            try
+            {
+                await MuteAsync("mic", muted, ct);
+                if (_groups.IsMuted(group) != true)
+                {
+                    _groups.SetGroupMute(group, true, sticky: true);
+                    groupMuted = group;
+                }
+            }
+            catch
+            {
+                await UndoAsync(Talk, new Record(_time.GetUtcNow(), muted, [], null, null, groupMuted), ct, save: false);
+                throw;
+            }
+            Save(Talk, new Record(_time.GetUtcNow(), muted, [], null, null, groupMuted));
+        }
+        finally { _busy.Release(); }
+    }
+
     // ---------- Hold to mute ----------
 
     /// <summary>Hold to mute (cough key): down mutes the mic in OBS (if it was on), up puts it back (only if this key muted it).</summary>
@@ -223,6 +265,13 @@ public sealed class ObsPrivate
     /// <summary>Puts back what a mode changed — only what is still the way the mode left it.</summary>
     private async Task UndoAsync(string mode, Record rec, CancellationToken ct, bool save = true)
     {
+        if (!_obs.IsConnected && rec.Muted.Count == 0 && rec.Items.Count == 0 && rec.SceneSet == null && rec.Group != null)
+        {
+            // Only Windows was changed (the mic was muted already): OBS is not needed to put it back.
+            if (_groups?.IsMuted(rec.Group) == true) _groups.SetGroupMute(rec.Group, false, sticky: false);
+            if (save) Save(mode, null);
+            return;
+        }
         if (!_obs.IsConnected) throw new ActionException("obs.not-running", "OBS is not running (or its WebSocket server is off)");
         if (rec.SceneSet != null && rec.SceneBefore != null && _obs.Scene == rec.SceneSet &&
             (_obs.Scenes is not { Count: > 0 } all || all.Any(s => s.Name == rec.SceneBefore)))
@@ -245,6 +294,8 @@ public sealed class ObsPrivate
             try { await SetMuteAsync(source, false, ct); }
             catch (ActionException e) { _log.LogInformation("Private {Mode}: {Source} not unmuted: {Msg}", mode, source, e.Message); }
         }
+        if (rec.Group != null && _groups?.IsMuted(rec.Group) == true)
+            _groups.SetGroupMute(rec.Group, false, sticky: false);
         if (save) Save(mode, null);
     }
 
@@ -256,8 +307,9 @@ public sealed class ObsPrivate
         lock (_gate) modes = _modes.Select(m => (m.Key, m.Value)).ToList();
         foreach (var (mode, rec) in modes)
         {
-            if (rec.Muted.Count == 0 && rec.Items.Count == 0 && rec.SceneSet == null) continue; // nothing to watch
-            var mutesBack = rec.Muted.All(s => _obs.InputMuted.TryGetValue(s, out var m) && !m);
+            if (rec.Muted.Count == 0 && rec.Items.Count == 0 && rec.SceneSet == null && rec.Group == null) continue; // nothing to watch
+            var mutesBack = rec.Muted.All(s => _obs.InputMuted.TryGetValue(s, out var m) && !m)
+                && (rec.Group == null || _groups?.IsMuted(rec.Group) == false);
             var sceneBack = rec.SceneSet == null || (_obs.Scene != null && _obs.Scene != rec.SceneSet);
             var itemsBack = rec.Items.Count == 0 || (_obs.ProgramItems is { } live &&
                 rec.Items.Where(i => i.Scene == _obs.Scene).All(i => live.FirstOrDefault(l => l.Id == i.Id) is not { } l || l.Enabled != i.Shown)
@@ -347,6 +399,16 @@ public sealed class ObsPrivateCallPlugin(ObsClient obs, ObsPrivate modes) : ObsA
     public override async Task<StepResult> ExecuteAsync(StepContext ctx, JsonObject step, CancellationToken ct)
     {
         await modes.ToggleCallAsync(Param.Bool(step, "brb", true), Param.Bool(step, "camera", true), ctx.Locale, ct);
+        return StepResult.Success;
+    }
+}
+
+/// <summary>obs.private.talk — Talk on / off (mic muted in OBS, an app group muted in Windows: games by default).</summary>
+public sealed class ObsPrivateTalkPlugin(ObsClient obs, ObsPrivate modes) : ObsAction(obs, "obs.private.talk")
+{
+    public override async Task<StepResult> ExecuteAsync(StepContext ctx, JsonObject step, CancellationToken ct)
+    {
+        await modes.ToggleTalkAsync(Param.OptString(step, "group") ?? "games", ctx.Locale, ct);
         return StepResult.Success;
     }
 }

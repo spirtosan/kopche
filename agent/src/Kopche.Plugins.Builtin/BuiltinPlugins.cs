@@ -12,6 +12,7 @@ public static class BuiltinPlugins
     public static IServiceCollection AddBuiltinPlugins(this IServiceCollection s)
     {
         s.AddSingleton<AudioGroups>();
+        s.AddSingleton<IAudioGroups>(sp => sp.GetRequiredService<AudioGroups>());
         s.AddSingleton<IStateProvider, AudioStateProvider>();
         s.AddSingleton<IStateProvider, MediaStateProvider>();
         s.AddSingleton<IStateProvider, AppStateProvider>();

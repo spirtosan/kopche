@@ -22,6 +22,26 @@ public sealed class PrivateTests : IAsyncLifetime
     private ObsSources _sources = null!;
     private ObsPrivate _private = null!;
     private ObsStateProvider _state = null!;
+    private readonly FakeGroups _groups = new();
+
+    /// <summary>Windows app groups: only "games" exists.</summary>
+    private sealed class FakeGroups : IAudioGroups
+    {
+        public bool GamesMuted, Sticky;
+        public int Sets;
+        public event Action? Changed;
+        public bool? IsMuted(string group) => group == "games" ? GamesMuted : null;
+        public bool SetGroupMute(string group, bool? value, bool sticky)
+        {
+            Sets++;
+            GamesMuted = value ?? !GamesMuted;
+            Sticky = GamesMuted && sticky;
+            Changed?.Invoke();
+            return GamesMuted;
+        }
+        public void ByHand(bool muted) { GamesMuted = muted; Changed?.Invoke(); }
+    }
+
     private readonly FakeTimeProvider _time = new(DateTimeOffset.Parse("2026-12-06T20:00:00Z"));
 
     private static int FreePort()
@@ -65,7 +85,7 @@ public sealed class PrivateTests : IAsyncLifetime
         _obs = new ObsClient(_options, NullLogger<ObsClient>.Instance);
         _slots = new ObsSlots(_obs, _options, NullLogger<ObsSlots>.Instance);
         _sources = new ObsSources(_obs, _options, NullLogger<ObsSources>.Instance);
-        _private = new ObsPrivate(_obs, _sources, _slots, _options, NullLogger<ObsPrivate>.Instance, _time);
+        _private = new ObsPrivate(_obs, _sources, _slots, _options, NullLogger<ObsPrivate>.Instance, _time, _groups);
         _state = new ObsStateProvider(_obs, _slots, _private, _sources);
     }
 
@@ -201,5 +221,50 @@ public sealed class PrivateTests : IAsyncLifetime
         await _fake.RenameInputAsync("Discord", "Voice chat");
         await Until(() => _sources.Get("discord").Source == "Voice chat", "slot follows the rename");
         Assert.True(_sources.Found("discord"));
+    }
+
+    [Fact]
+    public async Task Talk_mutes_the_mic_in_obs_and_the_games_in_windows_and_undoes_exactly_that()
+    {
+        Assert.Equal(false, Read("obs.private", "talk"));
+        await _private.ToggleTalkAsync("games", "en", default);
+        Assert.True(_fake.Inputs["Mic/Aux"]);
+        Assert.True(_groups.GamesMuted);
+        Assert.True(_groups.Sticky); // a game started later is quiet too
+        Assert.Equal(true, Read("obs.private", "talk"));
+        Assert.Equal("games", _private.Get("talk")!.Group);
+
+        await _private.ToggleTalkAsync("games", "en", default);
+        Assert.False(_fake.Inputs["Mic/Aux"]);
+        Assert.False(_groups.GamesMuted);
+        Assert.Equal(false, Read("obs.private", "talk"));
+    }
+
+    [Fact]
+    public async Task Talk_leaves_games_muted_by_hand_alone_and_an_unknown_group_is_an_error()
+    {
+        _groups.ByHand(true); // the person had muted the games already
+        await _private.ToggleTalkAsync("games", "en", default);
+        Assert.Null(_private.Get("talk")!.Group); // Talk did not change them, so it does not put them back
+        await _private.ToggleTalkAsync("games", "en", default);
+        Assert.True(_groups.GamesMuted);
+        Assert.False(_fake.Inputs["Mic/Aux"]);
+
+        var e = await Assert.ThrowsAsync<ActionException>(() => _private.ToggleTalkAsync("nope", "en", default));
+        Assert.Equal("audio.group-not-found", e.Code);
+        Assert.False(_fake.Inputs["Mic/Aux"]); // nothing changed
+        Assert.Equal(false, Read("obs.private", "talk"));
+    }
+
+    [Fact]
+    public async Task Talk_ends_by_itself_when_mic_and_games_are_put_back_by_hand()
+    {
+        await _private.ToggleTalkAsync("games", "en", default);
+        await _fake.SetInputMuteAsync("Mic/Aux", false);
+        await Task.Delay(300);
+        Assert.Equal(true, Read("obs.private", "talk")); // the games are still quiet
+        _groups.ByHand(false);
+        await Until(() => Read("obs.private", "talk") is false, "talk ended by hand");
+        Assert.Equal(1, _groups.Sets); // only Talk's own mute: nothing was undone twice
     }
 }

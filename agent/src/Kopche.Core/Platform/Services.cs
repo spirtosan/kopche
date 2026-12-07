@@ -59,6 +59,22 @@ public interface IAudioService : IDisposable
     bool SetAppVolume(string app, int volume);
 }
 
+/// <summary>
+/// Named app groups (audio-groups.json, e.g. "games") as other plugins see them: the OBS "Talk" key mutes a group in
+/// Windows. Implemented by the built-in AudioGroups.
+/// </summary>
+public interface IAudioGroups
+{
+    /// <summary>Muted (sticky, or every playing app muted); null = no such group.</summary>
+    bool? IsMuted(string group);
+
+    /// <summary>value null = toggle. Sticky: programs of the group that start later are muted too. Returns the new mute.</summary>
+    bool SetGroupMute(string group, bool? value, bool sticky);
+
+    /// <summary>A Kopche-side group mode changed (sticky on / off, the groups file reloaded).</summary>
+    event Action? Changed;
+}
+
 // ---------- media ----------
 
 /// <summary><paramref name="ArtHash"/>: sha256 of the album art the app reports (null = none); its bytes come from <see cref="IMediaService.Art"/>.</summary>
