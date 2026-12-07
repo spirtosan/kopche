@@ -686,7 +686,18 @@ public sealed class DeckServerTests : IAsyncLifetime
 
     private static EditorMessage Op(string op) => new("x", op);
 
-    private string LayoutJson => File.ReadAllText(Path.Combine(_configDir, "layouts", "default.json"));
+    /// <summary>The layout file as it is now. Kopche may be writing it at this very moment: then try again shortly.</summary>
+    private string LayoutJson
+    {
+        get
+        {
+            for (var i = 0; ; i++)
+            {
+                try { return File.ReadAllText(Path.Combine(_configDir, "layouts", "default.json")); }
+                catch (IOException) when (i < 20) { Thread.Sleep(25); }
+            }
+        }
+    }
 
     [Fact]
     public void Every_action_has_a_manifest_that_follows_the_schema()
