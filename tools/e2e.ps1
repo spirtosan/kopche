@@ -18,6 +18,8 @@
                 Restart Kopche -> new copy, same options, phone reconnects; broken settings.json -> no restart, line named
     pcsettings: PC Settings page: OBS address/port shown, a wrong port drops real OBS, the right one reconnects; deck port saved
     import: PC editor Import -> "Add to mine": the first tab of the own export comes in as "Name (2)", reaches the phone; Undo takes it back
+    gameptt   : Game push-to-talk with a stand-in game (Character Map): Pause held only while it is in front (Windows'
+                key state), paused (amber) / on (green) on the phone, let go on Alt+Tab and on the second tap
     appaudio  : real OBS (test collection): sources made for a program that is not running, Desktop Audio muted; a
                 "Mute on stream" key mutes only that source; Undo puts it all back
     offkeys   : a key whose action is turned off is grey; a tap runs nothing; on in Settings -> normal at once
@@ -44,7 +46,7 @@ param(
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'rescue', 'network', 'stream' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'rescue', 'network', 'stream', 'gameptt' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1312,6 +1314,87 @@ try {
     Add-Result 'stream: OBS is back on its own scene collection' ([bool]$r.restored) $r.restored
     if ($stSwapped) { Open-Settings | Out-Null; Tap-Node "tab:$stSwapped" | Out-Null; Close-Settings }
 }
+}
+} while (Retry-Part) }
+
+if (Want 'gameptt') { Start-Part 'gameptt'; do {
+# ---------- M32 Game push-to-talk: a stand-in "game" (Windows' Character Map, where Pause does nothing) in an e2e app
+#            group. The key is held (Windows' own key state) only while that window is in front: paused (amber) while
+#            another window is in front, on (green) with the game, let go on Alt+Tab, held again on return, off = up. ----------
+function Invoke-PcEditor([hashtable]$fields) {
+    $u = (Invoke-RestMethod "$test/editor").url; $base = $u.Substring(0, $u.IndexOf('/edit')); $secret = $u.Substring($u.IndexOf('#') + 1)
+    $body = (@{ type = 'editor'; v = 1; id = 'e2e-gp' } + $fields) | ConvertTo-Json -Compress -Depth 6
+    Invoke-RestMethod "$base/edit/api/editor?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $secret } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+}
+function Read-State([string]$expr) { (Invoke-RestMethod "$test/read?key=$([uri]::EscapeDataString($expr))").value }
+if (-not ('K.Keys' -as [type])) { Add-Type -Namespace K -Name Keys -MemberDefinition '[DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vk); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);' }
+function Test-PauseDown { ([K.Keys]::GetAsyncKeyState(0x13) -band 0x8000) -ne 0 }
+function Get-FrontName { $p = 0; [void][K.Keys]::GetWindowThreadProcessId([K.Keys]::GetForegroundWindow(), [ref]$p); try { (Get-Process -Id $p).ProcessName } catch { '' } }
+# A minimized window can stay "in front" for Windows when nothing else takes over: check Windows itself agrees.
+function Hide-Game { & powershell -NoProfile -File $fgTool -Process charmap -Minimize | Out-Null; [bool](Wait-Until { (Get-FrontName) -ne 'charmap' } 4000) }
+function Show-Game { & powershell -NoProfile -File $fgTool -Process charmap | Out-Null; [bool](Wait-Until { (Get-FrontName) -eq 'charmap' } 4000) }
+$fgTool = Join-Path $PSScriptRoot 'foreground.ps1'
+$groupsFile = Join-Path $env:APPDATA 'Kopche\audio-groups.json'
+$groupsCopy = [IO.File]::ReadAllText($groupsFile)
+$gpLayout = [IO.File]::ReadAllText($layoutFile)
+$game = $null; $gpSwapped = $null
+try {
+    $g = $groupsCopy | ConvertFrom-Json
+    $g.groups | Add-Member -NotePropertyName 'e2e-game' -NotePropertyValue ([pscustomobject]@{ name = @{ en = 'E2E game' }; apps = @('charmap.exe') }) -Force
+    [IO.File]::WriteAllText($groupsFile, ($g | ConvertTo-Json -Depth 8))
+    Add-Result 'gameptt: the e2e app group is loaded' ([bool](Wait-Until { (Read-State "game.ptt('e2e-game|Pause')") -eq $false } 8000))
+    $game = Start-Process charmap.exe -PassThru
+    [void](Wait-Until { (Get-Process -Id $game.Id -ErrorAction SilentlyContinue).MainWindowHandle -ne 0 } 8000)
+    Start-Sleep -Milliseconds 800   # it takes the front a moment after it opens
+    [void](Show-Game)
+    Add-Result 'gameptt: the stand-in game is not in front (Windows agrees)' (Hide-Game) (Get-FrontName)
+
+    $gp = (Invoke-PcEditor @{ op = 'profile-add'; name = 'E2E game'; icon = 'sports_esports' }).data.profileId
+    Invoke-PcEditor @{ op = 'profile-update'; profileId = $gp; index = 0 } | Out-Null
+    $r = Invoke-PcEditor @{ op = 'add'; profileId = $gp; pageId = 'p1'; key = @{ label = 'E2E party'; action = @{ do = 'game.ptt'; group = 'e2e-game'; key = 'Pause' } } }
+    if (-not $r.ok) { throw "add key: $($r.error.message)" }
+    $ptt = $r.data.keyId
+    $tab = Wait-Until { Get-Node "profile:$gp" } 8000
+    if (-not $tab) {
+        $shownNow = (Get-Events 0 | Where-Object { $_.kind -eq 'device-settings' -and $_.data.profilesShown } | Select-Object -Last 1).data.profilesShown
+        Open-Settings | Out-Null
+        if ($shownNow -and @($shownNow -split ',').Count -ge 3) { $gpSwapped = @($shownNow -split ',')[-1]; Tap-Node "tab:$gpSwapped" | Out-Null; Start-Sleep -Milliseconds 500 }
+        Tap-Node "tab:$gp" | Out-Null
+        Close-Settings
+        $tab = Wait-Until { Get-Node "profile:$gp" } 8000
+    }
+    if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null }
+    $keyOk = [bool](Wait-Until { Get-KeyNode $ptt } 8000)
+    Add-Result 'gameptt: the key is on the phone' $keyOk
+    if (-not $keyOk) { throw 'test key not on the phone: nothing is tapped' }
+
+    $k = Get-KeyNode $ptt; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    Add-Result 'gameptt: on with the game not in front = paused (amber)' ([bool](Wait-Until { (Get-KeyNode $ptt).Desc -match 'look:paused' } 6000))
+    Add-Result 'gameptt: no key sent to the window in front' (-not (Test-PauseDown))
+    Save-Screenshot 'gameptt-paused.png'
+
+    [void](Show-Game)
+    Add-Result 'gameptt: game in front -> Pause held' ([bool](Wait-Until { Test-PauseDown } 4000))
+    Add-Result 'gameptt: key green (on)' ([bool](Wait-Until { (Get-KeyNode $ptt).Desc -match 'look:on' } 6000))
+    Save-Screenshot 'gameptt-on.png'
+
+    [void](Hide-Game)
+    Add-Result 'gameptt: game leaves the front -> let go' ([bool](Wait-Until { -not (Test-PauseDown) } 4000))
+    Add-Result 'gameptt: key paused again' ([bool](Wait-Until { (Get-KeyNode $ptt).Desc -match 'look:paused' } 6000))
+    [void](Show-Game)
+    Add-Result 'gameptt: game back in front -> held again' ([bool](Wait-Until { Test-PauseDown } 4000))
+
+    $k = Get-KeyNode $ptt; Invoke-Adb shell input tap $k.X $k.Y | Out-Null
+    Add-Result 'gameptt: second tap -> let go, key off' ([bool](Wait-Until { -not (Test-PauseDown) -and (Get-KeyNode $ptt).Desc -match 'look:off' } 6000))
+} catch {
+    Add-Result 'gameptt check ran' $false $_.Exception.Message
+} finally {
+    [IO.File]::WriteAllText($layoutFile, $gpLayout)
+    [IO.File]::WriteAllText($groupsFile, $groupsCopy)
+    if ($game) { Stop-Process -Id $game.Id -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Milliseconds 1500
+    Add-Result 'gameptt: Pause is not left down' (-not (Test-PauseDown))
+    if ($gpSwapped) { Open-Settings | Out-Null; Tap-Node "tab:$gpSwapped" | Out-Null; Close-Settings }
 }
 } while (Retry-Part) }
 

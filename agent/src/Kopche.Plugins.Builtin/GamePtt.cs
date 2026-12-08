@@ -118,6 +118,7 @@ public sealed class GamePushToTalk : IGamePushToTalk, IDisposable
                 }
             }
             changed = !active.SetEquals(_active);
+            if (changed) _log.LogInformation("Game push-to-talk: {Front} in front{Paused} -> {N} held", front ?? "(nothing)", _pausedBy.Count > 0 ? " (paused by " + string.Join(", ", _pausedBy) + ")" : "", active.Count);
             _active.Clear();
             _active.UnionWith(active);
         }

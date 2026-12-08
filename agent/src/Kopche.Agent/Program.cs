@@ -107,6 +107,9 @@ internal static class Program
                     {
                         s.AddWindowsPlatform().AddBuiltinPlugins().AddObsPlugins();
                         if (opts.demo) s.AddSingleton<Kopche.Core.Platform.IMediaService, DemoMedia>(); // last one wins
+                        // Game push-to-talk in the guide pictures: "Fortnite" is in front for it, and no key is really sent.
+                        if (opts.demo) s.AddSingleton(sp => new Kopche.Plugins.Builtin.GamePushToTalk(new DemoHeldKeys(), new DemoFront(),
+                            sp.GetRequiredService<Kopche.Core.Platform.IAudioGroups>(), sp.GetRequiredService<ILogger<Kopche.Plugins.Builtin.GamePushToTalk>>()));
                         if (autoStart != null) s.AddSingleton(autoStart);
                     });
                 await h.StartAsync();

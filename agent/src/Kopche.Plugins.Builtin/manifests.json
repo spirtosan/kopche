@@ -230,7 +230,7 @@
         "ru": "Команда в игре слышит вас, пока кнопка включена: Kopche держит клавишу рации игры за вас. Только пока игра из группы на переднем плане; ждёт, когда вы переключились, и пока включён Разговор. Задайте ту же клавишу в игре. Некоторые античиты могут заметить клавиши от программ." },
       "params": { "type": "object", "properties": {
         "group": { "type": "string", "title": { "en": "Games (app group)", "bg": "Игри (група програми)", "ru": "Игры (группа программ)" }, "optionsFrom": "audio.groups", "default": "games" },
-        "key": { "type": "string", "title": { "en": "The game's push-to-talk key (one key)", "bg": "Клавишът за говорене в играта (един клавиш)", "ru": "Клавиша рации в игре (одна клавиша)" }, "format": "hotkey", "default": "Pause", "examples": ["Pause", "F7", "ScrollLock"] },
+        "key": { "type": "string", "title": { "en": "The game's push-to-talk key (one key)", "bg": "Клавишът за говорене в играта (един клавиш)", "ru": "Клавиша рации в игре (одна клавиша)" }, "format": "hotkey", "default": "Pause", "examples": ["Pause"] },
         "action": { "title": { "en": "What to do", "bg": "Какво да направи", "ru": "Что сделать" }, "enum": ["toggle", "on", "off"], "default": "toggle" } } },
       "state": [ { "key": "game.ptt", "arg": "group|key", "type": "boolean" }, { "key": "game.ptt.look", "arg": "group|key", "type": "string" }, { "key": "game.ptt.badge", "arg": "group|key", "type": "string" } ],
       "suggestedState": "game.ptt('$group|$key')",
