@@ -311,9 +311,9 @@ Released **v0.5.0** (pushed + tag) the same evening: M26, M29, M30, M32, M33 and
    key form when a shortcut uses F11 (games take it).
 1d. 2026-12-09 (user): Party (game push-to-talk) stopped working after a few minutes. Logs: phone not involved, PC
    held Pause the whole time with nothing happening: Fortnite forgot the held key (a hand press fixed it). Fix:
-   HeldKeys presses held keys again every 500 ms (like keyboard repeat), under the Up lock. Built, unit tests pass,
-   normal agent restarted. **Waiting for the user's in-game try** (Fortnite's own voice icon by their name). If the
-   repeat isn't enough: a quick up+down now and then (proven by the hand press, may clip the voice a moment).
+   key-down repeat every 500 ms: did NOT help (Fortnite ignores a repeated down; Alt+Tab = up+down brought the voice
+   back). Now: every 3 s HeldKeys lets go for 15 ms and presses again (own events marked, hook ignores them).
+   Built, unit tests pass, agent restarted 23:44. **Waiting for the user's in-game try.**
 2. After M31: **faster tests** — think about it. The user: tests may stay long as long as they are reliable.
 4. Choose the next milestone with the user (candidates: "Full screen" key action; "Put back OBS" from the tray;
    Twitch category picker; push-to-talk on a mouse side button; which app opens which tab in the PC editor).
