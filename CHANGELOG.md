@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- **Full screen in one move**: swipe up on the keys for full screen, swipe down to get the phone's bars back (the key
+  under your finger is not pressed), or tap the small full screen button next to the gear. Both can be turned off in
+  the phone's Settings; the old Full screen switch stays.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added

@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-08 evening (M33 Key names that fit + tray fixes done and tried; released v0.5.0; next: plan M31 full screen, see "Next session" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-08 night (M31 Full screen in one move built, waiting for the user's try; see "M31" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -273,12 +273,27 @@ connected" while a deck was connected: the tray counted before the phone was mar
 counts the server's connected phones (test added). Note: e2e runs leave the agent running in test mode: start the
 normal agent again after a run (the user saw the test copy's tray).
 
+## M31 — Full screen in one move (built 2026-12-08 night, commit only, waiting for the user's try)
+
+Planned with the user (vertical swipe was their idea; compared with Gemini's list): swipe **up** on the keys = full
+screen, **down** = bars back; it must start in the middle of the key area (not the top/bottom 20 %), only a clearly
+vertical move counts, the key under the finger is not pressed (the swipe takes the touch), off on the chat tab. Small
+full screen button next to the gear (works everywhere). Settings → Dedicated deck: a switch for each (on by default);
+the old Full screen switch stays. First button tap shows a tip about the swipe (once).
+
+- Tests: unit `FullScreenSwipeTest`, e2e part `fullscreen` (swipe on/off, no key pressed, edge swipe ignored, button,
+  chat tab, both switches off). Guide en/bg/ru "Full screen" (deck.md) + settings.md + picture `phone-fullscreen.png`.
+- Full e2e: everything passed except part **m6** "small grid … 2nd page" (and "portrait" on its retry, a leftover of
+  the first miss). **Not caused by M31:** the app from before M31 (f291f58) fails the same way. Seen in the events:
+  the first "Rows −" tap after the portrait/auto check sends a turned grid (3x4 instead of 5x2). Look at it next.
+- Pictures: the green dot next to the button in the pictures is Android's own "mic/camera in use" dot (status bar).
+
 ### Next session (decided with the user 2026-12-08 evening)
 
 Released **v0.5.0** (pushed + tag) the same evening: M26, M29, M30, M32, M33 and the tray fixes.
 
-1. **M31 "Full screen in one move"** — planned with the user 2026-12-08 (vertical swipe + small ⛶ button, each with
-   an on/off switch, old switch kept): docs/milestones.md M31. Next: build it.
+1. **M31 "Full screen in one move"** — built 2026-12-08 night (see "M31" above); waiting for the user's try. Then the
+   m6 "small grid" e2e miss (old, not from M31).
 2. After M31: **faster tests** — think about it. The user: tests may stay long as long as they are reliable.
 3. The empty key form seen once in e2e (artifacts/e2e/labels-full-fail.png): check only if it shows up again.
 

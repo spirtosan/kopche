@@ -442,19 +442,19 @@ Built: `ui/KeyFit.kt` measures the name and picks the icon/letter size; the PC s
 `label` (no change to the layout message); `op: key` returns both. Looks and live labels (on/off texts, tiles) still
 win over the short name. e2e part `labels`.
 
-## M31 — Full screen in one move (planned with the user 2026-12-08)
+## M31 — Full screen in one move (planned with the user and built 2026-12-08)
 
 Turning the deck's full screen on/off in Settings each time is too hard (user, 2026-12-07). Decided 2026-12-08 (after
 comparing gestures; hold-based gestures press real keys, double tap slows every key, two-finger is hidden):
 
-1. ☐ **Vertical swipe:** swipe up on the keys = full screen on, swipe down = off. Must start in the middle part of the
+1. ☑ **Vertical swipe:** swipe up on the keys = full screen on, swipe down = off. Must start in the middle part of the
    screen (not near the top/bottom edge, where Android takes the swipe), needs a clear minimum distance, and never
    presses the key under the finger (like the tab swipe). Not on the Chat tab (it scrolls up/down there).
-2. ☐ **Small ⛶ button** next to the gear in the top bar (stays visible in full screen): one tap switches, the icon
+2. ☑ **Small ⛶ button** next to the gear in the top bar (stays visible in full screen): one tap switches, the icon
    shows the state. Works on every tab, the Chat tab included.
-3. ☐ Settings: a switch for each (swipe, button), both on by default. The old "Full screen" switch stays as a backup.
-4. ☐ Short feedback when it switches (small haptic, a short note the first time that the swipe also works).
-5. ☐ Tests (unit + e2e part), guide en/bg/ru + pictures, status.
+3. ☑ Settings: a switch for each (swipe, button), both on by default. The old "Full screen" switch stays as a backup.
+4. ☑ Short feedback when it switches (small haptic, a short note the first time that the swipe also works).
+5. ☑ Tests (unit + e2e part), guide en/bg/ru + pictures, status.
 
 Later / maybe: a "Full screen" key action (also as a step in multi-step keys) — IDEAS.md.
 
