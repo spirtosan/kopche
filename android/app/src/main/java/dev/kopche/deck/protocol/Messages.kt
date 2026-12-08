@@ -235,6 +235,8 @@ data class Unknown(val type: String, override val v: Int = PROTOCOL_VERSION) : M
 @Serializable
 data class EditKey(
     val label: String? = null,
+    /** M33: shown on the key instead of the name; "" clears it. */
+    val shortLabel: String? = null,
     val icon: String? = null,
     val color: String? = null,
     val onColor: String? = null,
@@ -332,6 +334,8 @@ data class KeyDetail(
     val keyId: String,
     val kind: String,
     val label: String? = null,
+    /** M33: the short name on the key (null = the key shows [label]). */
+    val shortLabel: String? = null,
     val icon: String? = null,
     val color: String? = null,
     val onColor: String? = null,

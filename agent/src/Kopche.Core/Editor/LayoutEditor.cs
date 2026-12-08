@@ -407,6 +407,11 @@ public static class LayoutEditor
             if (form.Label.Length == 0) def.Remove("label");
             else def["label"] = form.Label;
         }
+        if (form.ShortLabel != null && form.ShortLabel != LayoutBuilder.Localize(current?.ShortLabel, locale))
+        {
+            if (form.ShortLabel.Trim().Length == 0) def.Remove("shortLabel");
+            else def["shortLabel"] = form.ShortLabel.Trim() is { Length: > 40 } t ? t[..40] : form.ShortLabel.Trim();
+        }
         if (form.Icon != null && form.Icon != current?.Icon)
         {
             if (form.Icon.Length == 0) def.Remove("icon");
@@ -491,6 +496,7 @@ public static class LayoutEditor
     {
         if (def["template"] == null) return;
         if (def["label"] == null && current?.Label != null) def["label"] = current.Label.DeepClone();
+        if (def["shortLabel"] == null && current?.ShortLabel != null) def["shortLabel"] = current.ShortLabel.DeepClone();
         if (def["icon"] == null && current?.Icon != null) def["icon"] = current.Icon;
         if (def["looks"] == null && current?.Looks != null) def["looks"] = current.Looks.DeepClone();
         if (keepBehaviour)

@@ -227,7 +227,9 @@ public sealed record UnknownMessage(string RawType) : Message
 
 /// <summary>A key as the editor form sends it. Null fields are left as they are. M13: ClearAction = a label-only key; Steps = the whole step list.</summary>
 public sealed record EditKey(string? Label = null, string? Icon = null, string? Color = null, string? OnColor = null,
-    System.Text.Json.Nodes.JsonObject? Action = null, bool? ClearAction = null, System.Text.Json.Nodes.JsonArray? Steps = null);
+    System.Text.Json.Nodes.JsonObject? Action = null, bool? ClearAction = null, System.Text.Json.Nodes.JsonArray? Steps = null,
+    /// <summary>M33: shown on the key instead of the label; "" clears it.</summary>
+    string? ShortLabel = null);
 
 /// <summary>
 /// D→A. One editor request; the agent answers with <see cref="EditorResultMessage"/> carrying the same id.

@@ -23,6 +23,7 @@
         "keyId": { "type": ["string", "null"] },
         "kind": { "enum": ["simple", "template", "recipe", "folder", "generated"] },
         "label": { "type": ["string", "null"] },
+        "shortLabel": { "type": ["string", "null"], "description": "M33 op=key: the short name shown on the key (null = the key shows label)" },
         "icon": { "type": ["string", "null"] },
         "color": { "type": ["string", "null"] },
         "onColor": { "type": ["string", "null"] },

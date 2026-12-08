@@ -468,6 +468,24 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.Equal(0, JsonNode.Parse(await http.GetStringAsync("/edit/api/state"))!["undo"]!.GetValue<int>());
     }
 
+    [Fact]
+    public async Task A_short_name_shows_on_the_key_and_the_full_name_stays_in_the_form()
+    {
+        using var deck = await ConnectAsync();
+        Assert.True((await EditAsync(deck, Op("update") with { KeyId = "lock", Key = new EditKey(Label: "Twitch: League of Legends", ShortLabel: " LoL ") })).Ok);
+        var layout = (LayoutMessage)(await deck.ReceiveUntilAsync(m => m is LayoutMessage))[^1];
+        Assert.Equal("LoL", layout.Profiles.SelectMany(p => p.Pages).SelectMany(p => p.Keys).Single(k => k.Id == "lock").Label);
+        var detail = (await EditAsync(deck, Op("key") with { KeyId = "lock" })).Data!;
+        Assert.Equal("Twitch: League of Legends", detail["label"]!.GetValue<string>());
+        Assert.Equal("LoL", detail["shortLabel"]!.GetValue<string>());
+
+        // Clearing it shows the full name again.
+        Assert.True((await EditAsync(deck, Op("update") with { KeyId = "lock", Key = new EditKey(ShortLabel: "") })).Ok);
+        layout = (LayoutMessage)(await deck.ReceiveUntilAsync(m => m is LayoutMessage))[^1];
+        Assert.Equal("Twitch: League of Legends", layout.Profiles.SelectMany(p => p.Pages).SelectMany(p => p.Keys).Single(k => k.Id == "lock").Label);
+        Assert.DoesNotContain("shortLabel", LayoutJson);
+    }
+
     // ---------- M9: tabs, pages, folders ----------
 
     private JsonObject LayoutFile => JsonNode.Parse(LayoutJson)!.AsObject();

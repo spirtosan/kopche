@@ -138,6 +138,7 @@ fun KeyEditorDialog(vm: DeckViewModel, keyId: String?, onClose: () -> Unit, onMo
     var detail by remember { mutableStateOf<KeyDetail?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var label by remember { mutableStateOf("") }
+    var shortLabel by remember { mutableStateOf("") }
     var icon by remember { mutableStateOf<String?>(null) }
     var color by remember { mutableStateOf("neutral") }
     var onColor by remember { mutableStateOf("red") }
@@ -165,6 +166,7 @@ fun KeyEditorDialog(vm: DeckViewModel, keyId: String?, onClose: () -> Unit, onMo
             detail = d
             if (d != null) {
                 label = d.label.orEmpty()
+                shortLabel = d.shortLabel.orEmpty()
                 icon = d.icon
                 color = d.color ?: "neutral"
                 onColor = d.onColor ?: "red"
@@ -200,7 +202,7 @@ fun KeyEditorDialog(vm: DeckViewModel, keyId: String?, onClose: () -> Unit, onMo
         ) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                KeyPreview(label, icon, color)
+                KeyPreview(shortLabel.ifBlank { label }, icon, color)
                 Spacer(Modifier.width(16.dp))
                 Text(stringResource(if (keyId == null) R.string.edit_new_title else R.string.edit_title), color = KColors.Content, fontSize = 20.sp, modifier = Modifier.weight(1f))
             }
@@ -214,6 +216,23 @@ fun KeyEditorDialog(vm: DeckViewModel, keyId: String?, onClose: () -> Unit, onMo
                         value = label, onValueChange = { label = it.take(40) }, singleLine = true,
                         label = { Text(stringResource(R.string.edit_label)) },
                         modifier = Modifier.fillMaxWidth().semantics { contentDescription = "edit:label" },
+                    )
+                    val shown = shortLabel.ifBlank { label }.trim()
+                    if (shown.isNotEmpty()) {
+                        val iconH = iconHeightOf(icon)
+                        val size = DeckMetrics.keySize
+                        val fit = rememberKeyFit(shown, size, labelSpFor(size), 2, listOf(0.36f, 0.30f, 0.24f), 2.dp, look = icon, topHeight = { s -> iconH(size * s) })
+                        if (!fit.fits) Text(
+                            stringResource(if (shortLabel.isBlank()) R.string.edit_name_cut else R.string.edit_short_cut), color = KColors.Amber, fontSize = 13.sp,
+                            modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "edit:name-cut" },
+                        )
+                    }
+                    // M33: a short name for the key itself; the full name above stays (and is what you see here first).
+                    OutlinedTextField(
+                        value = shortLabel, onValueChange = { shortLabel = it.take(40) }, singleLine = true,
+                        label = { Text(stringResource(R.string.edit_short_label)) },
+                        supportingText = { Text(stringResource(R.string.edit_short_label_note), fontSize = 12.sp) },
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "edit:short-label" },
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -307,6 +326,7 @@ fun KeyEditorDialog(vm: DeckViewModel, keyId: String?, onClose: () -> Unit, onMo
                             val clear = kind == "simple" && !stepsMode && actionObj == null && keyId != null && (d?.action != null || viaSteps)
                             val form = EditKey(
                                 label = label.trim().takeIf { d == null || it != d.label.orEmpty() },
+                                shortLabel = shortLabel.trim().takeIf { d == null && it.isNotEmpty() || d != null && it != d.shortLabel.orEmpty() },
                                 icon = (icon ?: "").takeIf { d == null || it != d.icon.orEmpty() },
                                 color = color.takeIf { d == null && it != "neutral" || d != null && it != (d.color ?: "neutral") },
                                 onColor = onColor.takeIf { stateful && (d == null || it != d.onColor) },
@@ -435,16 +455,13 @@ private fun StepList(
 
 @Composable
 private fun KeyPreview(label: String, icon: String?, color: String) {
-    val token = KColors.token(color)
-    Box(
-        Modifier.size(84.dp).clip(RoundedCornerShape(18.dp)).background(token?.copy(alpha = 0.88f) ?: KColors.Background),
-        contentAlignment = Alignment.Center,
-    ) {
-        val content = if (token != null) Color.White else KColors.Content
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (icon != null) KeyIcon(icon, 30.dp, content)
-            if (label.isNotBlank()) Text(label, color = content, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
-        }
+    // M33: the same drawing and size as the key on the deck, so a name that will be cut shows cut here too.
+    val key = dev.kopche.deck.protocol.LayoutKey(
+        id = "preview", pos = dev.kopche.deck.protocol.Pos(0, 0), label = label.takeIf { it.isNotBlank() }, icon = icon,
+        looks = mapOf("off" to dev.kopche.deck.protocol.Look(color = color.takeIf { it != "neutral" })),
+    )
+    Box(Modifier.size(DeckMetrics.keySize).clip(RoundedCornerShape(18.dp)).background(KColors.Background).semantics { contentDescription = "edit:preview" }) {
+        KeyView(key = key, state = null, pending = null, error = null, live = true, size = DeckMetrics.keySize, onTap = {}, onLong = {})
     }
 }
 

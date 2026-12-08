@@ -100,6 +100,10 @@
     <string name="edit_new_title">Нов бутон</string>
     <string name="edit_title">Редакция на бутон</string>
     <string name="edit_label">Име</string>
+    <string name="edit_short_label">Кратко име на бутона</string>
+    <string name="edit_short_label_note">По желание. Показва се на бутона вместо името.</string>
+    <string name="edit_name_cut">Името е твърде дълго за бутона и ще бъде отрязано. Добавете кратко име отдолу.</string>
+    <string name="edit_short_cut">Краткото име е още твърде дълго и ще бъде отрязано. Опитайте по-кратко или изберете „Без икона“.</string>
     <string name="edit_icon">Икона</string>
     <string name="edit_choose_icon">Изберете икона</string>
     <string name="edit_color">Цвят</string>

@@ -100,6 +100,10 @@
     <string name="edit_new_title">Новая кнопка</string>
     <string name="edit_title">Редактирование кнопки</string>
     <string name="edit_label">Название</string>
+    <string name="edit_short_label">Короткое название на кнопке</string>
+    <string name="edit_short_label_note">Необязательно. Показывается на кнопке вместо названия.</string>
+    <string name="edit_name_cut">Название слишком длинное для кнопки и будет обрезано. Добавьте короткое название ниже.</string>
+    <string name="edit_short_cut">Короткое название всё ещё слишком длинное и будет обрезано. Попробуйте короче или выберите «Без значка».</string>
     <string name="edit_icon">Значок</string>
     <string name="edit_choose_icon">Выбрать значок</string>
     <string name="edit_color">Цвет</string>

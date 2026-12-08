@@ -8,7 +8,7 @@ const LANG = ((wanted) => ["en", "bg", "ru"].find((l) => wanted.startsWith(l)) |
   (new URLSearchParams(location.search).get("lang") || navigator.language || "en").toLowerCase());
 const TEXT = {
   en: {
-    title: "Edit keys", screen: "Screen", undo: "Undo", name: "Name", icon: "Icon", picture: "Picture", noIcon: "None",
+    title: "Edit keys", screen: "Screen", undo: "Undo", name: "Name", shortName: "Short name on the key", shortNote: "Optional. Shown on the key instead of the name.", icon: "Icon", picture: "Picture", noIcon: "None",
     color: "Colour", oncolor: "Colour when on", does: "What it does", save: "Save", cancel: "Cancel", delete: "Delete",
     newKey: "New key", editKey: "Edit key", searchIcon: "Search icons: mic, music, light…",
     searchAction: "Search actions…", nothing: "Nothing (a label only)", edit: "Edit", open: "Open folder", back: "Back",
@@ -44,7 +44,7 @@ const TEXT = {
     obsSrc: "Sources (Private from stream)", obsSrcIntro: "Which OBS source is your mic, your game, Discord, the camera… The keys Private chat, Work call and Hold to mute and the tile What the stream hears use them. They change OBS only: you and your friends still hear each other.", obsSrcMissing: "OBS has no source \"{0}\" now",
   },
   bg: {
-    title: "Редактиране на бутони", screen: "Екран", undo: "Отменете", name: "Име", icon: "Икона", picture: "Картинка", noIcon: "Без",
+    title: "Редактиране на бутони", screen: "Екран", undo: "Отменете", name: "Име", shortName: "Кратко име на бутона", shortNote: "По желание. Показва се на бутона вместо името.", icon: "Икона", picture: "Картинка", noIcon: "Без",
     color: "Цвят", oncolor: "Цвят, когато е включен", does: "Какво прави", save: "Запазете", cancel: "Откажете", delete: "Изтрийте",
     newKey: "Нов бутон", editKey: "Промяна на бутон", searchIcon: "Търсете икони (англ.): mic, music…",
     searchAction: "Търсене на действие…", nothing: "Нищо (само надпис)", edit: "Променете", open: "Отворете папката", back: "Назад",
@@ -80,7 +80,7 @@ const TEXT = {
     obsSrc: "Източници (Лично, не за стрийма)", obsSrcIntro: "Кой източник в OBS е микрофонът, играта, Discord, камерата… Бутоните Личен разговор, Служебен разговор и Задръжте за тишина и плочката Какво чува стриймът ги ползват. Променят само OBS: вие и приятелите ви продължавате да се чувате.", obsSrcMissing: "В OBS вече няма източник „{0}“",
   },
   ru: {
-    title: "Редактирование кнопок", screen: "Экран", undo: "Отменить", name: "Название", icon: "Значок", picture: "Картинка", noIcon: "Без",
+    title: "Редактирование кнопок", screen: "Экран", undo: "Отменить", name: "Название", shortName: "Короткое название на кнопке", shortNote: "Необязательно. Показывается на кнопке вместо названия.", icon: "Значок", picture: "Картинка", noIcon: "Без",
     color: "Цвет", oncolor: "Цвет, когда включено", does: "Что делает", save: "Сохранить", cancel: "Отмена", delete: "Удалить",
     newKey: "Новая кнопка", editKey: "Изменение кнопки", searchIcon: "Поиск значков (англ.): mic, music…",
     searchAction: "Поиск действия…", nothing: "Ничего (только надпись)", edit: "Изменить", open: "Открыть папку", back: "Назад",
@@ -560,7 +560,7 @@ async function openForm(keyId) {
   closeObs(); closeBackups(); closeSettings();
   S.selected = keyId;
   render();
-  const f = { keyId, kind: "simple", label: "", icon: "", color: "neutral", onColor: "red", stateful: false, action: null, detail: null, steps: null, stepsMode: false, stepSel: null, container: container() };
+  const f = { keyId, kind: "simple", label: "", shortLabel: "", icon: "", color: "neutral", onColor: "red", stateful: false, action: null, detail: null, steps: null, stepsMode: false, stepSel: null, container: container() };
   S.form = f;
   try {
     await loadCatalog();
@@ -568,7 +568,7 @@ async function openForm(keyId) {
       const d = await editor("key", { keyId });
       if (S.form !== f) return;
       Object.assign(f, {
-        detail: d, kind: d.kind, label: d.label || "", icon: d.icon || "", color: d.color || "neutral",
+        detail: d, kind: d.kind, label: d.label || "", shortLabel: d.shortLabel || "", icon: d.icon || "", color: d.color || "neutral",
         onColor: d.onColor || "red", stateful: !!d.stateful, action: d.action ? structuredClone(d.action) : null,
         steps: d.steps ? structuredClone(d.steps) : null, stepsMode: !!d.steps && d.kind !== "simple",
       });
@@ -597,8 +597,9 @@ function fillForm() {
   note.hidden = f.kind === "simple";
   note.textContent = f.stepsMode ? TEXT.stepsNote : TEXT.kinds[f.kind] || "";
   const readOnly = f.kind === "generated";
-  for (const id of ["f-label", "f-icon-search", "save"]) $(id).disabled = readOnly;
+  for (const id of ["f-label", "f-short", "f-icon-search", "save"]) $(id).disabled = readOnly;
   $("f-label").value = f.label;
+  $("f-short").value = f.shortLabel;
   $("f-icon-search").value = "";
   $("delete").hidden = !f.keyId;
   $("form-error").hidden = true;
@@ -795,7 +796,9 @@ async function save(e) {
   const f = S.form;
   if (!f || f.kind === "generated") return;
   f.label = $("f-label").value;
+  f.shortLabel = $("f-short").value.trim();
   const key = { label: f.label, icon: f.icon, color: f.color };
+  if (f.shortLabel || (f.detail && f.detail.shortLabel)) key.shortLabel = f.shortLabel; // M33
   const a = actionInfo();
   if ((a ? a.stateful : f.stateful)) key.onColor = f.onColor;
   // Steps go only when they changed: a ready-made key then becomes the key's own (renaming it does not).
@@ -1421,7 +1424,7 @@ async function restartKopche() {
 function init() {
   document.documentElement.lang = LANG;
   const t = (id, text) => ($(id).textContent = text);
-  t("t-title", "— " + TEXT.title); t("t-screen", TEXT.screen); t("t-undo", TEXT.undo); t("t-name", TEXT.name); t("t-icon", TEXT.icon);
+  t("t-title", "— " + TEXT.title); t("t-screen", TEXT.screen); t("t-undo", TEXT.undo); t("t-name", TEXT.name); t("t-short", TEXT.shortName); t("t-short-note", TEXT.shortNote); t("t-icon", TEXT.icon);
   t("t-picture", TEXT.picture); t("f-icon-clear", TEXT.noIcon); t("t-color", TEXT.color); t("t-oncolor", TEXT.oncolor);
   t("t-does", TEXT.does); t("t-steps", TEXT.steps); t("f-more-steps", TEXT.moreSteps); t("save", TEXT.save); t("cancel", TEXT.cancel); t("delete", TEXT.delete);
   t("ask-ok", TEXT.ok); t("ask-cancel", TEXT.cancel); $("ask-icon-search").placeholder = TEXT.searchIcon;

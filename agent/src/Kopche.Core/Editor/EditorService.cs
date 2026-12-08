@@ -210,6 +210,7 @@ public sealed class EditorService : ILayoutStore
             ["keyId"] = keyId,
             ["kind"] = kind,
             ["label"] = LayoutBuilder.Localize(k?.Label, locale),
+            ["shortLabel"] = LayoutBuilder.Localize(k?.ShortLabel, locale),
             ["icon"] = k?.Icon,
             ["color"] = looks?["off"]?["color"]?.GetValue<string>(),
             ["onColor"] = looks?["on"]?["color"]?.GetValue<string>() ?? (k?.State != null ? LayoutBuilder.DefaultOnColor(k.State) : null),

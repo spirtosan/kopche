@@ -30,6 +30,7 @@
       "description": "op=add/update: the form. Absent fields stay as they are; \"\" clears label/icon, \"neutral\" clears a colour.",
       "properties": {
         "label": { "type": "string", "maxLength": 40 },
+        "shortLabel": { "type": "string", "maxLength": 40, "description": "M33: shown on the key instead of label; \"\" clears it" },
         "icon": { "anyOf": [ { "const": "" }, { "$ref": "common.schema.json#/$defs/icon" } ] },
         "color": { "$ref": "common.schema.json#/$defs/color" },
         "onColor": { "$ref": "common.schema.json#/$defs/color" },

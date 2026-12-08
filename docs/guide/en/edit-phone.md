@@ -20,6 +20,7 @@ Hold the gear → **Edit keys**. A blue bar appears at the top: you are in edit 
 ![The key form](img/phone-key-form.png)
 
 - **Name** — the text on the key.
+- **Short name on the key** — optional. If it is filled in, the key shows it instead of the name. See [Long names](#long-names).
 - **Icon** — tap *Choose icon* and search in English, e.g. `mic`, `music`, `light`. Or use a picture from the phone.
 - **Colour** — the key's colour. **Colour when on** — the colour while the key is on (e.g. red while the mic is muted).
 - **What it does** — tap *Choose an action*. See [What a key can do](actions.md).
@@ -28,6 +29,25 @@ Hold the gear → **Edit keys**. A blue bar appears at the top: you are in edit 
 **Example — a key that mutes Discord only:**
 tap an empty square → Name: `Discord` → What it does: *Mute an app* → App: *Discord* → Mute: *toggle* → **Save**.
 The key turns red while Discord is muted.
+
+## Long names
+
+A key has room for two short lines. When a name needs two lines, the icon gets a little smaller to make room.
+If it still doesn't fit, the letters get a little smaller too.
+
+If a name is still too long, the key shows it cut with "…", and the form says so in orange under **Name**.
+
+![The form says the name will be cut](img/phone-long-name.png)
+
+Then you can:
+
+- type a **Short name on the key**. The full name stays in the form, so you still know what the key is.
+- or choose **No icon** (in *Choose icon*). The name then gets the whole key.
+
+**Example:** Name: `Twitch: League of Legends` → Short name on the key: `LoL` → **Save**. The key shows *LoL*.
+To show the full name again, empty the short name and save.
+
+The small picture at the top of the form shows the key at its real size on this screen.
 
 ## Several steps on one key
 

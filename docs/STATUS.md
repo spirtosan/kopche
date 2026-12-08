@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-08 (M32 Game push-to-talk key done, commit only, waiting for the user's try; see "M32" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-08 evening (tray tooltip dash fixed; M33 Key names that fit done, commit only, waiting for the user's try; see "Next session" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -257,17 +257,21 @@ remembered after a restart; let go on exit. Works right away (not a risky action
 - Found: some key labels are cut (e.g. "Стриймът чу…"): the user wants to look at it later (IDEAS.md).
 - Picture script: the "Program sounds" window sometimes still loads when tapped; it now waits for the list.
 
-### Next session (planned 2026-12-08 evening) — start with a short report + next steps, save tokens
+### Session 2026-12-08 evening — done (commit only, not pushed)
 
-User's M32 try (2026-12-08): solo game with voice chat on, push-to-talk indicator works (its sound is quiet, a game
-setting we can't change: fine); Alt+Tab fine (maybe a small hiccup at the start, counts as OK); green/amber fine; the
-key can be turned on outside the game too. M32 counts as OK.
-To do next:
-1. **Tray tooltip shows broken symbols:** hovering the tray icon reads `Kopche â€“ No decks connected` (the "–" dash is
-   decoded wrongly: a UTF-8 vs. ANSI problem in the tray text / resources). Fix, check all three languages.
-2. **Cut-off key labels** (user's list): Gaming tab "Stream he…", "Discord …", "Discord s…", "Cam on s…",
-   "Fortnite …"; Стрийм tab "Twitch:L…", "Twitch:F…". Plan the fix with the user (shorter names, two lines, smaller text?).
-3. Still open from before: push + release only with the user's OK.
+1. **Tray tooltip** read `Kopche â€“ No decks connected`: the source itself had the garbled dash (also the "last seen"
+   placeholder in the deck list). Fixed; a test now fails on garbled characters in agent, app and guide texts.
+2. **M33 Key names that fit** (planned with the user, see milestones.md): auto-fit on the deck (smaller icon first,
+   then smaller letters; keys with small icons in a row or a number get two lines too); optional **Short name on the
+   key** (`shortLabel` `[PROTOCOL CHANGE]`: layout file + editor form; the PC sends it to the deck as the key's label,
+   the full name stays in the form) on the phone and the PC editor; the phone form shows the key at its real size and
+   an orange note when the name will be cut. e2e part `labels`; guide en/bg/ru "Long names" + picture.
+
+### Next session
+
+1. User's try of M33 (try list in the last message): their own Gaming / Стрийм keys.
+2. A full e2e run was not done this session (only parts labels, m7, m8): run it at the start.
+3. Still open: push + release only with the user's OK.
 
 ## Plan of the block (2026-12-07)
 

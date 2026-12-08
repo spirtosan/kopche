@@ -425,7 +425,7 @@ Built as action `game.ptt` (Keyboard and clipboard → Game push-to-talk) + new 
 Character Map as a stand-in game and reads Windows' own key state. Real test with Fortnite (user, 2026-12-08): off
 after start, turned on by hand, amber on Alt+Tab and green again, hand presses of Pause re-held (log).
 
-## M33 — Key names that fit (planned with the user 2026-12-08)
+## M33 — Key names that fit (done 2026-12-08)
 
 Names like "Twitch: LoL" or "Stream hears" were cut after one line ("Twitch: L…"): on a phone-sized key the icon left
 no room for the second line; keys with small icons in a row or a number allowed one line only. Decisions (user):
@@ -437,6 +437,10 @@ no room for the second line; keys with small icons in a row or a number allowed 
    the name. The full name stays in the key form (phone and PC) so people see it before choosing a short one.
 3. **Text only:** a key without an icon uses the whole key for its name (check the form makes "no icon" easy).
 4. Guide en/bg/ru + pictures, tests on the Redmi, try list.
+
+Built: `ui/KeyFit.kt` measures the name and picks the icon/letter size; the PC sends `shortLabel` as the key's
+`label` (no change to the layout message); `op: key` returns both. Looks and live labels (on/off texts, tiles) still
+win over the short name. e2e part `labels`.
 
 ## M31 (later) — Full screen in one move
 

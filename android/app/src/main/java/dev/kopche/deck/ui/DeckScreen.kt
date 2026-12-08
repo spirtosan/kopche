@@ -137,6 +137,7 @@ private fun KeyGrid(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
         val cell = min(maxWidth / grid.cols, maxHeight / grid.rows)
+        androidx.compose.runtime.SideEffect { DeckMetrics.keySize = cell } // M33: the key form's preview uses this size
         Box(Modifier.size(cell * grid.cols, cell * grid.rows)) {
             if (edit != null) {
                 // Empty cells: add a key here (or drop the key being moved).

@@ -151,7 +151,14 @@ fun KeyView(
     ) {
         if (value != null && progress == null) {
             // Live tile: a small icon on top, the value big in the middle, the name below (stacked, never overlapping).
-            val valueSp = with(density) { (size * when { value.length <= 4 -> 0.27f; value.length <= 6 -> 0.21f; else -> 0.16f }).toSp() }
+            val valueBase = size * when { value.length <= 4 -> 0.27f; value.length <= 6 -> 0.21f; else -> 0.16f }
+            // M33: a long name gets two lines; the value then gets smaller to make room.
+            val iconH = iconHeightOf(icon)
+            val fit = rememberKeyFit(label, size, labelSpFor(size, small = true), 2, listOf(1f, 0.85f, 0.7f), 0.dp, look = icon to value, topHeight = { s ->
+                val vsp = with(density) { (valueBase * s).toSp() }
+                iconH(size * 0.15f) + with(density) { (vsp * 1.1f).toPx() }
+            })
+            val valueSp = with(density) { (valueBase * fit.topScale).toSp() }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(6.dp)) {
                 if (icon != null) KeyIcon(icon, size * 0.15f, content.copy(alpha = 0.8f))
                 Text(
@@ -160,8 +167,8 @@ fun KeyView(
                 )
                 if (label != null) {
                     Text(
-                        label, color = content.copy(alpha = 0.8f), fontSize = if (size < 90.dp) 11.sp else 12.sp,
-                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        label, color = content.copy(alpha = 0.8f), fontSize = fit.labelSp, lineHeight = fit.lineHeight,
+                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -173,26 +180,37 @@ fun KeyView(
         if (chips.isNotEmpty() && progress == null) {
             // "What the stream hears": a row of small icons, crossed out when not on the stream.
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(6.dp)) {
+                val chipBase = size * (if (chips.size <= 2) 0.26f else if (chips.size == 3) 0.2f else 0.16f)
+                val chipH = iconHeightOf(chips.first().first)
+                // M33: a long name gets two lines; the small icons get smaller to make room.
+                val fit = rememberKeyFit(label, size, labelSpFor(size, small = true), 2, listOf(1f, 0.8f, 0.65f), 4.dp, look = chips.size, topHeight = { s -> chipH(chipBase * s) })
                 androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
-                    val chipSize = size * (if (chips.size <= 2) 0.26f else if (chips.size == 3) 0.2f else 0.16f)
+                    val chipSize = chipBase * fit.topScale
                     for ((name, on) in chips) ChipIcon(name, on, chipSize, content)
                 }
                 if (label != null) {
                     Spacer(Modifier.height(4.dp))
-                    Text(label, color = content.copy(alpha = 0.8f), fontSize = if (size < 90.dp) 11.sp else 12.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, color = content.copy(alpha = 0.8f), fontSize = fit.labelSp, lineHeight = fit.lineHeight, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             return@Box
         }
         // While a recipe runs, the step line needs room: smaller icon, one-line label.
-        val iconSize = size * if (progress != null) 0.26f else 0.36f
+        // M33: a name that needs two lines gets room from a smaller icon first, then smaller letters.
+        val iconH = iconHeightOf(icon)
+        val fit = rememberKeyFit(
+            label, size, labelSpFor(size), if (progress != null) 1 else 2,
+            if (progress != null) listOf(0.26f) else listOf(0.36f, 0.30f, 0.24f), 2.dp, look = icon, topHeight = { s -> iconH(size * s) },
+        )
+        val iconSize = size * fit.topScale
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(6.dp)) {
             if (icon != null) KeyIcon(icon, iconSize, content)
             if (icon != null && label != null) Spacer(Modifier.height(2.dp))
             if (label != null) {
                 Text(
-                    label, color = content, fontSize = if (size < 90.dp) 12.sp else 14.sp,
-                    textAlign = TextAlign.Center, maxLines = if (progress != null) 1 else 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp,
+                    label, color = content, fontSize = fit.labelSp,
+                    textAlign = TextAlign.Center, maxLines = if (progress != null) 1 else 2, overflow = TextOverflow.Ellipsis, lineHeight = fit.lineHeight,
+                    modifier = Modifier.semantics { contentDescription = "label:${key.id}:${if (fit.fits) "fits" else "cut"}" },
                 )
             }
             val stepText = pending?.text

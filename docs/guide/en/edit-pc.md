@@ -31,7 +31,8 @@ Open it: right-click the Kopche tray icon → **Edit keys…** (or double-click 
 
 ![A key with steps](img/pc-key-form.png)
 
-Same parts as on the phone: name, icon, colour, colour when on, what it does.
+Same parts as on the phone: name, short name on the key, icon, colour, colour when on, what it does.
+A name too long for the key? Type a **Short name on the key**, or pick icon **None** — see [Long names](edit-phone.md#long-names).
 
 **Steps:** keys that do several things show their steps as a list. Use the arrows to change the order,
 **×** to remove a step, and **+ Add a step…** at the bottom to add one (a *Wait* is in the list too).

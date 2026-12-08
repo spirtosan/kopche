@@ -204,6 +204,18 @@ foreach ($l in $Lang) {
     Tap 'key:mic ' 1500
     Save-Phone (Join-Path $img 'phone-key-form.png')
     Tap-Scroll 'edit:cancel' 'editor'
+    # M33: a name too long for the key -> the form says so in orange (the demo Mic key gets a long name for a moment).
+    $demoLayout = Join-Path $demoDir 'layouts\default.json'; $layoutBefore = [IO.File]::ReadAllText($demoLayout)
+    $longName = @{ en = 'Microphone for meetings and calls'; bg = 'Микрофон за срещи и разговори'; ru = 'Микрофон для встреч и звонков' }[$l]
+    [void](Invoke-Editor $editorUrl @{ op = 'update'; keyId = 'mic'; key = @{ label = $longName } })
+    Start-Sleep 2
+    Tap 'key:mic ' 1500
+    if (-not (Wait-Until { Get-Node 'edit:name-cut' } 5000)) { throw "long-name note not shown ($l)" }
+    Save-Phone (Join-Path $img 'phone-long-name.png')
+    Tap-Scroll 'edit:cancel' 'editor'
+    [IO.File]::WriteAllText($demoLayout, $layoutBefore)
+    if (-not (Wait-Until { Get-Node 'key:mic' } 10000)) { throw "deck did not come back after the long name ($l)" }
+    Start-Sleep 2
     Tap 'edit:tabs' 1200
     Save-Phone (Join-Path $img 'phone-tabs.png')
     Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 800

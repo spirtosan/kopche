@@ -46,7 +46,7 @@ param(
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'rescue', 'network', 'stream', 'gameptt' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'rescue', 'network', 'stream', 'gameptt', 'labels' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1395,6 +1395,74 @@ try {
     Start-Sleep -Milliseconds 1500
     Add-Result 'gameptt: Pause is not left down' (-not (Test-PauseDown))
     if ($gpSwapped) { Open-Settings | Out-Null; Tap-Node "tab:$gpSwapped" | Out-Null; Close-Settings }
+}
+} while (Retry-Part) }
+
+if (Want 'labels') { Start-Part 'labels'; do {
+# ---------- M33 Key names that fit: on a test tab, names that were cut before ("Twitch: LoL", "Stream hears") fit
+#            (smaller icon / letters); a short name shows instead of the long one; a name that can not fit shows a
+#            note in the key form. Label-only keys: tapping them does nothing. ----------
+function Invoke-PcEditor([hashtable]$fields) {
+    $u = (Invoke-RestMethod "$test/editor").url; $base = $u.Substring(0, $u.IndexOf('/edit')); $secret = $u.Substring($u.IndexOf('#') + 1)
+    $body = (@{ type = 'editor'; v = 1; id = 'e2e-lb' } + $fields) | ConvertTo-Json -Compress -Depth 6
+    Invoke-RestMethod "$base/edit/api/editor?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $secret } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+}
+function Get-Label([string]$keyId) { Get-UiNodes | Where-Object { $_.'content-desc' -like "label:${keyId}:*" } | Select-Object -First 1 }
+$lbLayout = [IO.File]::ReadAllText($layoutFile)
+$lbSwapped = $null
+try {
+    $lt = (Invoke-PcEditor @{ op = 'profile-add'; name = 'E2E names'; icon = 'label' }).data.profileId
+    Invoke-PcEditor @{ op = 'profile-update'; profileId = $lt; index = 0 } | Out-Null
+    $ids = @{}
+    foreach ($k in @(
+        @{ n = 'lol'; key = @{ label = 'Twitch: LoL'; icon = 'live_tv' } },
+        @{ n = 'hears'; key = @{ label = 'Stream hears'; icon = 'hearing' } },
+        @{ n = 'short'; key = @{ label = 'Twitch: League of Legends'; shortLabel = 'LoL'; icon = 'live_tv' } },
+        @{ n = 'long'; key = @{ label = 'Supercalifragilistic party time'; icon = 'celebration' } })) {
+        $r = Invoke-PcEditor @{ op = 'add'; profileId = $lt; pageId = 'p1'; key = $k.key }
+        if (-not $r.ok) { throw "add key: $($r.error.message)" }
+        $ids[$k.n] = $r.data.keyId
+    }
+    $tab = Wait-Until { Get-Node "profile:$lt" } 8000
+    if (-not $tab) {
+        $shownNow = (Get-Events 0 | Where-Object { $_.kind -eq 'device-settings' -and $_.data.profilesShown } | Select-Object -Last 1).data.profilesShown
+        Open-Settings | Out-Null
+        if ($shownNow -and @($shownNow -split ',').Count -ge 3) { $lbSwapped = @($shownNow -split ',')[-1]; Tap-Node "tab:$lbSwapped" | Out-Null; Start-Sleep -Milliseconds 500 }
+        Tap-Node "tab:$lt" | Out-Null
+        Close-Settings
+        $tab = Wait-Until { Get-Node "profile:$lt" } 8000
+    }
+    if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null }
+    if (-not (Wait-Until { Get-KeyNode $ids.long } 8000)) { throw 'test keys not on the phone' }
+    Save-Screenshot 'labels.png'
+    Add-Result 'labels: "Twitch: LoL" fits (not cut)' ((Get-Label $ids.lol).'content-desc' -like '*:fits') (Get-Label $ids.lol).'content-desc'
+    Add-Result 'labels: "Stream hears" fits (not cut)' ((Get-Label $ids.hears).'content-desc' -like '*:fits') (Get-Label $ids.hears).'content-desc'
+    $sl = Get-Label $ids.short
+    Add-Result 'labels: the short name shows on the key' ($sl.text -eq 'LoL' -and $sl.'content-desc' -like '*:fits') "$($sl.text) $($sl.'content-desc')"
+    Add-Result 'labels: a name that can not fit is marked cut' ((Get-Label $ids.long).'content-desc' -like '*:cut') (Get-Label $ids.long).'content-desc'
+
+    # The key form (edit mode: a tap opens the form, never presses the key): full name, short name field, a note when cut.
+    [void](Open-Settings)
+    $editing = (Tap-Node 'settings:edit') -and (Wait-Until { Get-Node 'edit:banner' } 5000)
+    $k = if ($editing) { Wait-Until { Get-KeyNode $ids.long } 4000 }
+    if ($k) { Invoke-Adb shell input tap $k.X $k.Y | Out-Null }
+    $form = Wait-Until { Get-Node 'edit:short-label' } 8000
+    $note = $form -and (Wait-Until { Get-Node 'edit:name-cut' } 4000)
+    Save-Screenshot 'labels-form.png'
+    Add-Result 'labels: key form has the short name field and says the name will be cut' ([bool]($form -and $note))
+    [void](Tap-In 'edit:cancel' 'editor' 600)
+    $k = Get-KeyNode $ids.short; if ($k) { Invoke-Adb shell input tap $k.X $k.Y | Out-Null }
+    $full = Wait-Until { Get-UiNodes | Where-Object { $_.text -eq 'Twitch: League of Legends' } | Select-Object -First 1 } 8000
+    $short = Get-UiNodes | Where-Object { $_.text -eq 'LoL' -and $_.class -like '*EditText*' } | Select-Object -First 1
+    Add-Result 'labels: the form shows the full name and the short one' ([bool]($full -and $short))
+    [void](Tap-In 'edit:cancel' 'editor' 600)
+    $done = Get-Node 'edit:done'; if ($done) { Invoke-Adb shell input tap $done.X $done.Y | Out-Null; Start-Sleep -Milliseconds 600 }
+} catch {
+    Add-Result 'labels check ran' $false $_.Exception.Message
+} finally {
+    [IO.File]::WriteAllText($layoutFile, $lbLayout)
+    Start-Sleep -Milliseconds 1500
+    if ($lbSwapped) { Open-Settings | Out-Null; Tap-Node "tab:$lbSwapped" | Out-Null; Close-Settings }
 }
 } while (Retry-Part) }
 

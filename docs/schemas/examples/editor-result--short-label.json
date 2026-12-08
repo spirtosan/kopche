@@ -1,0 +1,1 @@
+{"type":"editor-result","v":1,"id":"e-34","ok":true,"data":{"keyId":"twitch_lol","kind":"simple","label":"Twitch: League of Legends","shortLabel":"LoL","icon":"live_tv","color":"purple","stateful":false,"action":{"do":"twitch.stream","category":"League of Legends"}}}

@@ -16,7 +16,9 @@ public sealed record ResolvedKey(
     JsonArray? Off,
     JsonArray? LongPress,
     string? Folder,
-    JsonObject? Dynamic = null);
+    JsonObject? Dynamic = null,
+    /// <summary>M33: shown on the key instead of the label (maybe multi-language); null = the label.</summary>
+    JsonNode? ShortLabel = null);
 
 /// <summary>Layout + recipe files loaded from the config folder (docs/recipes.md).</summary>
 public sealed class LayoutConfig
@@ -137,7 +139,8 @@ public sealed class LayoutConfig
             merged["off"] as JsonArray,
             merged["longPress"] as JsonArray,
             merged["folder"]?.GetValue<string>(),
-            merged["dynamic"] as JsonObject);
+            merged["dynamic"] as JsonObject,
+            merged["shortLabel"]);
     }
 
     /// <summary>Replaces $param placeholders in all strings. Unknown $names (recipe variables) stay as they are.</summary>
@@ -277,7 +280,7 @@ public static class LayoutBuilder
         {
             Id = id,
             Pos = pos,
-            Label = Localize(k.Label, locale),
+            Label = Localize(k.ShortLabel, locale) is { Length: > 0 } shortLabel ? shortLabel : Localize(k.Label, locale), // M33
             Icon = IconOrNull(k.Icon),
             Looks = BuildLooks(k, locale),
             HasLongPress = k.LongPress is { Count: > 0 } ? true : null,
