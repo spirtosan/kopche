@@ -87,4 +87,11 @@ New ideas go here so the current milestone stays focused. Pick from this list on
   2026-12-08 spike result: the per-app input switch works (no admin; a program opening "the default mic" afterwards
   gets the silent device and hears nothing), but Fortnite ignores it: its open mic stays on the real device, and even
   after Voice Chat off/on it reopens the real mic. So this way is dropped for Fortnite.
+  Whole-mic mute is not an option (the user takes Teams calls while playing: Chrome or a VM via Windows App).
+  **New way (tested 2026-12-08 with Fortnite, push-to-talk on F7):** a deck toggle "Game push-to-talk" where Kopche
+  holds the game's push-to-talk key. Findings: Fortnite accepts F7 sent with SendInput (its start sound plays);
+  Fortnite keeps its mic stream open all the time, so Windows can't show if it is sending: the deck can only show
+  "Kopche holds the key" + "game in front". Alt+Tab: Kopche lets go when the game leaves the front and presses again
+  when it comes back (start sound heard on each return). Send the key only while the game is in front (F7 = caret
+  browsing in Chrome). Talk would let go of it + mute game sound (already does the sound). Not built yet: plan first.
 - **"Put back OBS" from the tray** after a reinstall (today: PC editor → Restore points, or Import → the file).

@@ -250,7 +250,9 @@ Caveats to test first:
 
 **Spike result (2026-12-08):** Windows accepts the per-app input switch (works for programs that open the default
 mic after it), but Fortnite keeps its real mic, also after Voice Chat off → on. Way (b) doesn't work for Fortnite.
-Waiting for the user's pick of another way (whole-mic mute during Talk is the suggestion). Tool: scratchpad only.
+Whole-mic mute is out (Teams calls while playing). Then tested a "Game push-to-talk" toggle (Kopche holds the game's
+push-to-talk key, F7): works with Fortnite, also across Alt+Tab (details: IDEAS.md "Game mic for Talk"). Nothing
+built yet: the user wants to plan it first. Tool: scratchpad only.
 Voicemeeter Out B3 was turned on for the test and turned off again; Fortnite's setting was put back to Default.
 
 Old plan: 1) spike on this PC: switch one program's input by hand + by code, check the game stops sending voice;
