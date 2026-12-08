@@ -1567,7 +1567,7 @@ try {
     $desk = Wait-Until { $x = (Invoke-AppAudio @{ op = 'section'; source = 'obs.appaudio' }).data.desktop; if (@($x).Count -gt 0 -and @($x | Where-Object { $_.muted -ne $true }).Count -eq 0) { $x } } 8000 300
     Add-Result 'appaudio: Desktop Audio is muted, not deleted' ([bool]$desk) $(if ($desk) { (@($desk) | ForEach-Object { $_.name }) -join ', ' })
     # The Mic key becomes "Mute on stream" for that program for this test (the file is put back afterwards).
-    $l = $layoutCopy | ConvertFrom-Json
+    $l = $layoutCopy.TrimStart([char]0xFEFF) | ConvertFrom-Json
     $l.keys.mic = [pscustomobject]@{ label = 'Stream mute'; icon = 'volume_off'; state = $state; actions = @(@{ do = 'obs.app.mute'; app = $exe }) }
     [IO.File]::WriteAllText($layoutFile, ($l | ConvertTo-Json -Depth 40))
     Show-KeyTab 'mic'
@@ -1673,6 +1673,15 @@ function Send-PcEdit($body) {
     Invoke-RestMethod "$edBase/edit/api/editor?locale=en" -Method Post -Headers $edHeaders -ContentType 'application/json' -Body ($body | ConvertTo-Json -Compress -Depth 5)
 }
 $tabId = $null
+# The person may have their own chat tab (a layout has at most one): set it aside for the test, the original file comes
+# back at the end. Without this the test would "find" and finally delete the person's own tab.
+$ownChat = @(($layoutCopy.TrimStart([char]0xFEFF) | ConvertFrom-Json).profiles | Where-Object { $_.kind -eq 'chat' }).Count -gt 0
+if ($ownChat) {
+    $l = $layoutCopy | ConvertFrom-Json
+    $l.profiles = @($l.profiles | Where-Object { $_.kind -ne 'chat' })
+    [IO.File]::WriteAllText($layoutFile, ($l | ConvertTo-Json -Depth 30))
+    Start-Sleep -Milliseconds 1500   # the agent reloads the file (300 ms debounce) and the phone gets the new layout
+}
 try {
     [void](Invoke-RestMethod "$test/chat/fake" -Method Post)
     $set = Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Method Post -Headers $edHeaders -ContentType 'application/json' -Body '{"chat":{"twitch":"https://www.twitch.tv/Kopche_E2E"}}'
@@ -1721,6 +1730,7 @@ try {
     if ($tabId) { try { [void](Send-PcEdit @{ type = 'editor'; v = 1; id = 'e2e-chat5'; op = 'profile-delete'; profileId = $tabId }) } catch {} }
     try { [void](Invoke-RestMethod "$edBase/edit/api/settings?locale=en" -Method Post -Headers $edHeaders -ContentType 'application/json' -Body '{"chat":{"twitch":""}}') } catch {}
     [IO.File]::WriteAllText($settingsFile, $settingsCopy)
+    if ($ownChat) { [IO.File]::WriteAllText($layoutFile, $layoutCopy); Start-Sleep -Milliseconds 1500 }
 }
 $restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutCopy)
 Add-Result 'chat: layout file is back as it was' $restored

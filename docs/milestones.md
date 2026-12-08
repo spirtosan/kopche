@@ -384,7 +384,7 @@ user's try.
    "Let apps access your camera"), so the camera is really off (light off) for every program, OBS too. State read
    from Windows (truth rule). Check first what a running call / OBS does when it flips. `[PROTOCOL CHANGE]` only if a
    new state key needs it (manifest + docs/protocol.md + schemas + example).
-3. ◐ **Talk** key (template from existing actions): game sound off for the person (Windows per-app / group mute), mic
+3. ☑ (game mic: M32) **Talk** key (template from existing actions): game sound off for the person (Windows per-app / group mute), mic
    off on stream (OBS), and the game's own use of the mic muted in Windows (new: per-program **mic** mute = the
    program's capture session; games have no toggle-mute key, and this works even when the game is not in front and
    can be read back); tap again = back. Check first that a Windows per-app mute also silences OBS's app sound
@@ -404,7 +404,7 @@ State = the channel's current category (read from Twitch). After M26.
 Built as one action "Twitch: game and title" (only the filled-in boxes change); login in PC editor Settings; each
 person registers their own Twitch app (Public client) and pastes its Client ID: nothing Twitch-specific ships.
 
-## M32 — Game push-to-talk key (planned with the user 2026-12-08)
+## M32 — Game push-to-talk key (done 2026-12-08)
 
 Finishes the game-mic part of Talk (M30 point 3). Spike: games keep their mic open, so Windows can't silence one
 game's mic; Fortnite does accept its push-to-talk key sent by Kopche (also across Alt+Tab). Decisions (user):
@@ -419,6 +419,11 @@ game's mic; Fortnite does accept its push-to-talk key sent by Kopche (also acros
 4. **Hand press** of the same key while on: when the person lets go, Kopche holds it again (mic stays open).
 5. Not remembered after a Kopche restart (starts off); Kopche lets go when it quits.
 6. Guide page en/bg/ru + pictures "Talk to your party with a deck key"; e2e part; try list.
+
+Built as action `game.ptt` (Keyboard and clipboard → Game push-to-talk) + new look `paused` from `dynamic.look`
+`[PROTOCOL CHANGE]` (the phone needed no change: it draws any look the layout names). e2e part `gameptt` uses Windows'
+Character Map as a stand-in game and reads Windows' own key state. Real test with Fortnite (user, 2026-12-08): off
+after start, turned on by hand, amber on Alt+Tab and green again, hand presses of Pause re-held (log).
 
 ## M31 (later) — Full screen in one move
 

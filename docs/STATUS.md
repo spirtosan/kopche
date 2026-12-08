@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-08 (overnight block M30 → M26 → M29 done, commit only, waiting for the user's try; see "Work block M30 → M26 → M29"). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-08 (M32 Game push-to-talk key done, commit only, waiting for the user's try; see "M32" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -235,37 +235,27 @@ Findings (also in docs/milestones.md):
 Open: the game-mic question (whole-mic mute / the game's input device / the game's push-to-talk); push + release when
 the user says so; M31 full screen in one move (plan with the user first).
 
-### Next session (planned 2026-12-08 morning; phone unplugged, planning only)
+## M32 — Game push-to-talk key (done 2026-12-08, commit only)
 
-The user leans to **(b) Talk switches the game to a silent input device**, and asked whether that means a dummy mic
-in Windows. Answer given: yes. Windows lets each program have its own input device (Settings → System → Sound →
-Volume mixer → the program → Input device). While Talk is on, Kopche would set the game's input to a device that
-hears nothing, and put "Default" back after. Discord and OBS stay on the real mic. The silent device can be any
-unused recording device. Options: a Voicemeeter output (Voicemeeter is already installed) or the free VB-CABLE.
-Caveats to test first:
-- Kopche would set it through the same undocumented Windows call the Volume mixer uses (EarTrumpet does this too).
-- It only works if the game uses "Default" mic in its own settings: a game set to a named mic ignores it.
-- Some games pick the mic only at start or when voice chat joins, so the switch may need a rejoin.
-- Test on the user's games: Fortnite, LoL (voice), then Discord unaffected, OBS unaffected.
+Why: games keep their mic open, so Windows can't mute one game's mic (spikes: capture-session mute and a per-app
+silent input device both fail with Fortnite; details IDEAS.md "Game mic for Talk"). Planned with the user: deck key
+**Game push-to-talk** (`game.ptt`): Kopche holds the game's push-to-talk key (default `Pause`) only while a program of
+an app group (default `games`) is in front; amber + ⏸ while waiting (game not in front, or Talk on), green while held;
+Talk pauses / resumes it; a hand release of the same key is pressed again (low-level hook only while holding); not
+remembered after a restart; let go on exit. Works right away (not a risky action). New look `paused` via
+`dynamic.look` `[PROTOCOL CHANGE]`; the phone needed no change.
 
-**Spike result (2026-12-08):** Windows accepts the per-app input switch (works for programs that open the default
-mic after it), but Fortnite keeps its real mic, also after Voice Chat off → on. Way (b) doesn't work for Fortnite.
-Whole-mic mute is out (Teams calls while playing). Then tested a "Game push-to-talk" toggle (Kopche holds the game's
-push-to-talk key, F7): works with Fortnite, also across Alt+Tab (details: IDEAS.md "Game mic for Talk"). Nothing
-built yet: the user wants to plan it first. **Next session = build it** (user, 2026-12-08). Key: the user set
-Fortnite's push-to-talk to **Pause/Break** (works in Fortnite; F7 clashed with Chrome's caret browsing). Planned as
-**M32 Game push-to-talk key**. The user will press the key by
-hand too, so the guide recommends quiet keys. Guide page (en/bg/ru + pictures) "Talk to your party with a deck key":
-what it does + what the key shows (on / off / paused: game not in front; can't show if the game really sends),
-steps for any game (game set to push-to-talk, pick a quiet key, same key + game on the deck key), Fortnite example
-(LoL later), how Talk uses it during a call, tips (start sound to test, Alt+Tab handled, game ignores the key). Tool: scratchpad only.
-Voicemeeter Out B3 was turned on for the test and turned off again; Fortnite's setting was put back to Default.
-
-Old plan: 1) spike on this PC: switch one program's input by hand + by code, check the game stops sending voice;
-2) if it works: Talk gets an optional "game input → silent device" part, with a device picker in the key form;
-3) guide en/bg/ru (stream page "Talk" section) + pictures; e2e part `stream` check (device switched and back);
-4) full e2e with the phone plugged in, try list. **The guide must be updated in the same piece of work** (`docs/guide/{en,bg,ru}/keep-off-stream.md`, section "Talk", the
-"Note" that Talk can't mute the game's own voice chat; also the table row and actions.md if the key form changes).
+- Tests: unit (GamePttTests, deck-level test, Talk pause), schema check, e2e part `gameptt` (Character Map as a
+  stand-in game, Windows' key state). Guide page `game-ptt.md` en/bg/ru + pictures (demo copy sends no keys).
+- Real Fortnite test (user): key off after start (by design), on by hand, amber on Alt+Tab and back to green,
+  hand presses re-held (log). **Open:** did Fortnite react to Pause sent by Kopche (start sound / mic icon)?
+- The user's deck: "Party" key added on the Gaming tab (games | Pause).
+- Full e2e (end of M32): every part passed, some only after fixes or a second run: `m7` failed twice in the full run (tap
+  timing; passed when run again), `import` then stopped on its leftovers (passed alone); `chat` assumed no chat tab,
+  but the user has one, and its clean-up deleted it (the file came back). Fixed: the chat part now sets the person's
+  own chat tab aside and puts the file back. `swipe` and `rescue` passed on the second try.
+- Found: some key labels are cut (e.g. "Стриймът чу…"): the user wants to look at it later (IDEAS.md).
+- Picture script: the "Program sounds" window sometimes still loads when tapped; it now waits for the list.
 
 ## Plan of the block (2026-12-07)
 
