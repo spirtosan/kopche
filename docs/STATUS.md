@@ -235,6 +235,25 @@ Findings (also in docs/milestones.md):
 Open: the game-mic question (whole-mic mute / the game's input device / the game's push-to-talk); push + release when
 the user says so; M31 full screen in one move (plan with the user first).
 
+### Next session (planned 2026-12-08 morning; phone unplugged, planning only)
+
+The user leans to **(b) Talk switches the game to a silent input device**, and asked whether that means a dummy mic
+in Windows. Answer given: yes. Windows lets each program have its own input device (Settings → System → Sound →
+Volume mixer → the program → Input device). While Talk is on, Kopche would set the game's input to a device that
+hears nothing, and put "Default" back after. Discord and OBS stay on the real mic. The silent device can be any
+unused recording device. Options: a Voicemeeter output (Voicemeeter is already installed) or the free VB-CABLE.
+Caveats to test first:
+- Kopche would set it through the same undocumented Windows call the Volume mixer uses (EarTrumpet does this too).
+- It only works if the game uses "Default" mic in its own settings: a game set to a named mic ignores it.
+- Some games pick the mic only at start or when voice chat joins, so the switch may need a rejoin.
+- Test on the user's games: Fortnite, LoL (voice), then Discord unaffected, OBS unaffected.
+
+Plan: 1) spike on this PC: switch one program's input by hand + by code, check the game stops sending voice;
+2) if it works: Talk gets an optional "game input → silent device" part, with a device picker in the key form;
+3) guide en/bg/ru (stream page "Talk" section) + pictures; e2e part `stream` check (device switched and back);
+4) full e2e with the phone plugged in, try list. **The guide must be updated in the same piece of work** (`docs/guide/{en,bg,ru}/keep-off-stream.md`, section "Talk", the
+"Note" that Talk can't mute the game's own voice chat; also the table row and actions.md if the key form changes).
+
 ## Plan of the block (2026-12-07)
 
 Plan: docs/milestones.md "Next work block". The user's own stream setup (what was already done in OBS, decisions,

@@ -82,4 +82,6 @@ New ideas go here so the current milestone stays focused. Pick from this list on
   Twitch's category search (like the app lists) would avoid typos.
 - **Game mic for Talk:** Windows can't mute one program's mic (tested). If the user wants it: switch the game's input
   device to an unused one while Talk is on (undocumented Windows API, the game may need a restart to follow).
+  2026-12-08: the user picked this way (planned for the next session, see docs/STATUS.md "Next session"). Silent
+  device: an unused recording device, e.g. a Voicemeeter output or VB-CABLE.
 - **"Put back OBS" from the tray** after a reinstall (today: PC editor → Restore points, or Import → the file).
