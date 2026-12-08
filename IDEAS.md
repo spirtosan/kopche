@@ -103,3 +103,5 @@ New ideas go here so the current milestone stays focused. Pick from this list on
   The key form takes keyboard keys only; holding a mouse button (SendInput XBUTTON) would need its own check (a held
   mouse button may change clicks in the game). Ask first. User 2026-12-08: good idea, not urgent (their side buttons are used in games).
 - **"Put back OBS" from the tray** after a reinstall (today: PC editor → Restore points, or Import → the file). User 2026-12-08: worth it, later.
+
+- (2026-12-09) Warn in the key form / guide when a "send keys" shortcut uses F11: games like Fortnite switch full screen on F11 even with Ctrl/Shift held (seen with a Discord deafen shortcut).
