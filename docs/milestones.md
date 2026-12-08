@@ -404,6 +404,22 @@ State = the channel's current category (read from Twitch). After M26.
 Built as one action "Twitch: game and title" (only the filled-in boxes change); login in PC editor Settings; each
 person registers their own Twitch app (Public client) and pastes its Client ID: nothing Twitch-specific ships.
 
+## M32 — Game push-to-talk key (planned with the user 2026-12-08)
+
+Finishes the game-mic part of Talk (M30 point 3). Spike: games keep their mic open, so Windows can't silence one
+game's mic; Fortnite does accept its push-to-talk key sent by Kopche (also across Alt+Tab). Decisions (user):
+
+1. New action **"Game push-to-talk"** (toggle): while on, Kopche holds the game's push-to-talk key down (default
+   `Pause`), but only while a program of an **app group** (default `games`) is in front; it lets go when the game
+   leaves the front and presses again when it comes back. Works right away (not a risky action): it never sends to
+   another window. The key form carries a short anti-cheat note.
+2. **Look:** off = plain; on + game in front = lit (green); on but paused (game not in front, or Talk on) = amber
+   with a ⏸ badge. The deck can't tell if the game really sends the voice: the key shows only that Kopche holds it.
+3. **Talk** pauses it (the party stops hearing you) and Talk off resumes it. Automatic, no new setting.
+4. **Hand press** of the same key while on: when the person lets go, Kopche holds it again (mic stays open).
+5. Not remembered after a Kopche restart (starts off); Kopche lets go when it quits.
+6. Guide page en/bg/ru + pictures "Talk to your party with a deck key"; e2e part; try list.
+
 ## M31 (later) — Full screen in one move
 
 Turning the deck's full screen on/off in Settings each time is too hard (user, 2026-12-07). Plan the gesture / button
