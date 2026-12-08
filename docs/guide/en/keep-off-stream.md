@@ -125,8 +125,10 @@ in the key's settings.
 **Example:** you play League of Legends. Your mum comes in. Tap *Talk*: the game sound and your mic are off for
 the stream, you can talk. Tap again: everything is back.
 
-**Note:** *Talk* can't mute your voice **inside the game's own voice chat** (Fortnite party, LoL voice). Windows
-has no switch for one program's microphone. Mute yourself there with the game's own mic button.
+**Game voice chat (Fortnite party, LoL voice):** Windows has no switch for one program's microphone, so *Talk* can't
+mute it by itself. Use a [Game push-to-talk](game-ptt.md) key: your party hears you only while it is on, and *Talk*
+pauses it for you. Example: you talk to your party in Fortnite, your mum comes in, you tap *Talk*. Now neither the
+stream nor your party hears you. Tap *Talk* again: both hear you again.
 
 ## Camera: off for the stream, or off for real?
 

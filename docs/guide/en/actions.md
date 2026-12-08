@@ -33,6 +33,7 @@ The **Mic** key also turns red when you mute the mic somewhere else, for example
 | Lock the PC | Lock when you walk away. |
 | Screenshot | Snip a part of the screen. |
 | Camera for all apps | Turn the camera off for every program (Windows' own switch). |
+| Game push-to-talk | Your party in the game hears you while the key is on. See [Talk to your party with a deck key](game-ptt.md). |
 | Copy text to the clipboard | Your email address, ready to paste. |
 | Web request | Call a smart-home or Discord webhook address. |
 

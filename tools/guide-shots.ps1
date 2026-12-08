@@ -345,9 +345,9 @@ finally {
 # ---- 4. "Keep things off stream": the same demo with OBS on its test scene collection (tools\obs-test.mjs) ----
 $obsTool = Join-Path $PSScriptRoot 'obs-test.mjs'
 $privNames = @{
-    en = @('Private', 'Private chat', 'Work call', 'Cough', 'Stream hears', 'Talk', 'Cam on stream', 'Camera')
-    bg = @('Лично', 'Личен разговор', 'Служебен', 'Кашлица', 'Стриймът чува', 'Разговор', 'Камера стрийм', 'Камера')
-    ru = @('Лично', 'Личный разговор', 'Рабочий звонок', 'Кашель', 'Стрим слышит', 'Разговор', 'Камера в стриме', 'Камера')
+    en = @('Private', 'Private chat', 'Work call', 'Cough', 'Stream hears', 'Talk', 'Cam on stream', 'Camera', 'Party')
+    bg = @('Лично', 'Личен разговор', 'Служебен', 'Кашлица', 'Стриймът чува', 'Разговор', 'Камера стрийм', 'Камера', 'Отбор')
+    ru = @('Лично', 'Личный разговор', 'Рабочий звонок', 'Кашель', 'Стрим слышит', 'Разговор', 'Камера в стриме', 'Камера', 'Команда')
 }
 if ($SkipObs) { Write-Host '-SkipObs: no Private pictures' }
 elseif (-not (Get-Process obs64 -ErrorAction SilentlyContinue)) { Write-Warning 'OBS is not running: no Private pictures' }
@@ -369,7 +369,9 @@ else {
                          @{ icon = 'front_hand'; action = @{ do = 'obs.private.hold' } }, @{ icon = 'hearing'; action = @{ do = 'obs.stream.hears' } },
                          # M30 stream keys (not tapped here: "Camera for all apps" would switch the real Windows camera)
                          @{ icon = 'record_voice_over'; action = @{ do = 'obs.private.talk' } }, @{ icon = 'videocam'; action = @{ do = 'obs.camera' } },
-                         @{ icon = 'photo_camera'; action = @{ do = 'system.camera' } })) {
+                         @{ icon = 'photo_camera'; action = @{ do = 'system.camera' } },
+                         # M32 Game push-to-talk: the demo's own copy sees "Fortnite" in front and sends no key
+                         @{ icon = 'mic'; action = @{ do = 'game.ptt' } })) {
             $privIds += (Invoke-Editor $editorUrl @{ op = 'add'; profileId = $privTab; pageId = 'p1'; key = ($k + @{ label = 'x' }) }).data.keyId
         }
         foreach ($l in $Lang) {
@@ -390,12 +392,20 @@ else {
             Hold 'status:'; Start-Sleep 1
             Tap-Scroll 'settings:obs' 'settings' 1500
             Tap-Scroll 'app-sounds:open' 'obs-scenes' 1500
+            [void](Wait-Until { Get-Node 'app:Discord.exe' } 15000)   # the list loads from OBS first ("Loading…")
             Tap 'app:Discord.exe' 400; Tap 'app:Spotify.exe' 600
             Save-Phone (Join-Path $img 'phone-app-sounds.png')
             # Back closes one window at a time; stop as soon as the deck shows (one Back too many would leave the app).
             for ($k = 0; $k -lt 3 -and -not (Get-Node "key:$($privIds[3]) "); $k++) { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 1000 }
             Invoke-Adb shell am start -n "$pkg/.MainActivity" | Out-Null   # in case it did
             if (-not (Wait-Until { Get-Node "key:$($privIds[3]) " } 8000)) { throw "deck did not come back after the Program sounds picture ($l)" }
+            # M32 (after Program sounds: the taps must not come before that window): Party (Game push-to-talk) on = green; Talk on = Party waits (amber, pause badge); both off again
+            Tap "key:$($privIds[7]) " 2000
+            Save-Phone (Join-Path $img 'phone-game-ptt.png')
+            Tap "key:$($privIds[4]) " 2500
+            Save-Phone (Join-Path $img 'phone-game-ptt-talk.png')
+            Tap "key:$($privIds[4]) " 2000
+            Tap "key:$($privIds[7]) " 1500
             $url = $editorUrl -replace '/edit(\?lang=[a-z]+)?#', "/edit?lang=$l#"
             $b = Start-Browser $url (Join-Path $env:TEMP 'kopche-guide-browser')
             try {
@@ -405,12 +415,19 @@ else {
                 # M23: "Create OBS audio sources for me" opened, two programs ticked (not created)
                 [void](Invoke-Js $b 'document.querySelector("#obs-app-open").click(); for (let i = 0; i < 30 && !document.querySelector("#obs-app input[data-app]"); i++) await new Promise(r => setTimeout(r, 200)); for (const a of ["Discord.exe", "Spotify.exe"]) { const c = document.querySelector(`#obs-app input[data-app="${a}"]`); if (c && !c.checked) c.click(); } document.querySelector("#obs-app-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
                 Save-BrowserShot $b (Join-Path $img 'pc-obs-apps.png')
+                # M32: the Game push-to-talk key's form (group + the game's key)
+                [void](Invoke-Js $b ('document.querySelector("#obs-close") && document.querySelector("#obs-close").click(); closeObs(); for (let i = 0; i < 30 && !document.querySelector("#grid-view [data-key=' + $privIds[7] + ']"); i++) await new Promise(r => setTimeout(r, 200)); document.querySelector("#grid-view [data-key=' + $privIds[7] + ']").click(); await new Promise(r => setTimeout(r, 1200)); document.querySelector("#f-action-desc").scrollIntoView(); await new Promise(r => setTimeout(r, 400)); return true;'))
+                Save-BrowserShot $b (Join-Path $img 'pc-game-ptt.png')
+                [void](Invoke-Js $b 'document.querySelector("#cancel").click(); return true;')
                 # M20: the Settings page's OBS connection, Start with Windows and deck port (OBS really connected here)
                 [void](Invoke-Js $b 'document.querySelector("#set-btn").click(); for (let i = 0; i < 50 && !(document.querySelector("#set-obs-status") && document.querySelector("#set-obs-status").dataset.status === "connected"); i++) await new Promise(r => setTimeout(r, 200)); drawUsb({ status: "missing", terms: "https://developer.android.com/studio/releases/platform-tools" }); document.querySelector("#set-obs-title").scrollIntoView(); await new Promise(r => setTimeout(r, 500)); return true;')
                 Save-BrowserShot $b (Join-Path $img 'pc-settings-more.png')
             } finally { Stop-Browser $b }
         }
-    } catch { Write-Warning "Private pictures: $($_.Exception.Message)" }
+    } catch {
+        Write-Warning "Private pictures: $($_.Exception.Message)"
+        Save-Phone (Join-Path $root 'artifacts\guide-shots-failed.png')   # what the phone showed (not a guide picture)
+    }
     finally { $null = node $obsTool restore }
 }
 
