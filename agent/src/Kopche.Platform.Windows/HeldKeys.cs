@@ -9,6 +9,9 @@ namespace Kopche.Platform.Windows;
 /// a key, a low-level keyboard hook (on its own small thread with a message loop) watches for the person letting go of
 /// that same key on the real keyboard (not one sent by a program), so the game's push-to-talk can be pressed again.
 /// The hook is only there while a key is held; it only looks at key-up of the held keys and never stops a key.
+/// While a key is held it is pressed again every <see cref="RepeatMs"/> (like a real keyboard repeats a held key):
+/// a game can forget a held key (Fortnite did after a few minutes, with nothing else happening) and only notices a
+/// new press. The repeat stops the moment the key is let go, and the game is in front whenever a key is held.
 /// </summary>
 public sealed class HeldKeys : IHeldKeys, IDisposable
 {
@@ -24,6 +27,8 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
     private uint _threadId;
     private IntPtr _hook;
     private readonly ManualResetEventSlim _ready = new();
+    internal const int RepeatMs = 500;
+    private Timer? _repeat;
 
     public HeldKeys(ILogger<HeldKeys> log)
     {
@@ -52,7 +57,11 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
         lock (_gate)
         {
             Send(vk, up: false);
-            if (_held.TryAdd(vk, key) && _held.Count == 1) StartHook();
+            if (_held.TryAdd(vk, key) && _held.Count == 1)
+            {
+                StartHook();
+                _repeat ??= new Timer(_ => Repeat(), null, RepeatMs, RepeatMs);
+            }
         }
         _log.LogInformation("Key held: {Key}", key);
     }
@@ -63,9 +72,28 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
         lock (_gate)
         {
             Send(vk, up: true);
-            if (_held.Remove(vk) && _held.Count == 0) StopHook();
+            if (_held.Remove(vk) && _held.Count == 0)
+            {
+                StopHook();
+                _repeat?.Dispose();
+                _repeat = null;
+            }
         }
         _log.LogInformation("Key let go: {Key}", key);
+    }
+
+    /// <summary>Presses the held keys again (no log: twice a second). Under the same lock as <see cref="Up"/>, so a key
+    /// that was just let go is never pressed again.</summary>
+    private void Repeat()
+    {
+        lock (_gate)
+        {
+            foreach (var vk in _held.Keys)
+            {
+                try { Send(vk, up: false); }
+                catch { } // an admin window in front for a moment: the next round tries again
+            }
+        }
     }
 
     // ---------- the hook (only while a key is held) ----------
@@ -152,6 +180,8 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
     {
         lock (_gate)
         {
+            _repeat?.Dispose();
+            _repeat = null;
             foreach (var vk in _held.Keys) { try { Send(vk, up: true); } catch { } } // never leave a key stuck
             _held.Clear();
         }
