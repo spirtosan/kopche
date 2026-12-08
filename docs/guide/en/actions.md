@@ -55,6 +55,10 @@ To turn one on:
 
 **Example:** a "Show desktop" key. Turn on *Press keys*. Then make a new key → *Press keys* → Keys: `Win+D`.
 
+**Tip: avoid F11 in shortcuts.** Many games use F11 for full screen, even when Ctrl or Shift is held. Example: a
+Discord shortcut `Ctrl+Shift+F11` made the game leave full screen. Use `Ctrl+Shift+F9` instead. The key form shows an
+orange note when the keys contain F11.
+
 To turn it off again, click the switch again. Kopche doesn't ask.
 
 ### For people who like editing the file

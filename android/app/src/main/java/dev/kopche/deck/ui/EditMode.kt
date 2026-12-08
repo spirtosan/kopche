@@ -556,6 +556,11 @@ private fun ParamInput(vm: DeckViewModel, f: ParamField, value: JsonElement?, se
                     keyboardOptions = KeyboardOptions(keyboardType = when { number -> KeyboardType.Number; f.format == "url" -> KeyboardType.Uri; else -> KeyboardType.Text }),
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = "param:${f.name}" },
                 )
+                // Games (e.g. Fortnite) switch full screen on F11 even with Ctrl/Shift held: say so under a keys box.
+                if (f.format == "hotkey" && usesF11(text)) Text(
+                    stringResource(R.string.edit_f11_note), color = KColors.Amber, fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "param:${f.name}:f11" },
+                )
                 // While typing: matching names from the list (like the PC page), tap one to pick it.
                 if (text.length >= 2) options.filter { it.label.contains(text, true) }.take(4).forEach { o ->
                     Text(
@@ -712,3 +717,6 @@ internal fun IconPickerDialog(vm: DeckViewModel, onClose: () -> Unit, onPick: (S
         }
     }
 }
+
+/** True when a key combination ("Ctrl+Shift+F11") uses F11, which games often take for full screen. */
+internal fun usesF11(keys: String): Boolean = keys.split('+').any { it.trim().equals("F11", ignoreCase = true) }

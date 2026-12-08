@@ -62,6 +62,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field > span { color: var(--muted); font-size: 13px; }
 .field small.hint { color: var(--muted); font-size: 12px; }
+.field small.warn { color: var(--amber); font-size: 12px; }
 .icon-row { display: flex; gap: 6px; align-items: center; }
 .icon-row input { flex: 1; }
 .icon-preview { width: 40px; height: 40px; min-width: 40px; border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; }

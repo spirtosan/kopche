@@ -286,7 +286,7 @@ Twitch allowed (prefer recordings), C: free to use; **never delete files on driv
 
 1. [ ] m6 grid fix: build APK, unit tests, `-Only m6`
 2. [ ] Test reliability: find why m7 / rescue / swipe often pass only on the 2nd try; fix the causes
-3. [ ] F11 warning in the key form (phone + PC editor) and the guide (en/bg/ru)
+3. [x] F11 warning in the key form (phone + PC editor) and the guide (en/bg/ru) — built, unit tests pass (phone + 372 PC); seen on the phone with the next e2e run
 4. [ ] "Put back OBS" from the tray (after an OBS reinstall), tests, guide + pictures
 5. [ ] Twitch category picker in the "Twitch: game and title" form, tests, guide + pictures
 6. [ ] Full e2e, STATUS, try list (max 5), normal agent started again

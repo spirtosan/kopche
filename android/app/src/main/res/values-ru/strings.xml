@@ -107,6 +107,7 @@
     <string name="edit_short_label_note">Необязательно. Показывается на кнопке вместо названия.</string>
     <string name="edit_name_cut">Название слишком длинное для кнопки и будет обрезано. Добавьте короткое название ниже.</string>
     <string name="edit_short_cut">Короткое название всё ещё слишком длинное и будет обрезано. Попробуйте короче или выберите «Без значка».</string>
+    <string name="edit_f11_note">Игры часто забирают F11 (полный экран), даже с зажатыми Ctrl или Shift. Выберите другую клавишу, например F9.</string>
     <string name="edit_icon">Значок</string>
     <string name="edit_choose_icon">Выбрать значок</string>
     <string name="edit_color">Цвет</string>

@@ -8,7 +8,7 @@ const LANG = ((wanted) => ["en", "bg", "ru"].find((l) => wanted.startsWith(l)) |
   (new URLSearchParams(location.search).get("lang") || navigator.language || "en").toLowerCase());
 const TEXT = {
   en: {
-    title: "Edit keys", screen: "Screen", undo: "Undo", name: "Name", shortName: "Short name on the key", shortNote: "Optional. Shown on the key instead of the name.", icon: "Icon", picture: "Picture", noIcon: "None",
+    title: "Edit keys", screen: "Screen", undo: "Undo", name: "Name", shortName: "Short name on the key", shortNote: "Optional. Shown on the key instead of the name.", f11Note: "Games often take F11 (full screen), even with Ctrl or Shift held. Pick another key, for example F9.", icon: "Icon", picture: "Picture", noIcon: "None",
     color: "Colour", oncolor: "Colour when on", does: "What it does", save: "Save", cancel: "Cancel", delete: "Delete",
     newKey: "New key", editKey: "Edit key", searchIcon: "Search icons: mic, music, light…",
     searchAction: "Search actions…", nothing: "Nothing (a label only)", edit: "Edit", open: "Open folder", back: "Back",
@@ -44,7 +44,7 @@ const TEXT = {
     obsSrc: "Sources (Private from stream)", obsSrcIntro: "Which OBS source is your mic, your game, Discord, the camera… The keys Private chat, Work call and Hold to mute and the tile What the stream hears use them. They change OBS only: you and your friends still hear each other.", obsSrcMissing: "OBS has no source \"{0}\" now",
   },
   bg: {
-    title: "Редактиране на бутони", screen: "Екран", undo: "Отменете", name: "Име", shortName: "Кратко име на бутона", shortNote: "По желание. Показва се на бутона вместо името.", icon: "Икона", picture: "Картинка", noIcon: "Без",
+    title: "Редактиране на бутони", screen: "Екран", undo: "Отменете", name: "Име", shortName: "Кратко име на бутона", shortNote: "По желание. Показва се на бутона вместо името.", f11Note: "Игрите често използват F11 (цял екран), дори с натиснати Ctrl или Shift. Изберете друг клавиш, например F9.", icon: "Икона", picture: "Картинка", noIcon: "Без",
     color: "Цвят", oncolor: "Цвят, когато е включен", does: "Какво прави", save: "Запазете", cancel: "Откажете", delete: "Изтрийте",
     newKey: "Нов бутон", editKey: "Промяна на бутон", searchIcon: "Търсете икони (англ.): mic, music…",
     searchAction: "Търсене на действие…", nothing: "Нищо (само надпис)", edit: "Променете", open: "Отворете папката", back: "Назад",
@@ -80,7 +80,7 @@ const TEXT = {
     obsSrc: "Източници (Лично, не за стрийма)", obsSrcIntro: "Кой източник в OBS е микрофонът, играта, Discord, камерата… Бутоните Личен разговор, Служебен разговор и Задръжте за тишина и плочката Какво чува стриймът ги ползват. Променят само OBS: вие и приятелите ви продължавате да се чувате.", obsSrcMissing: "В OBS вече няма източник „{0}“",
   },
   ru: {
-    title: "Редактирование кнопок", screen: "Экран", undo: "Отменить", name: "Название", shortName: "Короткое название на кнопке", shortNote: "Необязательно. Показывается на кнопке вместо названия.", icon: "Значок", picture: "Картинка", noIcon: "Без",
+    title: "Редактирование кнопок", screen: "Экран", undo: "Отменить", name: "Название", shortName: "Короткое название на кнопке", shortNote: "Необязательно. Показывается на кнопке вместо названия.", f11Note: "Игры часто забирают F11 (полный экран), даже с зажатыми Ctrl или Shift. Выберите другую клавишу, например F9.", icon: "Значок", picture: "Картинка", noIcon: "Без",
     color: "Цвет", oncolor: "Цвет, когда включено", does: "Что делает", save: "Сохранить", cancel: "Отмена", delete: "Удалить",
     newKey: "Новая кнопка", editKey: "Изменение кнопки", searchIcon: "Поиск значков (англ.): mic, music…",
     searchAction: "Поиск действия…", nothing: "Ничего (только надпись)", edit: "Изменить", open: "Открыть папку", back: "Назад",
@@ -723,9 +723,20 @@ function drawParamsInto(box, step, a) {
         }).catch(() => {});
       }
     }
-    box.append(el("label", { class: "field" }, el("span", { text: title }), input));
+    const label = el("label", { class: "field" }, el("span", { text: title }), input);
+    if (p.format === "hotkey") {
+      // Games (e.g. Fortnite) switch full screen on F11 even with Ctrl/Shift held: say so under a keys box.
+      const note = el("small", { class: "warn", text: TEXT.f11Note, "data-test": `f11-${p.name}` });
+      const show = () => { note.hidden = !usesF11(input.value); };
+      input.addEventListener("input", show);
+      show();
+      label.append(note);
+    }
+    box.append(label);
   }
 }
+
+function usesF11(keys) { return String(keys || "").split("+").some((k) => k.trim().toUpperCase() === "F11"); }
 
 // ---------- M13: the steps of a multi-step key ----------
 

@@ -109,6 +109,7 @@
     <string name="edit_short_label_note">Optional. Shown on the key instead of the name.</string>
     <string name="edit_name_cut">This name is too long for the key and will be cut. Add a short name below.</string>
     <string name="edit_short_cut">The short name is still too long and will be cut. Try a shorter one, or choose \"No icon\".</string>
+    <string name="edit_f11_note">Games often take F11 (full screen), even with Ctrl or Shift held. Pick another key, for example F9.</string>
     <string name="edit_icon">Icon</string>
     <string name="edit_choose_icon">Choose icon</string>
     <string name="edit_color">Colour</string>
