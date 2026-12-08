@@ -10,9 +10,10 @@ a physical button.
 | **Agent** (`/agent`) | Windows tray app: runs actions, watches real state, serves the decks | C# / .NET 10 |
 | **Deck** (`/android`) | Android app: draws keys, sends presses, haptics + sounds | Kotlin + Jetpack Compose, minSdk 26 |
 
-Status: **M28 done** (editors on the PC and the phone, live tiles, OBS, sound and apps, user guide in English, Bulgarian
+Status: **M33 done** (editors on the PC and the phone, live tiles, OBS, sound and apps, user guide in English, Bulgarian
 and Russian, restore points and Export/Import, "Private from stream" keys for OBS, settings on a PC page, USB cable
-without setup, a **Twitch chat tab** on the deck, up to 6 tabs on wide screens, swipe between tabs). See [docs/STATUS.md](docs/STATUS.md) and [docs/milestones.md](docs/milestones.md).
+without setup, a **Twitch chat tab** on the deck, up to 6 tabs on wide screens, swipe between tabs, stream and Twitch keys, game push-to-talk, OBS in restore points,
+key names that fit). See [docs/STATUS.md](docs/STATUS.md) and [docs/milestones.md](docs/milestones.md).
 
 ## Get it
 
@@ -32,7 +33,7 @@ The **[user guide](docs/guide/README.md)** (English, Български, Рус�
 - [Recipes](docs/recipes.md) — layouts, keys, state expressions, multi-step recipes
 - [UX](docs/ux.md) — deck screens, colours, haptic and sound language, screen-off, OEM guidance
 - [Testing](docs/testing.md) — unit, schema, integration and real-phone E2E tests (all automated)
-- [Milestones](docs/milestones.md) — M0…M28 with definitions of done
+- [Milestones](docs/milestones.md) — M0…M33 with definitions of done
 
 ## Repo layout
 

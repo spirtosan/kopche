@@ -54,7 +54,7 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 - ~~**Windows "Do not disturb" from a key**~~ (dropped, see above) (Focus assist on/off, so Teams and Windows pop-ups stay off the stream).
 - → M23 **Kopche creates the OBS audio sources for you** (one button: Application Audio Capture for the game, Discord and
   music; Desktop Audio off) instead of the step-by-step guide.
-- → M21 **Import: merge instead of replace** (take only some tabs or keys from a file).
+- → M21 **Import: merge instead of replace** (take only some tabs or keys from a file). User 2026-12-08: a possible feature only.
 - **Read temperatures from MSI Afterburner / HWiNFO / GPU-Z shared memory** (no admin helper needed when one of them runs).
 - → M18 **e2e m7 is flaky in the full run**: the phone sometimes moves to another tab (auto tab by app in front?) just
   before "add a wait step"; make the test pick the key's tab first.
@@ -99,5 +99,5 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 - **Tray tooltip mojibake** (user, 2026-12-08): "Kopche â€“ No decks connected". Fixed 2026-12-08 (the source had the garbled dash baked in; a test now guards all texts).
 - **Game push-to-talk on a mouse side button** (M32 follow-up): many players bind push-to-talk to Mouse 4 / Mouse 5.
   The key form takes keyboard keys only; holding a mouse button (SendInput XBUTTON) would need its own check (a held
-  mouse button may change clicks in the game). Ask first.
-- **"Put back OBS" from the tray** after a reinstall (today: PC editor → Restore points, or Import → the file).
+  mouse button may change clicks in the game). Ask first. User 2026-12-08: good idea, not urgent (their side buttons are used in games).
+- **"Put back OBS" from the tray** after a reinstall (today: PC editor → Restore points, or Import → the file). User 2026-12-08: worth it, later.

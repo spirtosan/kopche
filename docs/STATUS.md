@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-08 evening (tray tooltip dash fixed; M33 Key names that fit done, commit only, waiting for the user's try; see "Next session" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-08 evening (M33 Key names that fit + tray fixes done and tried; released v0.5.0; next: plan M31 full screen, see "Next session" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -273,18 +273,22 @@ connected" while a deck was connected: the tray counted before the phone was mar
 counts the server's connected phones (test added). Note: e2e runs leave the agent running in test mode: start the
 normal agent again after a run (the user saw the test copy's tray).
 
-### Next session
+### Next session (decided with the user 2026-12-08 evening)
 
-0. **Look first:** in 1 of 4 `labels` runs the phone's key form opened EMPTY (no name, no icon, no error) for an
-   existing key (screenshot artifacts/e2e/labels-full-fail.png; phone log already rolled over). Find out why
-   (detail answer empty? a second tap?) — people would see this too.
-1. M33 tried by the user 2026-12-08 evening: OK after the margin fix (short name, orange note, two lines all OK).
-2. Full e2e 2026-12-08 evening: ALL PASSED (211); `labels` and `rescue` needed a second try once. The `labels` form
-   steps now retry their tap (3 runs in a row passed); `rescue` joins m6 / m7 as an occasional timing miss.
-3. Push + new release (everything since M30 is commit only) — the user's OK first. Suggested start of the next session.
-4. Then plan M31 Full screen in one move with the user. Small ideas waiting for a choice: game push-to-talk on a
-   mouse side button, a Twitch game picker list, which app opens which tab in the PC editor, "Put back OBS" from the
-   tray. Maybe: make the full e2e faster (it is ~30 min now: every part pairs from a cleared app).
+Released **v0.5.0** (pushed + tag) the same evening: M26, M29, M30, M32, M33 and the tray fixes.
+
+1. **Talk about and start M31 "Full screen in one move"** — an easy way (shortcut / gesture / button): brainstorm
+   with the user first, then build.
+2. After M31: **faster tests** — think about it. The user: tests may stay long as long as they are reliable.
+3. The empty key form seen once in e2e (artifacts/e2e/labels-full-fail.png): check only if it shows up again.
+
+User's decisions on the other ideas (2026-12-08):
+- Game push-to-talk on mouse side buttons: good idea, not urgent (the user's side buttons are taken in games:
+  weapon change in Fortnite, summoner spell in LoL).
+- Which program opens which tab from the PC editor: a possible feature only (not sure it's needed).
+- "Put back OBS" from the tray after a reinstall: worth it, later.
+- "Make this deck reliable": counts as working unless proven otherwise.
+- Full en/bg/ru side-by-side check: from time to time in the future, not now.
 
 ## Plan of the block (2026-12-07)
 

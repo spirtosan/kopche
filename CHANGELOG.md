@@ -4,6 +4,27 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+### Added
+- **Stream keys**: **Camera on stream** (shows / hides the camera source in every scene that has it), **Camera for all
+  apps** (Windows' own camera switch: the camera light really goes off for every program, OBS too) and **Talk**
+  (game sound off for you, mic off on stream; tap again = back)
+- **Game push-to-talk** key: Kopche holds the game's push-to-talk key (default Pause) only while the game is in front,
+  so your party hears you; amber with ⏸ while paused (game not in front, or Talk on), let go when Kopche quits
+- **Twitch: game and title** key: sets the stream's category, title, language and tags on Twitch (one key per game).
+  Log in once on the PC Settings page with your own Twitch app's Client ID; the login is never in backups or exports
+- **OBS in restore points**: tick "Include OBS scenes and settings" (Restore points): points saved by hand, exports
+  and the weekly copy also keep OBS's scenes, profiles, their pictures and a stream folder you pick (never the stream
+  key). **Put back OBS** while OBS is closed; the old files are copied aside first
+- **Key names that fit**: a name that needs two lines gets room (smaller icon, then smaller letters); keys with a
+  number or a row of small icons get two lines too. New optional **Short name on the key** (phone and PC): the key
+  shows it, the form keeps the full name. The phone's key form shows the key at its real size and says in orange when
+  a name will be cut
+
+### Fixed
+- Tray tooltip read "Kopche â€” …" (broken dash) and sometimes "No decks connected" while a deck was connected
+
 ## [0.4.0] - 2026-12-07
 
 ### Added
