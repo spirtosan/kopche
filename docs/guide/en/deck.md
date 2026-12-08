@@ -55,3 +55,20 @@ Kopche can also switch tabs by itself when an app is in front on the PC, see [Ph
 
 If you don't touch the deck for a while, the screen goes dark to save it. **The first touch only wakes it up.**
 It never presses a key. You can change the time in Settings → *Screen when not used*.
+
+## Full screen
+
+Full screen hides the phone's own bars (clock and battery at the top, buttons at the bottom). The keys get more room.
+
+- **Swipe up** on the keys: full screen on. **Swipe down**: the bars come back.
+- Start the swipe in the middle of the screen. Near the top or bottom edge the phone takes the swipe for itself.
+- The key under your finger is not pressed.
+- Or tap the small **full screen button** next to the gear. It stays there in full screen too.
+- On the *Chat* tab a swipe scrolls the chat. Use the button there.
+
+![The full screen button next to the gear](img/phone-fullscreen.png)
+
+**Example:** the phone stands next to your keyboard. Swipe up once: the bars are gone. Want to see the phone's
+notifications? Swipe down, or tap the button.
+
+Don't want the swipe or the button? Turn them off in Settings → *Dedicated deck*.

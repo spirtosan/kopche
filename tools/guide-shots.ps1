@@ -68,13 +68,13 @@ function Hold([string]$prefix) {
 }
 
 # Phone screenshot → cropped (system bars, when given) and scaled to at most 1400 px wide.
-function Save-Phone([string]$file, [switch]$Pair, [switch]$TopBar) {
+function Save-Phone([string]$file, [switch]$Pair, [switch]$TopBar, [switch]$Full) {  # -Full: full screen is on (no status bar to cut)
     $raw = "$file.raw.png"
     cmd /c "`"$adb`" -s $Serial exec-out screencap -p > `"$raw`""
     $top = 0; $right = 0; $bottom = 0
     if ($TopBar) {  # just the deck's top bar and the first keys under it (status bar cut off)
         $i = [Drawing.Image]::FromFile($raw); $h = $i.Height; $i.Dispose()
-        $top = 130; $bottom = [math]::Max(0, $h - 130 - 560)
+        $top = if ($Full) { 0 } else { 130 }; $bottom = [math]::Max(0, $h - $top - 560)
     }
     if ($Pair) {  # status bar, nav bar and everything from the list of found PCs (it shows the network address) down
         $i = [Drawing.Image]::FromFile($raw); $land = $i.Width -gt $i.Height; $i.Dispose()
@@ -197,6 +197,7 @@ foreach ($l in $Lang) {
     if (-not (Wait-Until { Get-Node 'key:mic' } 20000)) { throw "deck did not come back ($l)" }
     Start-Sleep 2
     Save-Phone (Join-Path $img 'phone-deck.png')
+    Save-Phone (Join-Path $img 'phone-fullscreen.png') -TopBar -Full   # M31: the full screen button next to the gear
     Hold 'status:'; Start-Sleep 1
     Save-Phone (Join-Path $img 'phone-settings.png')
     Tap-Scroll 'settings:edit' 'settings' 1200

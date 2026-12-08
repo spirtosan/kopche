@@ -58,7 +58,10 @@ The program name is in Task Manager → *Details*. Save the file; Kopche picks i
 For a phone that is only a deck now:
 
 - **Open when the phone starts**.
-- **Full screen** — hides the phone's bars. Swipe from the edge to see them for a moment.
+- **Full screen** — hides the phone's bars. Swipe from the edge to see them for a moment. Quicker: swipe up or down
+  on the keys, or tap the button next to the gear, see [Full screen](deck.md#full-screen).
+- **Swipe up or down on the keys for full screen** — on by default.
+- **Full screen button at the top** — on by default.
 - **Make this deck reliable** — see below.
 
 ## Make this deck reliable

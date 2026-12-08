@@ -46,7 +46,7 @@ param(
     [string[]]$Only
 )
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'rescue', 'network', 'stream', 'gameptt', 'labels' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'fullscreen', 'rescue', 'network', 'stream', 'gameptt', 'labels' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -116,6 +116,10 @@ function Get-Node([string]$descPrefix) {
     }
 }
 function Get-KeyNode([string]$keyId) { Get-Node "key:$keyId " }
+function Get-Boxes([string]$descPrefix) {
+    Get-UiNodes | Where-Object { $_.'content-desc' -like "$descPrefix*" -and $_.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]' } |
+        ForEach-Object { [pscustomobject]@{ L = [int]$Matches[1]; T = [int]$Matches[2]; R = [int]$Matches[3]; B = [int]$Matches[4] } }
+}
 
 function Stop-Agent {
     Get-Process Kopche.Agent -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -280,10 +284,6 @@ Save-Screenshot '1-connected.png'
 if (Want 'hint') { Start-Part 'hint'; do {
 # ---------- "Hold for Settings" hint: fresh app -> shown; quick tap keeps it; Settings once -> gone for good ----------
 # Runs first: it needs the fresh (just cleared) app, before any other part opens Settings.
-function Get-Boxes([string]$descPrefix) {
-    Get-UiNodes | Where-Object { $_.'content-desc' -like "$descPrefix*" -and $_.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]' } |
-        ForEach-Object { [pscustomobject]@{ L = [int]$Matches[1]; T = [int]$Matches[2]; R = [int]$Matches[3]; B = [int]$Matches[4] } }
-}
 $hint = Wait-Until { Get-Node 'hint:settings' } 5000
 Add-Result 'fresh app shows "Hold for Settings" by the gear' ([bool]$hint) $(if ($hint) { $hint.Desc })
 $hb = @(Get-Boxes 'hint:settings') | Select-Object -First 1
@@ -1857,6 +1857,71 @@ try {
     [void](Open-Settings)
     if (Find-Node 'swipe-tabs:false') { [void](Tap-Node 'swipe-tabs:false') }
     Close-Settings
+}
+} while (Retry-Part) }
+if (Want 'fullscreen') { Start-Part 'fullscreen'; do {
+# ---------- M31: full screen in one move: swipe up / down on the keys, the small button, both can be turned off ----------
+function Test-StatusBar { $l = (Invoke-Adb shell dumpsys window) -join "`n"; if ($l -match 'type=statusBars frame=\S+ visible=(true|false)') { $Matches[1] -eq 'true' } }
+function Get-FsState { $n = Get-Node 'fullscreen:'; if ($n) { $n.Desc -replace '^fullscreen:', '' } }
+function Swipe-Keys([double]$fromShare, [int]$dy) {  # starts at $fromShare of the key area's height, moves $dy px (minus = up)
+    $b = @(Get-Boxes 'pager:') | Select-Object -First 1
+    if (-not $b) { return }
+    $x = [int](($b.L + $b.R) / 2); $y = [int]($b.T + ($b.B - $b.T) * $fromShare)
+    Invoke-Adb shell input swipe $x $y $x ($y + $dy) 300 | Out-Null
+    Start-Sleep -Milliseconds 1000
+}
+function Get-Presses([long]$since) { @(Get-Events $since | Where-Object { $_.kind -eq 'press-received' }) }
+$fsWas = $null
+try {
+    Tap-Node 'profile:work' | Out-Null
+    [void](Wait-Until { Get-KeyNode 'mic' } 5000)
+    $fsWas = Get-FsState
+    if ($fsWas -eq 'on') { $n = Get-Node 'fullscreen:'; Invoke-Adb shell input tap $n.X $n.Y | Out-Null; [void](Wait-Until { (Get-FsState) -eq 'off' } 3000) }
+
+    $since = (Invoke-RestMethod "$test/health").lastEvent
+    Swipe-Keys 0.5 -500
+    $on = [bool](Wait-Until { if ((Get-FsState) -eq 'on' -and (Test-StatusBar) -eq $false) { $true } } 5000)
+    Save-Screenshot 'm31-full-on.png'
+    Swipe-Keys 0.5 500
+    $off = [bool](Wait-Until { if ((Get-FsState) -eq 'off' -and (Test-StatusBar)) { $true } } 5000)
+    $p = Get-Presses $since
+    Add-Result 'full screen: swipe up turns it on, swipe down off' ($on -and $off) "on=$on off=$off"
+    Add-Result 'full screen: the swipe presses no key' ($p.Count -eq 0) (($p | ForEach-Object { $_.data.keyId }) -join ', ')
+
+    Swipe-Keys 0.95 -600   # starts at the bottom edge of the key area: not this gesture
+    Add-Result 'full screen: a swipe from the edge does nothing' ((Get-FsState) -eq 'off')
+
+    $n = Get-Node 'fullscreen:off'
+    if ($n) { Invoke-Adb shell input tap $n.X $n.Y | Out-Null }
+    $bOn = [bool](Wait-Until { if ((Get-FsState) -eq 'on' -and (Test-StatusBar) -eq $false) { $true } } 5000)
+    $n = Get-Node 'fullscreen:on'
+    if ($n) { Invoke-Adb shell input tap $n.X $n.Y | Out-Null }
+    $bOff = [bool](Wait-Until { if ((Get-FsState) -eq 'off' -and (Test-StatusBar)) { $true } } 5000)
+    Add-Result 'full screen: the button turns it on and off' ($bOn -and $bOff) "on=$bOn off=$bOff"
+
+    $layout = [IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json
+    $chatTab = @($layout.profiles) | Where-Object { $_.kind -eq 'chat' } | Select-Object -First 1
+    if ($chatTab -and (Get-Node "profile:$($chatTab.id)")) {
+        Tap-Node "profile:$($chatTab.id)" | Out-Null; Start-Sleep -Milliseconds 800
+        Swipe-Keys 0.5 -500
+        Add-Result 'full screen: no swipe on the chat tab (it scrolls)' ((Get-FsState) -eq 'off')
+        Tap-Node 'profile:work' | Out-Null; Start-Sleep -Milliseconds 800
+    } else { Add-Result 'full screen: no swipe on the chat tab' $true 'skipped: no chat tab on screen' }
+
+    [void](Open-Settings)
+    $sw = (Tap-Node 'full-swipe:true') -and [bool](Wait-Until { Get-Node 'full-swipe:false' } 3000)
+    $bt = (Tap-Node 'full-button:true') -and [bool](Wait-Until { Get-Node 'full-button:false' } 3000)
+    Close-Settings
+    Swipe-Keys 0.5 -500
+    Add-Result 'full screen: swipe and button can be turned off' ($sw -and $bt -and (Test-StatusBar) -and -not (Get-Node 'fullscreen:'))
+} catch {
+    Add-Result 'full screen check ran' $false $_.Exception.Message
+} finally {
+    [void](Open-Settings)
+    if (Find-Node 'full-swipe:false') { [void](Tap-Node 'full-swipe:false') }
+    if (Find-Node 'full-button:false') { [void](Tap-Node 'full-button:false') }
+    Close-Settings
+    if ($fsWas -eq 'on' -and (Get-FsState) -eq 'off') { $n = Get-Node 'fullscreen:off'; Invoke-Adb shell input tap $n.X $n.Y | Out-Null }
 }
 } while (Retry-Part) }
 if (Want 'rescue') { Start-Part 'rescue'; do {

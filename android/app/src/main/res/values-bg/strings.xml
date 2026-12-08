@@ -59,6 +59,9 @@
     <string name="settings_dedicated">Отделен пулт</string>
     <string name="settings_start_on_boot">Отваряйте при включване на телефона</string>
     <string name="settings_full_screen">Цял екран (плъзнете от ръба за лентите)</string>
+    <string name="settings_full_screen_swipe">Плъзнете нагоре или надолу по бутоните за цял екран</string>
+    <string name="settings_full_screen_button">Бутон за цял екран горе</string>
+    <string name="full_screen_tip">Съвет: плъзнете нагоре по бутоните за цял екран, надолу – за връщане.</string>
     <string name="settings_reliable">Направете пулта надежден</string>
     <string name="rel_title">Направете пулта надежден</string>
     <string name="rel_intro">Телефоните спират приложения, за да пестят батерия. Включете това веднъж за %1$s:</string>

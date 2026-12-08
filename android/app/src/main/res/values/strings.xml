@@ -61,6 +61,9 @@
     <string name="settings_dedicated">Dedicated deck</string>
     <string name="settings_start_on_boot">Open when the phone starts</string>
     <string name="settings_full_screen">Full screen (swipe from the edge for the bars)</string>
+    <string name="settings_full_screen_swipe">Swipe up or down on the keys for full screen</string>
+    <string name="settings_full_screen_button">Full screen button at the top</string>
+    <string name="full_screen_tip">Tip: swipe up on the keys for full screen, down to go back.</string>
     <string name="settings_reliable">Make this deck reliable</string>
     <string name="rel_title">Make this deck reliable</string>
     <string name="rel_intro">Phones stop apps to save battery. Switch these on once for %1$s:</string>

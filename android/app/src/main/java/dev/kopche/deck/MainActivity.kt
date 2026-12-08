@@ -123,6 +123,15 @@ class MainActivity : ComponentActivity() {
                             chat = chat,
                             swipeTabs = screen.swipeTabs,
                             onSwipeTab = vm::swipeToTab,
+                            fullScreen = dedicated.fullScreen,
+                            fullScreenSwipe = dedicated.fullScreenSwipe && !editMode,
+                            fullScreenButton = dedicated.fullScreenButton,
+                            onFullScreen = { on, by ->
+                                if (on != dedicated.fullScreen && fb.haptics)
+                                    window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                                if (vm.setFullScreen(on, by)) android.widget.Toast.makeText(this@MainActivity,
+                                    getString(R.string.full_screen_tip), android.widget.Toast.LENGTH_LONG).show()
+                            },
                             usbNote = if (usbNoteOpen && !settingsHint && state.connection.state == dev.kopche.deck.state.Conn.CONNECTED &&
                                 state.connection.transport == "wifi" && state.layout != null) dev.kopche.deck.ui.UsbNoteCallbacks(
                                 onHow = {

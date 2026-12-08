@@ -40,6 +40,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.composed
+import dev.kopche.deck.state.FullScreenSwipe
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -77,10 +82,19 @@ fun DeckScreen(
     /** M28: swiping past a tab's first/last page opens the previous/next tab at the top (phone setting). */
     swipeTabs: Boolean = true,
     onSwipeTab: (String, Int) -> Unit = { id, page -> onSelectProfile(id); onSelectPage(page) },
+    /** M31: full screen is on now. */
+    fullScreen: Boolean = false,
+    /** M31: swipe up / down on the keys switches full screen (never on the chat tab: it scrolls up and down). */
+    fullScreenSwipe: Boolean = false,
+    /** M31: the small full-screen button next to the gear. */
+    fullScreenButton: Boolean = false,
+    /** M31: (wanted state, "swipe" / "button"). */
+    onFullScreen: (Boolean, String) -> Unit = { _, _ -> },
 ) {
     val view = LocalView.current
     Column(Modifier.fillMaxSize().background(KColors.Background).systemBarsPadding()) {
-        TopBar(state, onSelectProfile, onOpenSettings, settingsHint)
+        TopBar(state, onSelectProfile, onOpenSettings, settingsHint,
+            fullScreenButton = if (fullScreenButton) ({ onFullScreen(!fullScreen, "button") }) else null, fullScreen = fullScreen)
         if (usbNote != null && edit == null) UsbNoteBar(usbNote)
         val chatTab = state.profile?.isChat == true
         // A chat tab has no keys: "Add" is not offered there.
@@ -88,7 +102,11 @@ fun DeckScreen(
 
         val layout = state.layout
         val profile = state.profile
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.weight(1f).fillMaxWidth()
+                .fullScreenSwipe(fullScreenSwipe && !chatTab && layout != null) { on -> onFullScreen(on, "swipe") },
+            contentAlignment = Alignment.Center,
+        ) {
             when {
                 layout == null || profile == null -> Text(stringResource(R.string.waiting_layout), color = KColors.Muted)
                 state.location?.folderId != null && !profile.isChat -> KeyGrid(state.visibleKeys, layout.grid, state, view, onPress, onHold, edit)
@@ -230,7 +248,10 @@ private fun SettingsHintPill(flashes: Int) {
 }
 
 @Composable
-private fun TopBar(state: DeckState, onSelectProfile: (String) -> Unit, onOpenSettings: () -> Unit, settingsHint: Boolean) {
+private fun TopBar(
+    state: DeckState, onSelectProfile: (String) -> Unit, onOpenSettings: () -> Unit, settingsHint: Boolean,
+    fullScreenButton: (() -> Unit)? = null, fullScreen: Boolean = false,
+) {
     val c = state.connection
     val (dot, text) = when (c.state) {
         Conn.CONNECTED -> KColors.Green to stringResource(R.string.status_connected, c.agentName ?: c.host)
@@ -278,6 +299,18 @@ private fun TopBar(state: DeckState, onSelectProfile: (String) -> Unit, onOpenSe
         var flashes by remember { mutableIntStateOf(0) }
         if (settingsHint) SettingsHintPill(flashes)
         else if (c.state == Conn.CONNECTED) Text(transport, color = KColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp))
+        // M31: full screen on / off in one tap. Kopche's own bar stays in full screen, so this is always in reach.
+        val nowFsButton by rememberUpdatedState(fullScreenButton)
+        if (fullScreenButton != null) Box(
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .semantics { contentDescription = "fullscreen:${if (fullScreen) "on" else "off"}" }
+                .pointerInput(Unit) { detectTapGestures(onTap = { nowFsButton?.invoke() }) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(if (fullScreen) "fullscreen_exit" else "fullscreen", fontFamily = Symbols, fontSize = 24.sp, color = KColors.Muted)
+        }
         // Settings gear with the connection dot as its hole (green / amber / red). Long-press opens settings (a stray
         // tap never leaves the deck). One button only: a second dot nearby was easy to mistake for it.
         val hintNow by rememberUpdatedState(settingsHint)
@@ -336,3 +369,39 @@ class EditCallbacks(
     /** M13: open "Tabs and pages". */
     val onTabs: () -> Unit = {},
 )
+
+/**
+ * M31: swipe up / down on the keys = full screen on / off ([FullScreenSwipe] has the rules). Watches the touch before
+ * the keys and the pager do; once the move is clearly up or down it takes the touch, so the key under the finger is not
+ * pressed (a hold key is let go) and the pages don't move. Switches at most once per touch.
+ */
+private fun Modifier.fullScreenSwipe(enabled: Boolean, onSwipe: (Boolean) -> Unit): Modifier = composed {
+    val nowEnabled by rememberUpdatedState(enabled)
+    val nowOnSwipe by rememberUpdatedState(onSwipe)
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!nowEnabled || !FullScreenSwipe.startsInMiddle(down.position.y, size.height.toFloat())) return@awaitEachGesture
+            val slop = viewConfiguration.touchSlop
+            val distance = 64.dp.toPx()
+            var claimed = false
+            var switched = false
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                if (e.changes.size > 1) break // two fingers: not this gesture
+                val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                if (!c.pressed) break
+                val d = c.position - down.position
+                if (!claimed) when (FullScreenSwipe.claim(d.x, d.y, slop)) {
+                    FullScreenSwipe.Claim.VERTICAL -> claimed = true
+                    FullScreenSwipe.Claim.NOT_MINE -> break
+                    FullScreenSwipe.Claim.UNDECIDED -> {}
+                }
+                if (claimed) {
+                    c.consume()
+                    if (!switched) FullScreenSwipe.result(d.y, distance)?.let { switched = true; nowOnSwipe(it) }
+                }
+            }
+        }
+    }
+}

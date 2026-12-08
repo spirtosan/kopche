@@ -151,6 +151,8 @@ fun SettingsDialog(
             Text(stringResource(R.string.settings_dedicated), color = KColors.Content, fontSize = 16.sp)
             ToggleRow(stringResource(R.string.settings_start_on_boot), dedicated.startOnBoot, "dedicated-boot") { onDedicated(dedicated.copy(startOnBoot = it)) }
             ToggleRow(stringResource(R.string.settings_full_screen), dedicated.fullScreen, "dedicated-full") { onDedicated(dedicated.copy(fullScreen = it)) }
+            ToggleRow(stringResource(R.string.settings_full_screen_swipe), dedicated.fullScreenSwipe, "full-swipe") { onDedicated(dedicated.copy(fullScreenSwipe = it)) }
+            ToggleRow(stringResource(R.string.settings_full_screen_button), dedicated.fullScreenButton, "full-button") { onDedicated(dedicated.copy(fullScreenButton = it)) }
             TextButton(onClick = onReliable, modifier = Modifier.semantics { contentDescription = "settings:reliable" }) { Text(stringResource(R.string.settings_reliable)) }
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = KColors.GreySurface)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

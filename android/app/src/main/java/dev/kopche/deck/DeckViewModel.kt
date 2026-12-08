@@ -269,15 +269,42 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
     fun dimNow() = _dimRequests.update { it + 1 }
 
     /** Dedicated-deck mode (docs/ux.md §8): open on boot (read by [BootReceiver]), full screen. */
-    data class Dedicated(val startOnBoot: Boolean = false, val fullScreen: Boolean = false)
+    data class Dedicated(
+        val startOnBoot: Boolean = false,
+        val fullScreen: Boolean = false,
+        /** M31: swipe up / down on the keys turns full screen on / off. */
+        val fullScreenSwipe: Boolean = true,
+        /** M31: the small full-screen button next to the gear. */
+        val fullScreenButton: Boolean = true,
+    )
 
-    private val _dedicated = MutableStateFlow(Dedicated(prefs.getBoolean(BootReceiver.PREF_START_ON_BOOT, false), prefs.getBoolean("fullScreen", false)))
+    private val _dedicated = MutableStateFlow(Dedicated(
+        prefs.getBoolean(BootReceiver.PREF_START_ON_BOOT, false), prefs.getBoolean("fullScreen", false),
+        prefs.getBoolean("fullScreenSwipe", true), prefs.getBoolean("fullScreenButton", true),
+    ))
     val dedicated: StateFlow<Dedicated> = _dedicated
 
     fun setDedicated(d: Dedicated) {
         _dedicated.value = d
-        prefs.edit().putBoolean(BootReceiver.PREF_START_ON_BOOT, d.startOnBoot).putBoolean("fullScreen", d.fullScreen).apply()
-        KLog.i("SETTINGS", "event" to "dedicated", "boot" to d.startOnBoot, "fullScreen" to d.fullScreen)
+        prefs.edit().putBoolean(BootReceiver.PREF_START_ON_BOOT, d.startOnBoot).putBoolean("fullScreen", d.fullScreen)
+            .putBoolean("fullScreenSwipe", d.fullScreenSwipe).putBoolean("fullScreenButton", d.fullScreenButton).apply()
+        KLog.i("SETTINGS", "event" to "dedicated", "boot" to d.startOnBoot, "fullScreen" to d.fullScreen,
+            "swipe" to d.fullScreenSwipe, "button" to d.fullScreenButton)
+    }
+
+    /**
+     * M31: full screen on / off in one move ([by] = "swipe" or "button"). Returns true when this is the first use of
+     * the button while the swipe is on: the caller then shows the tip that the swipe does the same.
+     */
+    fun setFullScreen(on: Boolean, by: String): Boolean {
+        val d = _dedicated.value
+        if (d.fullScreen == on) return false
+        _dedicated.value = d.copy(fullScreen = on)
+        prefs.edit().putBoolean("fullScreen", on).apply()
+        KLog.i("SETTINGS", "event" to "full-screen", "on" to on, "by" to by)
+        if (by != "button" || !d.fullScreenSwipe || prefs.getBoolean("fullScreenTipShown", false)) return false
+        prefs.edit().putBoolean("fullScreenTipShown", true).apply()
+        return true
     }
 
     fun setScreen(s: ScreenSettings) {
