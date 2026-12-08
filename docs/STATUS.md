@@ -257,6 +257,18 @@ remembered after a restart; let go on exit. Works right away (not a risky action
 - Found: some key labels are cut (e.g. "Стриймът чу…"): the user wants to look at it later (IDEAS.md).
 - Picture script: the "Program sounds" window sometimes still loads when tapped; it now waits for the list.
 
+### Next session (planned 2026-12-08 evening) — start with a short report + next steps, save tokens
+
+User's M32 try (2026-12-08): solo game with voice chat on, push-to-talk indicator works (its sound is quiet, a game
+setting we can't change: fine); Alt+Tab fine (maybe a small hiccup at the start, counts as OK); green/amber fine; the
+key can be turned on outside the game too. M32 counts as OK.
+To do next:
+1. **Tray tooltip shows broken symbols:** hovering the tray icon reads `Kopche â€“ No decks connected` (the "–" dash is
+   decoded wrongly: a UTF-8 vs. ANSI problem in the tray text / resources). Fix, check all three languages.
+2. **Cut-off key labels** (user's list): Gaming tab "Stream he…", "Discord …", "Discord s…", "Cam on s…",
+   "Fortnite …"; Стрийм tab "Twitch:L…", "Twitch:F…". Plan the fix with the user (shorter names, two lines, smaller text?).
+3. Still open from before: push + release only with the user's OK.
+
 ## Plan of the block (2026-12-07)
 
 Plan: docs/milestones.md "Next work block". The user's own stream setup (what was already done in OBS, decisions,

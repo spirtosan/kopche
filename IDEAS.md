@@ -94,8 +94,9 @@ New ideas go here so the current milestone stays focused. Pick from this list on
   "Kopche holds the key" + "game in front". Alt+Tab: Kopche lets go when the game leaves the front and presses again
   when it comes back (start sound heard on each return). Send the key only while the game is in front (F7 = caret
   browsing in Chrome). Talk would let go of it + mute game sound (already does the sound). Not built yet: plan first.
-- **Cut-off text on some keys** (user, 2026-12-08): some key labels are cut, so it is not clear what they do. Check
-  together with the user which keys (later).
+- **Cut-off text on some keys** (user, 2026-12-08): Gaming "Stream he…", "Discord …", "Discord s…", "Cam on s…",
+  "Fortnite …"; Стрийм "Twitch:L…", "Twitch:F…". Next session (docs/STATUS.md).
+- **Tray tooltip mojibake** (user, 2026-12-08): "Kopche â€“ No decks connected". Next session.
 - **Game push-to-talk on a mouse side button** (M32 follow-up): many players bind push-to-talk to Mouse 4 / Mouse 5.
   The key form takes keyboard keys only; holding a mouse button (SendInput XBUTTON) would need its own check (a held
   mouse button may change clicks in the game). Ask first.
