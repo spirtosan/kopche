@@ -59,6 +59,10 @@ The first time, check it in the game: most games show a mic icon or play a short
   ![Talk is on: Party waits (amber)](img/phone-game-ptt-talk.png)
 - **You press the key yourself.** When you let go of it, the game would stop. So Kopche presses it again at once:
   while the deck key is on, your party keeps hearing you.
+- **Game menus.** Many games forget a held key when a menu opens or closes. Example: in Fortnite you press Esc,
+  or close the inventory. Your party would stop hearing you. So right after each menu change, Kopche lets go of
+  the key for a moment and presses it again. You may hear the push-to-talk sound once when you leave a menu:
+  that is Kopche bringing your voice back.
 - **Kopche closes or restarts.** Kopche lets go of the key first. After a restart the deck key is off: tap it again.
 
 ## Example: Fortnite

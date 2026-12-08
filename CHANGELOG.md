@@ -9,6 +9,12 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   under your finger is not pressed), or tap the small full screen button next to the gear. Both can be turned off in
   the phone's Settings; the old Full screen switch stays.
 
+### Fixed
+- **Game push-to-talk** no longer goes quiet after a game menu: games such as Fortnite forget a held key when a menu
+  opens or closes, so Kopche presses it again right after (it notices Esc and the mouse pointer appearing or
+  disappearing). You may hear the game's push-to-talk sound once when you leave a menu.
+- Keys sent by Kopche now carry the keyboard's scan code, like a real keyboard (some games read only that).
+
 ## [0.5.0] - 2026-12-08
 
 ### Added

@@ -9,10 +9,12 @@ namespace Kopche.Platform.Windows;
 /// a key, a low-level keyboard hook (on its own small thread with a message loop) watches for the person letting go of
 /// that same key on the real keyboard (not one sent by a program), so the game's push-to-talk can be pressed again.
 /// The hook is only there while a key is held; it only looks at key-up of the held keys and never stops a key.
-/// While a key is held it is refreshed every <see cref="RefreshMs"/>: let go for <see cref="GapMs"/> and pressed again.
-/// A game can forget a held key (Fortnite did after a few minutes, with nothing else happening) and only notices a
-/// new press after a release; a repeated key-down alone does nothing there (tried). The gap is far too short to hear.
-/// The refresh stops the moment the key is let go, and the game is in front whenever a key is held.
+/// Games forget held keys when one of their menus opens or closes (Fortnite: Esc menu, closing the inventory) and only
+/// notice a new press after a release (a repeated key-down does nothing; tried). So the held keys are refreshed (let go
+/// for <see cref="GapMs"/>, pressed again) shortly after a menu change: after the person lets go of Esc, or when the
+/// mouse pointer appears / disappears (menus show it, play hides it; this also catches menus closed with a click).
+/// Not on a timer: each refresh is a new push-to-talk press, and the game may play its "talk" sound for it.
+/// The game is in front whenever a key is held.
 /// </summary>
 public sealed class HeldKeys : IHeldKeys, IDisposable
 {
@@ -28,8 +30,12 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
     private uint _threadId;
     private IntPtr _hook;
     private readonly ManualResetEventSlim _ready = new();
-    internal const int RefreshMs = 3000, GapMs = 15;
-    private Timer? _repeat;
+    internal const int GapMs = 15, SettleMs = 300, PointerPollMs = 150;
+    private const uint VkEscape = 0x1B;
+    private Timer? _pointerWatch;   // while a key is held: watches the mouse pointer
+    private Timer? _refreshSoon;    // one refresh, a moment after a menu change (several changes = one refresh)
+    private string? _pointer;       // last pointer state seen
+    private string _refreshReason = "";
 
     public HeldKeys(ILogger<HeldKeys> log)
     {
@@ -61,7 +67,8 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
             if (_held.TryAdd(vk, key) && _held.Count == 1)
             {
                 StartHook();
-                _repeat ??= new Timer(_ => Refresh(), null, RefreshMs, RefreshMs);
+                _pointer = PointerState();
+                _pointerWatch ??= new Timer(_ => WatchPointer(), null, PointerPollMs, PointerPollMs);
             }
         }
         _log.LogInformation("Key held: {Key}", key);
@@ -76,21 +83,60 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
             if (_held.Remove(vk) && _held.Count == 0)
             {
                 StopHook();
-                _repeat?.Dispose();
-                _repeat = null;
+                StopWatching();
             }
         }
         _log.LogInformation("Key let go: {Key}", key);
     }
 
-    /// <summary>Lets go of the held keys for a moment and presses them again (no log: every few seconds). Under the same
-    /// lock as <see cref="Up"/>, so a key that was just let go is never pressed again. Our own key-ups carry
-    /// <see cref="Mark"/>, so the hook doesn't take them for the person's hand.</summary>
+    private void StopWatching()
+    {
+        _pointerWatch?.Dispose();
+        _pointerWatch = null;
+        _refreshSoon?.Dispose();
+        _refreshSoon = null;
+    }
+
+    /// <summary>A menu opened or closed: refresh once things settle (a later change moves the refresh on).</summary>
+    private void RefreshSoon(string reason)
+    {
+        lock (_gate)
+        {
+            if (_held.Count == 0) return;
+            _refreshReason = reason;
+            _refreshSoon ??= new Timer(_ => Refresh(), null, Timeout.Infinite, Timeout.Infinite);
+            _refreshSoon.Change(SettleMs, Timeout.Infinite);
+        }
+    }
+
+    private void WatchPointer()
+    {
+        var now = PointerState();
+        string? before;
+        lock (_gate) { before = _pointer; _pointer = now; }
+        if (before != null && now != before) RefreshSoon($"pointer {before} -> {now}");
+    }
+
+    /// <summary>"shown" / "hidden", plus "+held in" when the pointer is kept inside a window (games do that in play).</summary>
+    private static string PointerState()
+    {
+        var ci = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
+        var shown = GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && ci.hCursor != IntPtr.Zero;
+        var clipped = GetClipCursor(out var clip) &&
+            (clip.Left > GetSystemMetrics(76) || clip.Top > GetSystemMetrics(77) ||
+             clip.Right < GetSystemMetrics(76) + GetSystemMetrics(78) || clip.Bottom < GetSystemMetrics(77) + GetSystemMetrics(79));
+        return (shown ? "shown" : "hidden") + (clipped ? "+held in" : "");
+    }
+
+    /// <summary>Lets go of the held keys for a moment and presses them again. Under the same lock as <see cref="Up"/>,
+    /// so a key that was just let go is never pressed again. Our own key-ups carry <see cref="Mark"/>, so the hook
+    /// doesn't take them for the person's hand.</summary>
     private void Refresh()
     {
         lock (_gate)
         {
             if (_held.Count == 0) return;
+            _log.LogInformation("Held keys refreshed after {Reason}", _refreshReason);
             var keys = _held.Keys.ToList();
             try
             {
@@ -156,6 +202,7 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
                 lock (_gate) name = _held.GetValueOrDefault((ushort)k.vkCode);
                 // Never work inside the hook (Windows drops slow hooks): tell the others on a pool thread.
                 if (name != null) ThreadPool.QueueUserWorkItem(_ => ReleasedByHand?.Invoke(name));
+                else if (k.vkCode == VkEscape) ThreadPool.QueueUserWorkItem(_ => RefreshSoon("Esc")); // a game menu opens / closes
             }
         }
         return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
@@ -189,8 +236,7 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
     {
         lock (_gate)
         {
-            _repeat?.Dispose();
-            _repeat = null;
+            StopWatching();
             foreach (var vk in _held.Keys) { try { Send(vk, up: true); } catch { } } // never leave a key stuck
             _held.Clear();
         }
@@ -201,6 +247,12 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
 
     [StructLayout(LayoutKind.Sequential)]
     private struct KBDLLHOOKSTRUCT { public uint vkCode; public uint scanCode; public uint flags; public uint time; public IntPtr dwExtraInfo; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CURSORINFO { public int cbSize; public uint flags; public IntPtr hCursor; public int x; public int y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam; public IntPtr lParam; public uint time; public int x; public int y; }
@@ -219,6 +271,9 @@ public sealed class HeldKeys : IHeldKeys, IDisposable
 
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint n, INPUT[] inputs, int size);
     [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint code, uint mapType);
+    [DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CURSORINFO info);
+    [DllImport("user32.dll")] private static extern bool GetClipCursor(out RECT rect);
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr module, uint thread);
     [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(IntPtr hook);
     [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);

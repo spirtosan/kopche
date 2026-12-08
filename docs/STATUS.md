@@ -313,7 +313,11 @@ Released **v0.5.0** (pushed + tag) the same evening: M26, M29, M30, M32, M33 and
    held Pause the whole time with nothing happening: Fortnite forgot the held key (a hand press fixed it). Fix:
    key-down repeat every 500 ms: did NOT help (Fortnite ignores a repeated down; Alt+Tab = up+down brought the voice
    back). Now: every 3 s HeldKeys lets go for 15 ms and presses again (own events marked, hook ignores them).
-   Built, unit tests pass, agent restarted 23:44. **Waiting for the user's in-game try.**
+   Worked, but Fortnite plays its talk sound on every press (every 3 s). Test with refresh off (user): Fortnite
+   forgets the key when a menu opens or closes (Esc menu; closing the inventory by click). **Final:** HeldKeys
+   refreshes (15 ms let-go) 300 ms after a real Esc key-up or a mouse-pointer change (shown/hidden/held in, polled
+   every 150 ms while a key is held); no timer. Log line "Held keys refreshed after <reason>": the pointer check
+   catches Fortnite's menus. **User: "You nailed it"** (2026-12-09). Guide en/bg/ru "Game menus" + CHANGELOG.
 2. After M31: **faster tests** — think about it. The user: tests may stay long as long as they are reliable.
 4. Choose the next milestone with the user (candidates: "Full screen" key action; "Put back OBS" from the tray;
    Twitch category picker; push-to-talk on a mouse side button; which app opens which tab in the PC editor).
