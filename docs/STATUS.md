@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-08 night (M31 Full screen in one move built, waiting for the user's try; see "M31" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-09 night (overnight plan: see "Overnight 2026-12-09" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -272,6 +272,26 @@ line wrapped when drawn): the fit check now keeps a small margin; seen fixed on 
 connected" while a deck was connected: the tray counted before the phone was marked as logged in (old race); it now
 counts the server's connected phones (test added). Note: e2e runs leave the agent running in test mode: start the
 normal agent again after a run (the user saw the test copy's tray).
+
+## Overnight 2026-12-09 → 12-10 — RESUME HERE
+
+Planned with the user (2026-12-09 evening). **Commit only: no push, tags or releases** (release v0.6.0 together
+tomorrow). Small steps, commit + update this list after each. Claude's limit resets ~04:10: if a session stops, continue
+from the first unchecked item.
+
+Rules tonight (user): OBS may be closed/started/changed (use the "Kopche test" collection), camera free, going live on
+Twitch allowed (prefer recordings), C: free to use; **never delete files on drive D or on network drives**. Back up
+`%APPDATA%\Kopche` → `%APPDATA%\Kopche-backup-night1209` before tests that write there; put it back at the end. Also back up
+`%APPDATA%\obs-studio` before the "Put back OBS" tests and put it back. At the end: start the normal agent (--autostart).
+
+1. [ ] m6 grid fix: build APK, unit tests, `-Only m6`
+2. [ ] Test reliability: find why m7 / rescue / swipe often pass only on the 2nd try; fix the causes
+3. [ ] F11 warning in the key form (phone + PC editor) and the guide (en/bg/ru)
+4. [ ] "Put back OBS" from the tray (after an OBS reinstall), tests, guide + pictures
+5. [ ] Twitch category picker in the "Twitch: game and title" form, tests, guide + pictures
+6. [ ] Full e2e, STATUS, try list (max 5), normal agent started again
+
+Parked (user 2026-12-09): "Full screen" key action (the deck already has full screen).
 
 ## M31 — Full screen in one move (built 2026-12-08 night, commit only, waiting for the user's try)
 

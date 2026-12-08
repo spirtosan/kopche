@@ -76,7 +76,7 @@ New ideas go here so the current milestone stays focused. Pick from this list on
   hard. Wanted: a quick way on the deck itself (e.g. a gesture, a long-press on the tab bar, or a small button).
   Plan with the user before building. Planned 2026-12-08 → M31 (swipe up/down + ⛶ button).
 - **"Full screen" key action** (from the M31 talk, 2026-12-08): a key that switches full screen, also usable as a
-  step in a multi-step key (e.g. go live + full screen). Needs a phone-side action (protocol change). Later, maybe.
+  step in a multi-step key (e.g. go live + full screen). Needs a phone-side action (protocol change). **Parked** (user, 2026-12-09: the deck already has full screen).
 
 ## From the overnight block M30 → M26 → M29 (2026-12-08)
 
