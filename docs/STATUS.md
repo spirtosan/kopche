@@ -277,8 +277,8 @@ normal agent again after a run (the user saw the test copy's tray).
 
 Released **v0.5.0** (pushed + tag) the same evening: M26, M29, M30, M32, M33 and the tray fixes.
 
-1. **Talk about and start M31 "Full screen in one move"** — an easy way (shortcut / gesture / button): brainstorm
-   with the user first, then build.
+1. **M31 "Full screen in one move"** — planned with the user 2026-12-08 (vertical swipe + small ⛶ button, each with
+   an on/off switch, old switch kept): docs/milestones.md M31. Next: build it.
 2. After M31: **faster tests** — think about it. The user: tests may stay long as long as they are reliable.
 3. The empty key form seen once in e2e (artifacts/e2e/labels-full-fail.png): check only if it shows up again.
 
