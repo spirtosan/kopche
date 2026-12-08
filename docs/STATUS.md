@@ -248,7 +248,12 @@ Caveats to test first:
 - Some games pick the mic only at start or when voice chat joins, so the switch may need a rejoin.
 - Test on the user's games: Fortnite, LoL (voice), then Discord unaffected, OBS unaffected.
 
-Plan: 1) spike on this PC: switch one program's input by hand + by code, check the game stops sending voice;
+**Spike result (2026-12-08):** Windows accepts the per-app input switch (works for programs that open the default
+mic after it), but Fortnite keeps its real mic, also after Voice Chat off → on. Way (b) doesn't work for Fortnite.
+Waiting for the user's pick of another way (whole-mic mute during Talk is the suggestion). Tool: scratchpad only.
+Voicemeeter Out B3 was turned on for the test and turned off again; Fortnite's setting was put back to Default.
+
+Old plan: 1) spike on this PC: switch one program's input by hand + by code, check the game stops sending voice;
 2) if it works: Talk gets an optional "game input → silent device" part, with a device picker in the key form;
 3) guide en/bg/ru (stream page "Talk" section) + pictures; e2e part `stream` check (device switched and back);
 4) full e2e with the phone plugged in, try list. **The guide must be updated in the same piece of work** (`docs/guide/{en,bg,ru}/keep-off-stream.md`, section "Talk", the

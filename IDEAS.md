@@ -84,4 +84,7 @@ New ideas go here so the current milestone stays focused. Pick from this list on
   device to an unused one while Talk is on (undocumented Windows API, the game may need a restart to follow).
   2026-12-08: the user picked this way (planned for the next session, see docs/STATUS.md "Next session"). Silent
   device: an unused recording device, e.g. a Voicemeeter output or VB-CABLE.
+  2026-12-08 spike result: the per-app input switch works (no admin; a program opening "the default mic" afterwards
+  gets the silent device and hears nothing), but Fortnite ignores it: its open mic stays on the real device, and even
+  after Voice Chat off/on it reopens the real mic. So this way is dropped for Fortnite.
 - **"Put back OBS" from the tray** after a reinstall (today: PC editor → Restore points, or Import → the file).
