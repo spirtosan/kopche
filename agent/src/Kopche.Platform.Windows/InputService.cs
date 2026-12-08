@@ -96,8 +96,8 @@ public sealed class InputService(ILogger<InputService> log) : IInputService
     private static INPUT Key(ushort vk, bool up) => new()
     {
         type = 1,
-        // The scan code too: games read it (raw input) and would miss Ctrl/Shift without it, seeing only the last key
-        // (Ctrl+Shift+F11 for Discord reached Fortnite as a bare F11 and changed its window).
+        // The scan code too, like a real keyboard: games that read raw input see the right key. (Note: Fortnite still
+        // switches full screen on any combination with F11, so shortcuts meant for other apps should avoid F11.)
         u = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0), dwFlags = (up ? 0x0002u : 0) | (Extended(vk) ? 0x0001u : 0) } },
     };
 

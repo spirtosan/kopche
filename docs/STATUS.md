@@ -305,7 +305,10 @@ Released **v0.5.0** (pushed + tag) the same evening: M26, M29, M30, M32, M33 and
    was playing).
 1c. 2026-12-09 (user): the "Discord sound" key (Ctrl+Shift+F11) resized the Fortnite window. Likely: key presses had
    no scan code, so the game missed Ctrl/Shift and saw a bare F11. Fixed in InputService (scan code like the game
-   push-to-talk key). Built + unit tests pass (372); the user tries it in Fortnite.
+   push-to-talk key). Built + unit tests pass (372). User's try: still resized: Fortnite switches full
+   screen on F11 with any Ctrl/Shift. Fix (user's choice): Discord "Toggle Deafen" moved to Ctrl+Shift+F9 (the user
+   sets it in Discord; their key file changed, backup default.json.before-f9). Idea for later: a note in the guide /
+   key form when a shortcut uses F11 (games take it).
 1d. 2026-12-09 (user): Party (game push-to-talk) stopped working after a few minutes. Logs: phone not involved, PC
    held Pause the whole time with nothing happening: Fortnite forgot the held key (a hand press fixed it). Fix:
    HeldKeys presses held keys again every 500 ms (like keyboard repeat), under the Up lock. Built, unit tests pass,
