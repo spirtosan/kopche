@@ -252,8 +252,9 @@ Caveats to test first:
 mic after it), but Fortnite keeps its real mic, also after Voice Chat off → on. Way (b) doesn't work for Fortnite.
 Whole-mic mute is out (Teams calls while playing). Then tested a "Game push-to-talk" toggle (Kopche holds the game's
 push-to-talk key, F7): works with Fortnite, also across Alt+Tab (details: IDEAS.md "Game mic for Talk"). Nothing
-built yet: the user wants to plan it first. **Next session = build it** (user, 2026-12-08). Key: F7 clashes with
-Chrome (caret browsing); suggested Pause/Break (check Fortnite accepts it), else F8. The user will press the key by
+built yet: the user wants to plan it first. **Next session = build it** (user, 2026-12-08). Key: the user set
+Fortnite's push-to-talk to **Pause/Break** (works in Fortnite; F7 clashed with Chrome's caret browsing). Planned as
+**M32 Game push-to-talk key**. The user will press the key by
 hand too, so the guide recommends quiet keys. Guide page (en/bg/ru + pictures) "Talk to your party with a deck key":
 what it does + what the key shows (on / off / paused: game not in front; can't show if the game really sends),
 steps for any game (game set to push-to-talk, pick a quiet key, same key + game on the deck key), Fortnite example
