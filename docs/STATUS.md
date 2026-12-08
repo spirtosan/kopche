@@ -270,7 +270,8 @@ remembered after a restart; let go on exit. Works right away (not a risky action
 ### Next session
 
 1. User's try of M33 (try list in the last message): their own Gaming / Стрийм keys.
-2. A full e2e run was not done this session (only parts labels, m7, m8): run it at the start.
+2. Full e2e 2026-12-08 evening: ALL PASSED (211); `labels` and `rescue` needed a second try once. The `labels` form
+   steps now retry their tap (3 runs in a row passed); `rescue` joins m6 / m7 as an occasional timing miss.
 3. Still open: push + release only with the user's OK.
 
 ## Plan of the block (2026-12-07)

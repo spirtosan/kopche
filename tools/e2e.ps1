@@ -1442,17 +1442,28 @@ try {
     Add-Result 'labels: a name that can not fit is marked cut' ((Get-Label $ids.long).'content-desc' -like '*:cut') (Get-Label $ids.long).'content-desc'
 
     # The key form (edit mode: a tap opens the form, never presses the key): full name, short name field, a note when cut.
-    [void](Open-Settings)
-    $editing = (Tap-Node 'settings:edit') -and (Wait-Until { Get-Node 'edit:banner' } 5000)
-    $k = if ($editing) { Wait-Until { Get-KeyNode $ids.long } 4000 }
-    if ($k) { Invoke-Adb shell input tap $k.X $k.Y | Out-Null }
-    $form = Wait-Until { Get-Node 'edit:short-label' } 8000
+    $editing = $false
+    for ($try = 0; $try -lt 2 -and -not $editing; $try++) {
+        if (-not (Get-Node 'edit:banner')) { [void](Open-Settings); [void](Tap-Node 'settings:edit') }
+        $editing = [bool](Wait-Until { Get-Node 'edit:banner' } 5000)
+    }
+    $form = $null
+    for ($try = 0; $try -lt 2 -and $editing -and -not $form; $try++) {
+        $k = Wait-Until { Get-KeyNode $ids.long } 4000
+        if ($k) { Invoke-Adb shell input tap $k.X $k.Y | Out-Null }
+        $form = Wait-Until { Get-Node 'edit:short-label' } 6000
+    }
+    if (-not $form) { Save-Screenshot 'labels-form-fail.png' }
     $note = $form -and (Wait-Until { Get-Node 'edit:name-cut' } 4000)
     Save-Screenshot 'labels-form.png'
     Add-Result 'labels: key form has the short name field and says the name will be cut' ([bool]($form -and $note))
     [void](Tap-In 'edit:cancel' 'editor' 600)
-    $k = Get-KeyNode $ids.short; if ($k) { Invoke-Adb shell input tap $k.X $k.Y | Out-Null }
-    $full = Wait-Until { Get-UiNodes | Where-Object { $_.text -eq 'Twitch: League of Legends' } | Select-Object -First 1 } 8000
+    $full = $null
+    for ($try = 0; $try -lt 2 -and -not $full; $try++) {
+        $k = Wait-Until { Get-KeyNode $ids.short } 4000
+        if ($k) { Invoke-Adb shell input tap $k.X $k.Y | Out-Null }
+        $full = Wait-Until { Get-UiNodes | Where-Object { $_.text -eq 'Twitch: League of Legends' } | Select-Object -First 1 } 6000
+    }
     $short = Get-UiNodes | Where-Object { $_.text -eq 'LoL' -and $_.class -like '*EditText*' } | Select-Object -First 1
     Add-Result 'labels: the form shows the full name and the short one' ([bool]($full -and $short))
     [void](Tap-In 'edit:cancel' 'editor' 600)
