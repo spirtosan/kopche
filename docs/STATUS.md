@@ -292,9 +292,14 @@ the old Full screen switch stays. First button tap shows a tip about the swipe (
 
 Released **v0.5.0** (pushed + tag) the same evening: M26, M29, M30, M32, M33 and the tray fixes.
 
-1. **M31 "Full screen in one move"** — built 2026-12-08 night (see "M31" above); waiting for the user's try. Then the
-   m6 "small grid" e2e miss (old, not from M31).
+1. **M31 "Full screen in one move"** — built 2026-12-08 night (see "M31" above). The user tried it: everything OK;
+   pushed 2026-12-08 night (no new release tag yet: ask whether to release v0.6.0).
+1b. **First next session: fix the m6 "small grid" miss.** Not only a test problem: after the orientation check, the
+   first "Rows −" tap in Settings sent a turned grid (3x4 instead of 5x2), so a person who turns the screen and then
+   changes Rows may get the wrong grid too. Find why the phone still holds the portrait grid, fix, run m6 + full e2e.
 2. After M31: **faster tests** — think about it. The user: tests may stay long as long as they are reliable.
+4. Choose the next milestone with the user (candidates: "Full screen" key action; "Put back OBS" from the tray;
+   Twitch category picker; push-to-talk on a mouse side button; which app opens which tab in the PC editor).
 3. The empty key form seen once in e2e (artifacts/e2e/labels-full-fail.png): check only if it shows up again.
 
 User's decisions on the other ideas (2026-12-08):
