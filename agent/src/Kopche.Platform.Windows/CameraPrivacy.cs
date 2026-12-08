@@ -91,6 +91,8 @@ public sealed class CameraPrivacy : ICameraPrivacy, IDisposable
     {
         // An open Settings window (the process alone says nothing: Windows keeps it after the window closes).
         var wasOpen = FindSettingsWindow() != null;
+        // Our own Settings flash is not "another program in front": the deck must not change tabs because of it.
+        using var quiet = ForegroundWatcher.Quiet(TimeSpan.FromSeconds(1));
         Process.Start(new ProcessStartInfo("ms-settings:privacy-webcam") { UseShellExecute = true })?.Dispose();
         var until = DateTime.UtcNow.AddSeconds(10);
         AutomationElement? window = null, toggle = null;

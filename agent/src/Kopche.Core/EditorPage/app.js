@@ -1141,7 +1141,7 @@ function showImportChoice(d) {
     closeImport();
     await afterRestore();
   };
-  box.replaceChildren(
+  box.replaceChildren(...[
     el("h3", { text: TEXT.impTitle }),
     el("p", { class: "imp-text", text: d.text }),
     d.obs ? el("div", { class: "imp-choice" }, el("button", { type: "button", id: "imp-obs", class: "ghost", onclick: () => restoreObs(TEXT.impTitle, `/import-obs?token=${d.token}`, {}) }, sym("videocam"), " " + TEXT.bkObsFile)) : null,
@@ -1149,7 +1149,7 @@ function showImportChoice(d) {
       el("button", { type: "button", id: "imp-replace", class: "ghost", onclick: replace }, sym("swap_horiz"), " " + TEXT.impReplace),
       el("button", { type: "button", id: "imp-add", class: "primary", onclick: () => showImportTabs(d) }, sym("playlist_add"), " " + TEXT.impAdd),
       el("button", { type: "button", class: "ghost", onclick: closeImport, text: TEXT.impCancel })),
-    el("p", { class: "muted", text: TEXT.impReplaceText }));
+    el("p", { class: "muted", text: TEXT.impReplaceText })].filter(Boolean));
   box.scrollIntoView({ block: "nearest" });
 }
 

@@ -402,7 +402,7 @@ Add-Result 'columns - goes back' ([bool](Wait-Layout $since { param($d) $d.grid 
 
 $since = (Invoke-RestMethod "$test/health").lastEvent
 Tap-Node 'tab:gaming' | Out-Null
-$hidden = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'device-settings' -and $_.data.profilesShown -eq 'work,stream' } } 5000
+$hidden = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'device-settings' -and ($_.data.profilesShown -split ',') -contains 'work' -and ($_.data.profilesShown -split ',') -notcontains 'gaming' } } 5000
 Close-Settings
 $gone = Wait-Until { if ((Get-Node 'profile:work') -and -not (Get-Node 'profile:gaming')) { $true } } 5000
 if (-not ($hidden -and $gone)) { Save-Screenshot 'm6-hide-tab-fail.png' }

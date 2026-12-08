@@ -25,12 +25,41 @@ public sealed class ForegroundWatcher : IForegroundWatcher, IDisposable
     {
         _log = log;
         _proc = (_, _, hwnd, _, _, _, _) => Update(hwnd);
+        _recheck = () => Update(GetForegroundWindow());
         _thread = new Thread(Run) { IsBackground = true, Name = "Kopche foreground" };
         _thread.Start();
     }
 
     public string? Current => _current;
     public event Action? Changed;
+
+    private static int _quiet;
+    private static Action? _recheck;
+
+    /// <summary>
+    /// While Kopche itself briefly brings a window to the front (the Settings page for the camera switch), foreground
+    /// changes are ignored; they stay ignored for <paramref name="after"/> once it is closed, while Windows hands the
+    /// front back. The program that was in front before is still "current", so its coming back is no change either.
+    /// </summary>
+    internal static IDisposable Quiet(TimeSpan after)
+    {
+        Interlocked.Increment(ref _quiet);
+        return new QuietScope(after);
+    }
+
+    private sealed class QuietScope(TimeSpan after) : IDisposable
+    {
+        private int _done;
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _done, 1) == 0)
+                _ = Task.Delay(after).ContinueWith(_ =>
+                {
+                    // Someone really changed programs meanwhile? Look once more, now that we listen again.
+                    if (Interlocked.Decrement(ref _quiet) == 0) _recheck?.Invoke();
+                }, TaskScheduler.Default);
+        }
+    }
 
     private void Run()
     {
@@ -44,8 +73,14 @@ public sealed class ForegroundWatcher : IForegroundWatcher, IDisposable
 
     private void Update(IntPtr hwnd)
     {
+        lock (_proc) UpdateLocked(hwnd);
+    }
+
+    private void UpdateLocked(IntPtr hwnd)
+    {
         try
         {
+            if (Volatile.Read(ref _quiet) > 0) return; // _lastPid stays: the same program coming back is no change
             uint pid = 0;
             if (hwnd != IntPtr.Zero) GetWindowThreadProcessId(hwnd, out pid);
             if (pid == _lastPid) return;
