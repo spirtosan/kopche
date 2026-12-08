@@ -297,6 +297,12 @@ Released **v0.5.0** (pushed + tag) the same evening: M26, M29, M30, M32, M33 and
 1b. **First next session: fix the m6 "small grid" miss.** Not only a test problem: after the orientation check, the
    first "Rows −" tap in Settings sent a turned grid (3x4 instead of 5x2), so a person who turns the screen and then
    changes Rows may get the wrong grid too. Find why the phone still holds the portrait grid, fix, run m6 + full e2e.
+   2026-12-09: likely cause found: "auto" follows the motion sensor, so a phone lying flat/upright turns back to
+   portrait after the check (then "Rows -" rightly makes a tall grid). e2e m6 now pins landscape during those checks
+   (phone's rotation setting put back after, also on failure) and checks the screen really is landscape. App: the
+   "already asked for a turned grid" note is cleared when a fixed orientation is picked (it could block the next ask
+   in auto) + a log line per ask. **Still to do: build, unit tests, `-Only m6`, then full e2e** (postponed: the user
+   was playing).
 2. After M31: **faster tests** — think about it. The user: tests may stay long as long as they are reliable.
 4. Choose the next milestone with the user (candidates: "Full screen" key action; "Put back OBS" from the tray;
    Twitch category picker; push-to-talk on a mouse side button; which app opens which tab in the PC editor).

@@ -65,7 +65,7 @@ $results = New-Object System.Collections.ArrayList
 $micTool = Join-Path $PSScriptRoot 'mic.ps1'
 # The PC's real mic is muted/unmuted by the M3 checks; remember how it was and always put it back.
 $micOriginal = [int](& $micTool)
-trap { & $micTool -Mute $micOriginal | Out-Null; if ($layoutCopy) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }; break }
+trap { & $micTool -Mute $micOriginal | Out-Null; if ($layoutCopy) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }; if ($rotationOriginal) { Restore-Rotation }; break }
 
 function Find-Adb {
     $c = Get-Command adb -ErrorAction SilentlyContinue
@@ -76,6 +76,25 @@ function Find-Adb {
 }
 $adb = Find-Adb
 # stderr lines become plain strings (PS 5.1 would otherwise raise NativeCommandError on adb warnings)
+# The phone's own screen rotation setting (auto-rotate on/off + the locked rotation), kept while m6 pins landscape.
+$rotationOriginal = $null
+function Pin-Landscape {
+    if (-not $script:rotationOriginal) {
+        $script:rotationOriginal = @{
+            accel = "$(Invoke-Adb shell settings get system accelerometer_rotation)".Trim()
+            user  = "$(Invoke-Adb shell settings get system user_rotation)".Trim()
+        }
+    }
+    Invoke-Adb shell settings put system accelerometer_rotation 0 | Out-Null
+    Invoke-Adb shell settings put system user_rotation 1 | Out-Null
+}
+function Restore-Rotation {
+    $o = $script:rotationOriginal
+    if (-not $o) { return }
+    if ($o.user -match '^\d$') { Invoke-Adb shell settings put system user_rotation $o.user | Out-Null }
+    if ($o.accel -match '^\d$') { Invoke-Adb shell settings put system accelerometer_rotation $o.accel | Out-Null }
+    $script:rotationOriginal = $null
+}
 function Invoke-Adb { $ErrorActionPreference = 'Continue'; & $adb -s $Serial @args 2>&1 | ForEach-Object { "$_" } }
 # Binary-safe screenshot (PowerShell redirection would re-encode the PNG as text)
 function Save-Screenshot([string]$name) { cmd /c "`"$adb`" -s $Serial exec-out screencap -p > `"$(Join-Path $out $name)`"" }
@@ -414,6 +433,10 @@ Tap-Node 'tab:gaming' | Out-Null
 Close-Settings
 Add-Result 'tab comes back when chosen again' ([bool](Wait-Until { Get-Node 'profile:gaming' } 5000))
 
+# "Auto" follows the phone's motion sensor, so how the phone lies on the desk would decide the grid (flat or upright =
+# portrait a moment later, and "Rows -" then makes a tall grid). Pin the screen to landscape while these checks run and
+# put the person's rotation setting back afterwards (and in the trap). An app's own portrait choice still wins.
+Pin-Landscape
 $since = (Invoke-RestMethod "$test/health").lastEvent
 Open-Settings | Out-Null
 Tap-Node 'orientation:portrait' | Out-Null
@@ -424,7 +447,8 @@ $since = (Invoke-RestMethod "$test/health").lastEvent
 Tap-Node 'orientation:auto' | Out-Null
 Close-Settings
 $back = Wait-Layout $since { param($d) $d.grid -eq $grid0 }
-Add-Result 'auto: grid follows the screen again' ([bool]$back) "back to $grid0"
+$wide = Wait-Until { if (((Invoke-Adb shell dumpsys window displays) -join ' ') -match ' cur=(\d+)x(\d+)' -and [int]$Matches[1] -gt [int]$Matches[2]) { $true } } 5000
+Add-Result 'auto: grid follows the screen again' ([bool]($back -and $wide)) "back to $grid0, landscape=$([bool]$wide)"
 
 
 # ---------- M6: pages (swipe) and folders (back key) ----------
@@ -452,6 +476,7 @@ Open-Settings | Out-Null
 Tap-Node 'rows:plus' | Out-Null
 Tap-Node 'rows:plus' | Out-Null
 Close-Settings
+Restore-Rotation
 
 
 # ---------- M6: fake screen-off (first touch only wakes; wake on a key turning red) ----------

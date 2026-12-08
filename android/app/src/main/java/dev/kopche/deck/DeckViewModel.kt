@@ -250,12 +250,14 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
     fun screenRotated(landscape: Boolean) {
         val s = _state.value
         val l = s.layout ?: return
-        if (l.orientation != "auto" || !s.live) return
+        // A fixed orientation (or no connection) ends any earlier ask: a note left from then would block the next one.
+        if (l.orientation != "auto" || !s.live) { rotationAsked = null; return }
         val g = l.grid
         if ((landscape && g.cols < g.rows) || (!landscape && g.cols > g.rows)) {
             val want = Grid(g.rows, g.cols)
             if (rotationAsked == want) return // already asked, the layout is on its way
             rotationAsked = want
+            KLog.i("SETTINGS", "event" to "rotated", "landscape" to landscape, "ask" to "${want.cols}x${want.rows}")
             setDeviceSettings(grid = want)
         } else rotationAsked = null
     }
