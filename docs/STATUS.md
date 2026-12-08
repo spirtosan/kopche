@@ -227,6 +227,10 @@ Findings (also in docs/milestones.md):
 - A Windows per-app sound mute also silences OBS's app sound capture of that program. A per-app *mic* (capture
   session) mute does nothing: the game-mic part of Talk is not built (question for the user).
 - Twitch's refresh tokens for public clients work once: each refresh stores the new one (twitch.json, DPAPI).
+- Full e2e (end of block): all parts pass. It first found three things, fixed in 7d8d435: the "Camera for all apps"
+  key's own Settings flash let "OBS in front → Stream" move the deck to another tab (now ignored by the foreground
+  watcher, a real bug); the import box drew a stray "null" when the file had no OBS part; the m6 tab-hiding check
+  assumed a deck with only Work/Stream/Gaming. Reruns `m6`, `import`, `stream` all green on the first try.
 
 Open: the game-mic question (whole-mic mute / the game's input device / the game's push-to-talk); push + release when
 the user says so; M31 full screen in one move (plan with the user first).
