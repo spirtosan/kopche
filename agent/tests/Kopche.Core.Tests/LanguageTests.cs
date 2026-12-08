@@ -105,4 +105,21 @@ public class LanguageTests
         Assert.Equal(en, Keys("bg"));
         Assert.Equal(en, Keys("ru"));
     }
+
+    [Fact]
+    public void No_garbled_characters_in_texts_people_see()
+    {
+        // UTF-8 text read as Windows-1252 turns "—" into "â€”" and Cyrillic into "Ð..." (the tray tooltip
+        // once read "Kopche â€” No decks connected"). Written as escapes so this file does not match itself.
+        string[] garbled = ["â€", "Ã", "Ð", "Ñ"];
+        string[] roots = [Path.Combine(Schemas.RepoRoot, "agent", "src"), Path.Combine(Schemas.RepoRoot, "android", "app", "src"),
+                          Path.Combine(Schemas.RepoRoot, "docs", "guide")];
+        string[] kinds = [".cs", ".resx", ".js", ".html", ".css", ".kt", ".xml", ".md", ".json"];
+        var bad = roots.SelectMany(r => Directory.EnumerateFiles(r, "*", SearchOption.AllDirectories))
+            .Where(f => kinds.Contains(Path.GetExtension(f)) && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
+                        && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}build{Path.DirectorySeparatorChar}"))
+            .Where(f => { var text = File.ReadAllText(f); return garbled.Any(text.Contains); })
+            .Select(f => Path.GetRelativePath(Schemas.RepoRoot, f)).ToList();
+        Assert.True(bad.Count == 0, "garbled characters in: " + string.Join(", ", bad));
+    }
 }

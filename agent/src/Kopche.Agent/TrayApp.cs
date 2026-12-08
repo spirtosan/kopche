@@ -305,7 +305,7 @@ internal sealed class TrayApp : ApplicationContext
         foreach (var d in all)
         {
             var status = online.Contains(d.DeviceId) ? Strings.Get("DeviceOnline")
-                : Strings.Get("DeviceOffline", d.LastSeen?.ToLocalTime().ToString("g") ?? "â€”");
+                : Strings.Get("DeviceOffline", d.LastSeen?.ToLocalTime().ToString("g") ?? "—");
             var item = new ToolStripMenuItem($"{d.Name}  ({status})");
             var id = d.DeviceId;
             var name = d.Name;
@@ -323,7 +323,7 @@ internal sealed class TrayApp : ApplicationContext
         var n = _host.Server.Sessions.Count(s => s.Authenticated);
         var text = n == 0 ? Strings.Get("StatusNoDecks") : Strings.Get("StatusDecks", n);
         _status.Text = text;
-        _icon.Text = $"Kopche â€” {text}";
+        _icon.Text = $"Kopche — {text}";
     }
 
     private static void Open(string dir)
