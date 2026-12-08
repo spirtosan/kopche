@@ -93,6 +93,9 @@ public sealed class DeckServer
         layout.Profiles.OfType<JsonObject>().Any(p => p["kind"]?.GetValue<string>() == "chat");
 
     public IReadOnlyCollection<DeckSession> Sessions => _sessions.Values.ToList();
+    /// <summary>The phones connected and logged in now. Right when <see cref="SessionsChanged"/> fires for a new phone,
+    /// its session is not marked as logged in yet, so count these, not <c>Sessions.Where(s => s.Authenticated)</c>.</summary>
+    public IReadOnlyCollection<string> ConnectedDeviceIds => _sessions.Keys.ToList();
     /// <summary>Battery of each connected deck (device-status).</summary>
     public DeckBatteries Batteries { get; }
 

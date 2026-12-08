@@ -1458,12 +1458,14 @@ try {
     Save-Screenshot 'labels-form.png'
     Add-Result 'labels: key form has the short name field and says the name will be cut' ([bool]($form -and $note))
     [void](Tap-In 'edit:cancel' 'editor' 600)
+    [void](Wait-Until { -not (Get-Node 'editor') } 5000)   # the first form must be gone before the next key is tapped
     $full = $null
     for ($try = 0; $try -lt 2 -and -not $full; $try++) {
         $k = Wait-Until { Get-KeyNode $ids.short } 4000
         if ($k) { Invoke-Adb shell input tap $k.X $k.Y | Out-Null }
         $full = Wait-Until { Get-UiNodes | Where-Object { $_.text -eq 'Twitch: League of Legends' } | Select-Object -First 1 } 6000
     }
+    if (-not $full) { Save-Screenshot 'labels-full-fail.png' }
     $short = Get-UiNodes | Where-Object { $_.text -eq 'LoL' -and $_.class -like '*EditText*' } | Select-Object -First 1
     Add-Result 'labels: the form shows the full name and the short one' ([bool]($full -and $short))
     [void](Tap-In 'edit:cancel' 'editor' 600)

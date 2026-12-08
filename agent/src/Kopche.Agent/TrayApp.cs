@@ -299,7 +299,7 @@ internal sealed class TrayApp : ApplicationContext
     private void RebuildDevices()
     {
         _devices.DropDownItems.Clear();
-        var online = _host.Server.Sessions.Where(s => s.Authenticated).Select(s => s.DeviceId).ToHashSet();
+        var online = _host.Server.ConnectedDeviceIds.ToHashSet();
         var all = _host.Server.Registry.All;
         if (all.Count == 0) _devices.DropDownItems.Add(new ToolStripMenuItem(Strings.Get("MenuNoDevices")) { Enabled = false });
         foreach (var d in all)
@@ -320,7 +320,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private void UpdateStatus()
     {
-        var n = _host.Server.Sessions.Count(s => s.Authenticated);
+        var n = _host.Server.ConnectedDeviceIds.Count;
         var text = n == 0 ? Strings.Get("StatusNoDecks") : Strings.Get("StatusDecks", n);
         _status.Text = text;
         _icon.Text = $"Kopche — {text}";

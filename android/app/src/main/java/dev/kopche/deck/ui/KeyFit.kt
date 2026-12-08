@@ -58,6 +58,10 @@ fun rememberKeyFit(
         val lineOf = { sp: TextUnit -> (sp.value + 1f).sp }
         if (label.isNullOrEmpty()) return@remember KeyFit(scales.first(), baseSp, lineOf(baseSp), true)
         val inner = with(density) { innerOf(size).roundToPx() }.coerceAtLeast(1)
+        // A little less room than the key really has: the real drawing can round a pixel narrower, and a name that
+        // only just fits on one line would then wrap with no room for its second line ("Twitch: L…").
+        val roomW = (inner - with(density) { 3.dp.roundToPx() }).coerceAtLeast(1)
+        val roomH = inner - with(density) { 1.dp.toPx() }
         val gapPx = if (tops.first() > 0f) with(density) { gap.toPx() } else 0f
         val sizes = generateSequence(baseSp.value) { it - 1f }.takeWhile { it >= minSp.value && it >= baseSp.value - 2f }.map { it.sp }.toList()
         for (sp in sizes) for ((i, scale) in scales.withIndex()) {
@@ -65,7 +69,7 @@ fun rememberKeyFit(
                 label,
                 base.merge(TextStyle(fontSize = sp, lineHeight = lineOf(sp), textAlign = TextAlign.Center)),
                 overflow = TextOverflow.Clip, softWrap = true, maxLines = maxLines,
-                constraints = Constraints(maxWidth = inner),
+                constraints = Constraints(maxWidth = roomW),
             )
             // A break inside a word ("Discor|d") counts as not fitting: a smaller size may keep the word whole.
             val wordCut = (0 until r.lineCount - 1).any { line ->
@@ -73,7 +77,7 @@ fun rememberKeyFit(
                 end in 1 until label.length && !label[end - 1].isWhitespace() && !label[end].isWhitespace() && label[end - 1] != '-'
             }
             val tall = tops[i] + (if (tops[i] > 0f) gapPx else 0f) + r.size.height
-            if (!r.hasVisualOverflow && !wordCut && tall <= inner) return@remember KeyFit(scale, sp, lineOf(sp), true)
+            if (!r.hasVisualOverflow && !wordCut && tall <= roomH) return@remember KeyFit(scale, sp, lineOf(sp), true)
         }
         val last = sizes.last()
         KeyFit(scales.last(), last, lineOf(last), false)

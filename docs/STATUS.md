@@ -267,12 +267,24 @@ remembered after a restart; let go on exit. Works right away (not a risky action
    the full name stays in the form) on the phone and the PC editor; the phone form shows the key at its real size and
    an orange note when the name will be cut. e2e part `labels`; guide en/bg/ru "Long names" + picture.
 
+After the user's try (same evening): "Twitch: LoL" was still cut on their 5×3 grid (a name that only just fits on one
+line wrapped when drawn): the fit check now keeps a small margin; seen fixed on the real deck. Tray said "No decks
+connected" while a deck was connected: the tray counted before the phone was marked as logged in (old race); it now
+counts the server's connected phones (test added). Note: e2e runs leave the agent running in test mode: start the
+normal agent again after a run (the user saw the test copy's tray).
+
 ### Next session
 
-1. User's try of M33 (try list in the last message): their own Gaming / Стрийм keys.
+0. **Look first:** in 1 of 4 `labels` runs the phone's key form opened EMPTY (no name, no icon, no error) for an
+   existing key (screenshot artifacts/e2e/labels-full-fail.png; phone log already rolled over). Find out why
+   (detail answer empty? a second tap?) — people would see this too.
+1. M33 tried by the user 2026-12-08 evening: OK after the margin fix (short name, orange note, two lines all OK).
 2. Full e2e 2026-12-08 evening: ALL PASSED (211); `labels` and `rescue` needed a second try once. The `labels` form
    steps now retry their tap (3 runs in a row passed); `rescue` joins m6 / m7 as an occasional timing miss.
-3. Still open: push + release only with the user's OK.
+3. Push + new release (everything since M30 is commit only) — the user's OK first. Suggested start of the next session.
+4. Then plan M31 Full screen in one move with the user. Small ideas waiting for a choice: game push-to-talk on a
+   mouse side button, a Twitch game picker list, which app opens which tab in the PC editor, "Put back OBS" from the
+   tray. Maybe: make the full e2e faster (it is ~30 min now: every part pairs from a cleared app).
 
 ## Plan of the block (2026-12-07)
 

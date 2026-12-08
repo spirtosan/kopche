@@ -147,6 +147,18 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.Equal("off", deck.Snapshot!.Keys["mic"].Look);
     }
 
+    [Fact]
+    public async Task When_a_phone_connects_the_tray_count_already_includes_it()
+    {
+        // The tray counts the phones when SessionsChanged fires; the new phone must already be in the count then
+        // (it once read "No decks connected" while a deck was connected).
+        var counts = new System.Collections.Concurrent.ConcurrentQueue<int>();
+        _host.Server.SessionsChanged += () => counts.Enqueue(_host.Server.ConnectedDeviceIds.Count);
+        using var deck = await ConnectAsync();
+        Assert.Contains(1, counts);
+        Assert.Single(_host.Server.ConnectedDeviceIds);
+    }
+
     // ---------- M3: real actions + truth ----------
 
     private static PressMessage Press(string id, string key, string kind = "tap") =>
