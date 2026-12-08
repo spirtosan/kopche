@@ -31,6 +31,7 @@ public sealed class ObsPrivate
     private readonly TimeProvider _time;
     private readonly ILogger _log;
     private readonly IAudioGroups? _groups;
+    private readonly IGamePushToTalk? _ptt;
     private readonly string _file;
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _busy = new(1, 1);
@@ -40,9 +41,10 @@ public sealed class ObsPrivate
 
     public event Action? Changed;
 
-    public ObsPrivate(ObsClient obs, ObsSources sources, ObsSlots slots, AgentOptions options, ILogger<ObsPrivate> log, TimeProvider? time = null, IAudioGroups? groups = null)
+    public ObsPrivate(ObsClient obs, ObsSources sources, ObsSlots slots, AgentOptions options, ILogger<ObsPrivate> log, TimeProvider? time = null, IAudioGroups? groups = null, IGamePushToTalk? ptt = null)
     {
         _groups = groups;
+        _ptt = ptt;
         _obs = obs;
         _sources = sources;
         _slots = slots;
@@ -50,6 +52,7 @@ public sealed class ObsPrivate
         _log = log;
         _file = Path.Combine(options.ConfigDir, "private-modes.json");
         _modes = Load();
+        ptt?.SetPaused(Talk, IsOn(Talk)); // M32: Talk lets go of the game's push-to-talk key (also when on from the last run)
         obs.Changed += CheckEndedByHand;
         if (groups != null) groups.Changed += CheckEndedByHand;
     }
@@ -169,7 +172,8 @@ public sealed class ObsPrivate
     /// <summary>
     /// Talk on (M30): the stream stops hearing your mic (OBS) and the app group (<paramref name="group"/>, e.g. games)
     /// is muted in Windows — for you and for the stream, whose game sound comes from those programs. Sticky: a game
-    /// that starts later is muted too. Off: puts back exactly what was changed.
+    /// that starts later is muted too. "Game push-to-talk" (M32) lets go meanwhile, so the party stops hearing you.
+    /// Off: puts back exactly what was changed.
     /// </summary>
     public async Task ToggleTalkAsync(string group, string? locale, CancellationToken ct)
     {
@@ -337,6 +341,7 @@ public sealed class ObsPrivate
             File.Move(tmp, _file, overwrite: true);
         }
         catch (Exception e) { _log.LogWarning("Could not save private-modes.json: {Msg}", e.Message); }
+        if (mode == Talk) _ptt?.SetPaused(Talk, rec != null);
         Changed?.Invoke();
     }
 

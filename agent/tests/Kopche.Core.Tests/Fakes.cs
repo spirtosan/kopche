@@ -164,3 +164,25 @@ public sealed class FakeApps : IOptionsSource
         new(@"shell:AppsFolder\Notepad++", "Notepad++"),
     ]);
 }
+
+/// <summary>M32: keys "held" for a game; <see cref="Log"/> records every down / up in order.</summary>
+public sealed class FakeHeldKeys : IHeldKeys
+{
+    public HashSet<string> Held { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<string> Log { get; } = [];
+    public bool Block { get; set; }
+    public event Action<string>? ReleasedByHand;
+    public void Check(string key)
+    {
+        if (key.Contains('+') || key.Trim().ToLowerInvariant() is "ctrl" or "shift" or "alt" or "win")
+            throw new ActionException("params.invalid", $"'key': \"{key}\" must be one key");
+    }
+    public void Down(string key)
+    {
+        if (Block) throw new ActionException("internal", "Windows blocked the key press");
+        Held.Add(key); Log.Add("down:" + key);
+    }
+    public void Up(string key) { Held.Remove(key); Log.Add("up:" + key); }
+    /// <summary>The person lets go of the key on the real keyboard (the game saw it go up).</summary>
+    public void HandRelease(string key) { Held.Remove(key); Log.Add("hand-up:" + key); ReleasedByHand?.Invoke(key); }
+}

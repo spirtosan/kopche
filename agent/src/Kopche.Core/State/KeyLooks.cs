@@ -63,7 +63,7 @@ public sealed class KeyLooks
             {
                 if (key.State != null) state = Expr.Parse(key.State);
                 foreach (var (field, node) in key.Dynamic ?? [])
-                    if (field is "label" or "icon" or "badge" or "value" or "image" or "pulse" or "chips" && node?.GetValue<string>() is { } text)
+                    if (field is "label" or "icon" or "badge" or "value" or "image" or "pulse" or "chips" or "look" && node?.GetValue<string>() is { } text)
                         dyn[field] = Expr.Parse(text);
                 foreach (var r in (state?.Refs() ?? []).Concat(dyn.Values.SelectMany(d => d.Refs())))
                     if (_hub.Check(r) is { } problem) throw new ExprException(problem, 0);
@@ -135,6 +135,8 @@ public sealed class KeyLooks
                 var v = c.State.Evaluate(_hub.Read, ReadVar);
                 look = v is Unavailable ? "unavailable" : Expr.Truthy(v) ? "on" : "off";
             }
+            // M32: dynamic.look names another look while the key is on or off (e.g. "paused": on but waiting).
+            if (look != "unavailable" && Text(c.Dynamic.GetValueOrDefault("look")) is { } other && other is "on" or "off" or "paused") look = other;
             state = new KeyState
             {
                 Look = look,

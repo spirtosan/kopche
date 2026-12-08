@@ -165,7 +165,9 @@ Direction: **D→A** deck to agent, **A→D** agent to deck.
 
 - `icon`: Material Symbols name (bundled font), or `img:<sha256>` for a custom image (fetched once over HTTP
   `GET /img/<sha256>` on the same port, cached by hash), or `null`.
-- `looks`: optional per-look overrides. Look names: `off`, `on`, `error`, `unavailable`. Colours are tokens
+- `looks`: optional per-look overrides. Look names: `off`, `on`, `error`, `unavailable`, `paused` (M32
+  `[PROTOCOL CHANGE]`: on, but waiting — Game push-to-talk while the game is not in front or Talk is on; the agent
+  sends it from the key's `dynamic.look`; a deck that has no `looks.paused` for the key draws the `off` colour). Colours are tokens
   (`neutral`, `red`, `green`, `amber`, `blue`, `purple`, `grey`) or `#RRGGBB` — see [ux §2](ux.md#2-colour-tokens).
 - `folder`: if set, tapping opens that folder locally (no `press` sent). Folder pages have a back key at a fixed position.
 - `hold` (M16, `[PROTOCOL CHANGE]`): the key works while held ("Hold to mute"). The deck sends `press` with

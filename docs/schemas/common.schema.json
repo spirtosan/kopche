@@ -74,7 +74,7 @@
         { "type": "null" }
       ]
     },
-    "lookName": { "enum": ["off", "on", "error", "unavailable"] },
+    "lookName": { "enum": ["off", "on", "error", "unavailable", "paused"], "description": "paused (M32): on, but waiting (Game push-to-talk while the game is not in front)" },
     "look": {
       "type": "object",
       "properties": {

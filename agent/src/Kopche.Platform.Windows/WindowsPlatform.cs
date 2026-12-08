@@ -18,6 +18,7 @@ public static class WindowsPlatform
         s.AddSingleton<ISystemService, SystemService>();
         s.AddSingleton<IInputService, InputService>();
         s.AddSingleton<IForegroundWatcher, ForegroundWatcher>();
+        s.AddSingleton<IHeldKeys, HeldKeys>();
         s.AddSingleton<CpuSensor>();
         s.AddSingleton<ISensorSetup>(p => p.GetRequiredService<CpuSensor>());
         s.AddSingleton<ISystemStats, SystemStats>();

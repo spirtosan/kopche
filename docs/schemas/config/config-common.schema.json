@@ -80,7 +80,7 @@
         "icon": { "$ref": "#/$defs/icon" },
         "looks": {
           "type": "object",
-          "propertyNames": { "enum": ["off", "on", "error", "unavailable"] },
+          "propertyNames": { "enum": ["off", "on", "error", "unavailable", "paused"] },
           "additionalProperties": { "$ref": "#/$defs/look" }
         },
         "state": { "$ref": "#/$defs/expression" },
@@ -98,7 +98,8 @@
             "badge": { "$ref": "#/$defs/expression" },
             "value": { "$ref": "#/$defs/expression" },
             "pulse": { "$ref": "#/$defs/expression", "description": "M16: true = the key pulses gently (a reminder)" },
-            "chips": { "$ref": "#/$defs/expression", "description": "M16: small icons on the key, \"icon:1,icon:0\" (0 = crossed out)" }
+            "chips": { "$ref": "#/$defs/expression", "description": "M16: small icons on the key, \"icon:1,icon:0\" (0 = crossed out)" },
+            "look": { "$ref": "#/$defs/expression", "description": "M32: another look while the key is on or off: \"paused\" (or \"on\" / \"off\"); anything else = the usual look" }
           },
           "additionalProperties": false
         },

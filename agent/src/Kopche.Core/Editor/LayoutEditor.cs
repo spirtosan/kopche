@@ -472,6 +472,14 @@ public static class LayoutEditor
                 def["looks"] = looks;
                 SetColor(looks, "on", onColor);
             }
+            // M32: a key that can wait ("paused", e.g. Game push-to-talk while the game is not in front) gets its colour.
+            if (state != null && manifest["suggestedPausedColor"]?.GetValue<string>() is { } pausedColor &&
+                (def["looks"] as JsonObject ?? current?.Looks)?["paused"]?["color"] == null)
+            {
+                var looks = def["looks"] as JsonObject ?? (current?.Looks?.DeepClone() as JsonObject) ?? new JsonObject();
+                def["looks"] = looks;
+                SetColor(looks, "paused", pausedColor);
+            }
         }
     }
 

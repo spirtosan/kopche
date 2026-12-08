@@ -77,6 +77,11 @@ public sealed class AudioGroups : IAudioGroups, IDisposable
         get { lock (_gate) return _seen.Select(p => (p.Key, p.Value["name"]?.GetValue<string>())).OrderBy(p => p.Item2 ?? p.Key).ToList(); }
     }
 
+    public bool? HasApp(string group, string app)
+    {
+        lock (_gate) return _groups.TryGetValue(group, out var g) ? g.Contains(Normalize(app)) : null;
+    }
+
     private HashSet<string> AppsOf(string group)
     {
         lock (_gate)

@@ -25,6 +25,7 @@ public sealed class DeckServerTests : IAsyncLifetime
     private readonly FakeSystemService _system = new();
     private readonly FakeInputService _input = new();
     private readonly FakeForeground _foreground = new();
+    private readonly FakeHeldKeys _held = new();
     private FakeObsServer _obs = null!;
     private readonly FakeChatConnection _chat = new();
 
@@ -57,6 +58,7 @@ public sealed class DeckServerTests : IAsyncLifetime
             .AddSingleton<ISystemService>(_system)
             .AddSingleton<IInputService>(_input)
             .AddSingleton<IForegroundWatcher>(_foreground)
+            .AddSingleton<IHeldKeys>(_held)
             .AddSingleton<Kopche.Core.Chat.IChatConnection>(_chat) // M27: never the real Twitch in tests
             .AddSingleton<Kopche.Core.Actions.IOptionsSource>(new FakeApps()) // before the built-in list: first id wins
             .AddBuiltinPlugins()
@@ -873,6 +875,47 @@ public sealed class DeckServerTests : IAsyncLifetime
         await deck.SendAsync(new PressMessage { Id = "p-t2", KeyId = keyId, ProfileId = "gaming", PageId = "p1", Kind = "long", Ts = 2 });
         var reset = await deck.ReceiveUntilAsync(m => In(m, keyId) is { Look: "off" });
         Assert.Equal("0:01", In(reset[^1], keyId)!.Value);
+    }
+
+    [Fact]
+    public async Task Game_push_to_talk_key_is_amber_while_waiting_and_green_while_the_game_is_in_front()
+    {
+        using var deck = await ConnectAsync();
+        var add = await EditAsync(deck, Op("add") with
+        {
+            ProfileId = "gaming", PageId = "p1",
+            Key = new EditKey("Party", "mic", Action: new JsonObject { ["do"] = "game.ptt" }),
+        });
+        Assert.True(add.Ok, add.Error?.Message);
+        var keyId = add.Data!["keyId"]!.GetValue<string>();
+        var def = LayoutFile["keys"]![keyId]!;
+        Assert.Equal("game.ptt('games|Pause')", def["state"]!.GetValue<string>());
+        Assert.Equal("game.ptt.look('games|Pause')", def["dynamic"]!["look"]!.GetValue<string>());
+        Assert.Equal("game.ptt.badge('games|Pause')", def["dynamic"]!["badge"]!.GetValue<string>());
+        Assert.Equal(("green", "amber"), (def["looks"]!["on"]!["color"]!.GetValue<string>(), def["looks"]!["paused"]!["color"]!.GetValue<string>()));
+        var layout = (LayoutMessage)(await deck.ReceiveUntilAsync(m => m is LayoutMessage))[^1];
+        Assert.Equal("amber", layout.Profiles.Single(p => p.Id == "gaming").Pages.SelectMany(p => p.Keys).Single(k => k.Id == keyId).Looks!["paused"].Color);
+
+        static KeyState? In(Message m, string id) => m switch
+        {
+            StateUpdateMessage u => u.Keys?.GetValueOrDefault(id),
+            StateSnapshotMessage s => s.Keys.GetValueOrDefault(id),
+            _ => null,
+        };
+        _foreground.Set("chrome.exe");
+        await deck.SendAsync(new PressMessage { Id = "p-g1", KeyId = keyId, ProfileId = "gaming", PageId = "p1", Kind = "tap", Ts = 1 });
+        var waiting = await deck.ReceiveUntilAsync(m => In(m, keyId) is { Look: "paused" });
+        Assert.Equal("⏸", In(waiting[^1], keyId)!.Badge);
+        Assert.Empty(_held.Held); // the browser in front never gets the key
+
+        _foreground.Set("FortniteClient-Win64-Shipping.exe"); // in the "games" group of the example config
+        var talking = await deck.ReceiveUntilAsync(m => In(m, keyId) is { Look: "on" });
+        Assert.Null(In(talking[^1], keyId)!.Badge);
+        Assert.Equal(["pause"], _held.Held);
+
+        await deck.SendAsync(new PressMessage { Id = "p-g2", KeyId = keyId, ProfileId = "gaming", PageId = "p1", Kind = "tap", Ts = 2 });
+        await deck.ReceiveUntilAsync(m => In(m, keyId) is { Look: "off" });
+        Assert.Empty(_held.Held);
     }
 
     [Fact]

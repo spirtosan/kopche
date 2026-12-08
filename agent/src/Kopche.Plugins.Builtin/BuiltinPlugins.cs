@@ -27,6 +27,9 @@ public static class BuiltinPlugins
         s.AddSingleton<IStateProvider, PcStatsProvider>();
         s.TryAddSingleton<ICameraPrivacy, NullPlatform.NoCamera>();
         s.AddSingleton<IStateProvider, SystemStateProvider>();
+        s.AddSingleton<GamePushToTalk>();
+        s.AddSingleton<IGamePushToTalk>(sp => sp.GetRequiredService<GamePushToTalk>());
+        s.AddSingleton<IStateProvider, GameStateProvider>();
         s.TryAddSingleton<Kopche.Core.Twitch.TwitchService>();
         s.AddSingleton<IStateProvider, TwitchStateProvider>();
         s.AddSingleton<IOptionsSource, AudioDevicesOptions>();
@@ -58,6 +61,7 @@ public static class BuiltinPlugins
         s.AddSingleton<IActionPlugin, ClipboardSetPlugin>();
         s.AddSingleton<IActionPlugin, ScreenshotPlugin>();
         s.AddSingleton<IActionPlugin, CameraPlugin>();
+        s.AddSingleton<IActionPlugin, GamePttPlugin>();
         s.AddSingleton<IActionPlugin, TwitchStreamPlugin>();
         s.AddSingleton<IActionPlugin>(_ => new TileShowPlugin("tile.clock"));
         s.AddSingleton<IActionPlugin, TimerPlugin>();

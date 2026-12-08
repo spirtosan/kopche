@@ -122,6 +122,7 @@ public sealed class AgentHost : IAsyncDisposable
         builder.Services.TryAddSingleton<ISystemService, NullPlatform.SystemActions>();
         builder.Services.TryAddSingleton<IInputService, NullPlatform.Input>();
         builder.Services.TryAddSingleton<IForegroundWatcher, NullPlatform.NoForeground>();
+        builder.Services.TryAddSingleton<IHeldKeys, NullPlatform.NoHeldKeys>();
         builder.Services.AddSingleton<StateStore>();
         builder.Services.AddSingleton<EventLog>();
         builder.Services.AddSingleton<StateHub>();

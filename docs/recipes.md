@@ -80,10 +80,12 @@ Manual navigation always wins until the next foreground change.
 | `on` / `off` | steps | stateful key: runs `on` when state is currently false, `off` when true |
 | `longPress` | steps | alternative recipe on long-press |
 | `folder` | id | opens a folder (deck-local, no recipe) |
-| `dynamic` | object | live label/icon/image/badge/value from state, e.g. `{ "label": "media.title", "image": "media.art" }`; `value` makes the key a live tile (`{ "value": "clock.time" }`) |
+| `dynamic` | object | live label/icon/image/badge/value from state, e.g. `{ "label": "media.title", "image": "media.art" }`; `value` makes the key a live tile (`{ "value": "clock.time" }`); `look` (M32) picks another look while the key is on or off, e.g. `{ "look": "game.ptt.look('games|Pause')" }` gives `"paused"` (anything other than `on` / `off` / `paused` = the usual look) |
 
 Default looks when a key has `state` but no `looks`: `off` = neutral, `on` = `red` for `*.muted`/`obs.recording`/
 `obs.streaming`, `green` for `app.running`, `amber` otherwise. `unavailable` is always grey with a small slash.
+`paused` (M32, only through `dynamic.look`) uses the key's `looks.paused`; a deck falls back to the `off` look's colour
+when the key has none.
 
 ## 3. State expressions
 

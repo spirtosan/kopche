@@ -40,7 +40,17 @@ public sealed class PrivateTests : IAsyncLifetime
             return GamesMuted;
         }
         public void ByHand(bool muted) { GamesMuted = muted; Changed?.Invoke(); }
+        public bool? HasApp(string group, string app) => group == "games" ? app.Equals("game.exe", StringComparison.OrdinalIgnoreCase) : null;
     }
+
+    /// <summary>M32: what Talk tells "Game push-to-talk".</summary>
+    private sealed class FakePtt : IGamePushToTalk
+    {
+        public readonly HashSet<string> PausedBy = [];
+        public void SetPaused(string reason, bool paused) { if (paused) PausedBy.Add(reason); else PausedBy.Remove(reason); }
+    }
+
+    private readonly FakePtt _ptt = new();
 
     private readonly FakeTimeProvider _time = new(DateTimeOffset.Parse("2026-12-06T20:00:00Z"));
 
@@ -85,7 +95,7 @@ public sealed class PrivateTests : IAsyncLifetime
         _obs = new ObsClient(_options, NullLogger<ObsClient>.Instance);
         _slots = new ObsSlots(_obs, _options, NullLogger<ObsSlots>.Instance);
         _sources = new ObsSources(_obs, _options, NullLogger<ObsSources>.Instance);
-        _private = new ObsPrivate(_obs, _sources, _slots, _options, NullLogger<ObsPrivate>.Instance, _time, _groups);
+        _private = new ObsPrivate(_obs, _sources, _slots, _options, NullLogger<ObsPrivate>.Instance, _time, _groups, _ptt);
         _state = new ObsStateProvider(_obs, _slots, _private, _sources);
     }
 
@@ -266,5 +276,23 @@ public sealed class PrivateTests : IAsyncLifetime
         _groups.ByHand(false);
         await Until(() => Read("obs.private", "talk") is false, "talk ended by hand");
         Assert.Equal(1, _groups.Sets); // only Talk's own mute: nothing was undone twice
+    }
+
+    [Fact]
+    public async Task Talk_pauses_game_push_to_talk_and_resumes_it_also_after_a_restart()
+    {
+        Assert.Empty(_ptt.PausedBy);
+        await _private.ToggleTalkAsync("games", "en", default);
+        Assert.Contains("talk", _ptt.PausedBy); // the party stops hearing you
+
+        _state.Dispose();
+        _obs.Dispose(); // Kopche restarts while Talk is on: it is still paused
+        _ptt.PausedBy.Clear();
+        Start();
+        Assert.Contains("talk", _ptt.PausedBy);
+        await Until(() => _obs.IsConnected && _obs.Inputs != null, "connected again");
+
+        await _private.ToggleTalkAsync("games", "en", default);
+        Assert.Empty(_ptt.PausedBy); // Talk off: held again
     }
 }

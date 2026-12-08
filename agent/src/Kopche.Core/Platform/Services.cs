@@ -73,6 +73,9 @@ public interface IAudioGroups
 
     /// <summary>A Kopche-side group mode changed (sticky on / off, the groups file reloaded).</summary>
     event Action? Changed;
+
+    /// <summary>M32: is this program ("x.exe") in the group? Null = no such group.</summary>
+    bool? HasApp(string group, string app);
 }
 
 // ---------- media ----------
@@ -139,6 +142,31 @@ public interface IForegroundWatcher
     /// <summary>File name of the foreground process, or null (desktop, lock screen, unknown).</summary>
     string? Current { get; }
     event Action? Changed;
+}
+
+/// <summary>
+/// M32: keys Kopche holds down for a game (push-to-talk) until it lets go. Key names as in "Press keys", one key only
+/// ("Pause", "F7"); no Ctrl / Shift / Alt / Win (holding those would change every other key the person presses).
+/// </summary>
+public interface IHeldKeys
+{
+    /// <summary>Throws <see cref="ActionException"/> params.invalid when <paramref name="key"/> is not one plain key.</summary>
+    void Check(string key);
+
+    /// <summary>Presses the key (stays down until <see cref="Up"/>). Throws when Windows blocks it.</summary>
+    void Down(string key);
+    void Up(string key);
+
+    /// <summary>The person let go of a key Kopche holds, on the real keyboard (the game then saw it go up). The same
+    /// name as given to <see cref="Down"/>. Raised on a pool thread.</summary>
+    event Action<string>? ReleasedByHand;
+}
+
+/// <summary>M32: Talk pauses "Game push-to-talk" (the party stops hearing you) and resumes it after.</summary>
+public interface IGamePushToTalk
+{
+    /// <summary>A reason to let go of every game push-to-talk key ("talk"); all reasons gone = held again.</summary>
+    void SetPaused(string reason, bool paused);
 }
 
 /// <summary>Input that goes to the focused window (keys, typing) and the clipboard.</summary>
@@ -256,6 +284,14 @@ public static class NullPlatform
     {
         public string? Current => null;
         public event Action? Changed { add { } remove { } }
+    }
+
+    public sealed class NoHeldKeys : IHeldKeys
+    {
+        public void Check(string key) { }
+        public void Down(string key) => throw new ActionException("system.unsupported", "Not supported on this PC");
+        public void Up(string key) { }
+        public event Action<string>? ReleasedByHand { add { } remove { } }
     }
 
     public sealed class Input : IInputService

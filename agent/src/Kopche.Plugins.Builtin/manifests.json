@@ -222,6 +222,24 @@
         "keys": { "type": "string", "title": { "en": "Keys", "bg": "Клавиши", "ru": "Клавиши" }, "format": "hotkey", "examples": ["Ctrl+Shift+M"] } } }
     },
     {
+      "id": "game.ptt", "version": "1.0.0", "category": "input", "safety": "direct", "icon": "mic", "milestone": "M32",
+      "name": { "en": "Game push-to-talk", "bg": "Говорете в играта", "ru": "Голос в игре" },
+      "description": {
+        "en": "Your party in the game hears you while this key is on: Kopche holds the game's push-to-talk key for you. Only while a game of the group is in front; it waits when you switch away and when Talk is on. Set the same key in the game. Some anti-cheat systems may notice keys sent by programs.",
+        "bg": "Отборът в играта ви чува, докато бутонът е включен: Kopche държи бутона за говорене на играта вместо вас. Само докато игра от групата е отпред; чака, когато превключите другаде и докато Разговор е включен. Задайте същия клавиш в играта. Някои анти-чийт системи може да забележат клавиши от програми.",
+        "ru": "Команда в игре слышит вас, пока кнопка включена: Kopche держит клавишу рации игры за вас. Только пока игра из группы на переднем плане; ждёт, когда вы переключились, и пока включён Разговор. Задайте ту же клавишу в игре. Некоторые античиты могут заметить клавиши от программ." },
+      "params": { "type": "object", "properties": {
+        "group": { "type": "string", "title": { "en": "Games (app group)", "bg": "Игри (група програми)", "ru": "Игры (группа программ)" }, "optionsFrom": "audio.groups", "default": "games" },
+        "key": { "type": "string", "title": { "en": "The game's push-to-talk key (one key)", "bg": "Клавишът за говорене в играта (един клавиш)", "ru": "Клавиша рации в игре (одна клавиша)" }, "format": "hotkey", "default": "Pause", "examples": ["Pause", "F7", "ScrollLock"] },
+        "action": { "title": { "en": "What to do", "bg": "Какво да направи", "ru": "Что сделать" }, "enum": ["toggle", "on", "off"], "default": "toggle" } } },
+      "state": [ { "key": "game.ptt", "arg": "group|key", "type": "boolean" }, { "key": "game.ptt.look", "arg": "group|key", "type": "string" }, { "key": "game.ptt.badge", "arg": "group|key", "type": "string" } ],
+      "suggestedState": "game.ptt('$group|$key')",
+      "suggestedDynamic": { "look": "game.ptt.look('$group|$key')", "badge": "game.ptt.badge('$group|$key')" },
+      "suggestedOnColor": "green",
+      "suggestedPausedColor": "amber",
+      "errors": ["audio.group-not-found", "system.unsupported"]
+    },
+    {
       "id": "text.type", "version": "1.0.0", "category": "input", "safety": "focused-window", "enabledByDefault": false, "icon": "keyboard_keys", "milestone": "M5",
       "name": { "en": "Type text", "bg": "Напишете текст", "ru": "Напечатать текст" },
       "description": { "en": "Types into the window in front.", "bg": "Пише в прозореца отпред.", "ru": "Печатает в окно на переднем плане." },
