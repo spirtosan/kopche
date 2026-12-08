@@ -96,7 +96,9 @@ public sealed class InputService(ILogger<InputService> log) : IInputService
     private static INPUT Key(ushort vk, bool up) => new()
     {
         type = 1,
-        u = new InputUnion { ki = new KEYBDINPUT { wVk = vk, dwFlags = (up ? 0x0002u : 0) | (Extended(vk) ? 0x0001u : 0) } },
+        // The scan code too: games read it (raw input) and would miss Ctrl/Shift without it, seeing only the last key
+        // (Ctrl+Shift+F11 for Discord reached Fortnite as a bare F11 and changed its window).
+        u = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0), dwFlags = (up ? 0x0002u : 0) | (Extended(vk) ? 0x0001u : 0) } },
     };
 
     private static INPUT Unicode(char ch, bool up) => new()
@@ -124,6 +126,7 @@ public sealed class InputService(ILogger<InputService> log) : IInputService
     private struct MOUSEINPUT { public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
 
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint n, INPUT[] inputs, int size);
+    [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint code, uint mapType);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool OpenClipboard(IntPtr owner);
     [DllImport("user32.dll")] private static extern bool CloseClipboard();
     [DllImport("user32.dll")] private static extern bool EmptyClipboard();

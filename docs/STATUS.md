@@ -303,6 +303,9 @@ Released **v0.5.0** (pushed + tag) the same evening: M26, M29, M30, M32, M33 and
    "already asked for a turned grid" note is cleared when a fixed orientation is picked (it could block the next ask
    in auto) + a log line per ask. **Still to do: build, unit tests, `-Only m6`, then full e2e** (postponed: the user
    was playing).
+1c. 2026-12-09 (user): the "Discord sound" key (Ctrl+Shift+F11) resized the Fortnite window. Likely: key presses had
+   no scan code, so the game missed Ctrl/Shift and saw a bare F11. Fixed in InputService (scan code like the game
+   push-to-talk key). **Not built/tested yet**; after the build, restart the normal agent and ask the user to try it.
 2. After M31: **faster tests** — think about it. The user: tests may stay long as long as they are reliable.
 4. Choose the next milestone with the user (candidates: "Full screen" key action; "Put back OBS" from the tray;
    Twitch category picker; push-to-talk on a mouse side button; which app opens which tab in the PC editor).
