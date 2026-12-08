@@ -425,6 +425,19 @@ Built as action `game.ptt` (Keyboard and clipboard → Game push-to-talk) + new 
 Character Map as a stand-in game and reads Windows' own key state. Real test with Fortnite (user, 2026-12-08): off
 after start, turned on by hand, amber on Alt+Tab and green again, hand presses of Pause re-held (log).
 
+## M33 — Key names that fit (planned with the user 2026-12-08)
+
+Names like "Twitch: LoL" or "Stream hears" were cut after one line ("Twitch: L…"): on a phone-sized key the icon left
+no room for the second line; keys with small icons in a row or a number allowed one line only. Decisions (user):
+
+1. **Auto-fit on the deck** (every phone and tablet): a name that needs two lines gets room by a smaller icon; if it
+   still does not fit, the letters get one step smaller (never below a readable size). Short names look as before.
+   Keys with a row of small icons or a number get two lines too.
+2. **Short name on the key** (optional, new key field `shortLabel` `[PROTOCOL CHANGE]`): shown on the key instead of
+   the name. The full name stays in the key form (phone and PC) so people see it before choosing a short one.
+3. **Text only:** a key without an icon uses the whole key for its name (check the form makes "no icon" easy).
+4. Guide en/bg/ru + pictures, tests on the Redmi, try list.
+
 ## M31 (later) — Full screen in one move
 
 Turning the deck's full screen on/off in Settings each time is too hard (user, 2026-12-07). Plan the gesture / button
