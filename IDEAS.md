@@ -108,4 +108,4 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 
 - ~~(2026-12-09 night) **HyperOS rotation lock**: with the phone's rotation lock on, picking Portrait in Kopche moves the
   phone's own lock to portrait, so a later "Auto" stays upright until the person turns the lock (seen in e2e m6). A
-  guide note in settings.md ("This screen → Orientation") could say so. Ask first.
+  guide note in settings.md ("This screen → Orientation") could say so.~~ Done 2026-12-10 (guide note).
