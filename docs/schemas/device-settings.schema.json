@@ -12,7 +12,7 @@
     "grid": { "$ref": "common.schema.json#/$defs/grid" },
     "orientation": { "$ref": "common.schema.json#/$defs/orientation" },
     "profilesShown": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/entityId" }, "maxItems": 6 },
-    "autoProfile": { "type": "boolean", "description": "Follow the app in front on the PC (profile autoSwitch). Default true." },
+    "autoProfile": { "type": "boolean", "description": "Follow the app in front on the PC (profile autoSwitch). Default false (Off) since 0.7.0." },
     "autoProfileBack": { "type": "boolean", "description": "When the app leaves the front: true = back to the first tab, false = stay. Unset = as the profile says (autoSwitch.revert)." }
   }
 }

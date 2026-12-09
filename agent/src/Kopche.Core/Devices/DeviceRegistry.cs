@@ -19,7 +19,7 @@ public sealed record PairedDevice
     public string? Orientation { get; init; }
     /// <summary>Profiles shown as tabs on this deck (max 3, config order); null = the first 3.</summary>
     public IReadOnlyList<string>? ProfilesShown { get; init; }
-    /// <summary>Follow the app in front (profile autoSwitch); null = on.</summary>
+    /// <summary>Follow the app in front (profile autoSwitch); null = off (the default since 0.7.0).</summary>
     public bool? AutoProfile { get; init; }
     /// <summary>When the app leaves the front: true = back to the first tab, false = stay; null = as the profile says (autoSwitch.revert).</summary>
     public bool? AutoProfileBack { get; init; }

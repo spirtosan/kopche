@@ -282,11 +282,29 @@ public sealed class DeckServerTests : IAsyncLifetime
         return await deck.ReceiveUntilAsync(m => m is PongMessage { Id: "drain" });
     }
 
+    /// <summary>"Follow the app in front" is Off by default; the tests that need it turn it on like the phone does.</summary>
+    private static async Task FollowAppsAsync(TestDeck deck)
+    {
+        await deck.SendAsync(new DeviceSettingsMessage(AutoProfile: true));
+        Assert.True(((StateSnapshotMessage)(await deck.ReceiveUntilAsync(m => m is StateSnapshotMessage))[^1]).Agent!.ProfileAuto);
+    }
+
+    [Fact]
+    public async Task Following_the_app_in_front_is_off_for_a_new_deck()
+    {
+        _foreground.Set(Fortnite);
+        using var deck = await ConnectAsync("fresh");
+        Assert.False(deck.Snapshot!.Agent!.ProfileAuto);
+        Assert.Equal("work", deck.Layout!.Active.ProfileId); // the game is in front, but the deck opens on its first tab
+        _foreground.Set("obs64.exe");
+        Assert.DoesNotContain(await DrainAsync(deck), m => m is NavigateMessage);
+    }
+
     [Fact]
     public async Task The_app_in_front_switches_the_deck_to_its_profile()
     {
         using var deck = await ConnectAsync();
-        Assert.True(deck.Snapshot!.Agent!.ProfileAuto);
+        await FollowAppsAsync(deck);
         _foreground.Set(Fortnite);
         var nav = (NavigateMessage)(await deck.ReceiveUntilAsync(m => m is NavigateMessage))[^1];
         Assert.Equal(("gaming", "auto-profile"), (nav.ProfileId, nav.Reason));
@@ -302,6 +320,7 @@ public sealed class DeckServerTests : IAsyncLifetime
     [Fact]
     public async Task A_deck_can_turn_auto_profile_off_and_a_new_deck_starts_on_the_app_profile()
     {
+        using (var first = await ConnectAsync("auto")) await FollowAppsAsync(first); // kept on the PC
         _foreground.Set(Fortnite);
         using (var deck = await ConnectAsync("auto"))
         {
@@ -328,6 +347,7 @@ public sealed class DeckServerTests : IAsyncLifetime
         """)!.AsObject();
         _host.Server.ReplaceLayout(LayoutConfig.FromJson(layout, new Dictionary<string, JsonObject>()));
         using var deck = await ConnectAsync();
+        await FollowAppsAsync(deck);
         _foreground.Set("game.exe");
         Assert.Equal("g", ((NavigateMessage)(await deck.ReceiveUntilAsync(m => m is NavigateMessage))[^1]).ProfileId);
         _foreground.Set("explorer.exe");
@@ -338,6 +358,7 @@ public sealed class DeckServerTests : IAsyncLifetime
     public async Task A_deck_chooses_to_go_back_or_stay_when_the_app_leaves_the_front()
     {
         using var deck = await ConnectAsync();
+        await FollowAppsAsync(deck);
         Assert.False(deck.Snapshot!.Agent!.ProfileAutoBack); // example layout: no profile reverts
         await deck.SendAsync(new DeviceSettingsMessage(AutoProfileBack: true));
         Assert.True(((StateSnapshotMessage)(await deck.ReceiveUntilAsync(m => m is StateSnapshotMessage))[^1]).Agent!.ProfileAutoBack);

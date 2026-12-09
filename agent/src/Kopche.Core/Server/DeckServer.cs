@@ -14,7 +14,7 @@ namespace Kopche.Core.Server;
 
 /// <summary>Per-session view of a device: its grid/orientation (persisted in devices.json) and current locale.</summary>
 public sealed record DeviceRecord(string DeviceId, string Name, Grid Grid, string Orientation, string? Locale,
-    IReadOnlyList<string>? ProfilesShown = null, bool AutoProfile = true, bool? AutoProfileBack = null);
+    IReadOnlyList<string>? ProfilesShown = null, bool AutoProfile = false, bool? AutoProfileBack = null);
 
 /// <summary>
 /// Owns all deck sessions: pairing, authentication, layout per device, state broadcast, press handling.
@@ -204,7 +204,7 @@ public sealed class DeckServer
         Registry.Touch(auth.DeviceId);
         var orientation = paired.Orientation ?? "auto";
         var grid = FitOrientation(paired.Grid ?? DefaultGrid(auth.Screen), orientation == "auto" ? auth.Screen.Orientation : orientation);
-        var record = new DeviceRecord(auth.DeviceId, paired.Name, grid, orientation, auth.Locale, paired.ProfilesShown, paired.AutoProfile ?? true, paired.AutoProfileBack);
+        var record = new DeviceRecord(auth.DeviceId, paired.Name, grid, orientation, auth.Locale, paired.ProfilesShown, paired.AutoProfile ?? false, paired.AutoProfileBack);
         _devices[auth.DeviceId] = record;
 
         // Stale-socket rule: a newer session of the same device replaces the old one.

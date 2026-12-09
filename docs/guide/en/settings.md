@@ -34,7 +34,7 @@ Hold the gear (top right) to open Settings. Each phone or tablet has its own set
 
 Kopche can switch tabs by itself. **Example:** when a game is in front on the PC, the *Gaming* tab opens.
 
-- **Off** — never.
+- **Off** — never. This is the default: pick one of the two below to turn it on.
 - **Switch and stay** — switch to the app's tab and stay there.
 - **Switch and go back** — return to the first tab when you leave the app.
 
