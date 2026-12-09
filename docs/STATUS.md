@@ -24,7 +24,22 @@ the normal agent with --autostart at the end.
    test did not look at; the test now swipes there (`-Only m7` passes). Layout file unchanged. Schema check ALL GOOD.
    Guide pictures retaken (en/bg/ru, new pc-tab-apps.png; OBS was closed, so the "Private" OBS pictures stayed as
    they were). PC unit tests 380/380. The phone app did not change in this block.
-7. [ ] CHANGELOG + README, push, tag v0.7.0, check the GitHub release
+7. [x] CHANGELOG + README, push, tag v0.7.0, check the GitHub release — **released v0.7.0** (2026-12-10): all GitHub
+   builds green, release has Kopche-PC-0.7.0-win-x64.zip + Kopche-Phone-0.7.0.apk.
+
+**Block done.** Put back after the tests: keys, settings, audio groups, OBS slots, Twitch login unchanged; the
+user's restore points are back as before (the tests' points are in `%APPDATA%\Kopche-1210-testpoints`, safe to
+delete; backup `%APPDATA%\Kopche-backup-1210` kept). devices.json keeps the new pairing (the tests pair the phone
+again), so the phone's own app settings start fresh: "Hold for Settings" shows once, and **Follow the app in front is
+Off** (the new default). Normal agent running (--autostart).
+
+**Please try (when you like):**
+1. PC editor: right-click *Gaming* → **Opens when…**: start a game first, click it under *Running now*, Save.
+2. Phone: Settings → Follow the app in front on the PC → *Switch and stay*; bring the game to the front → Gaming opens.
+3. Add a program that already opens another tab: Kopche asks before moving it.
+4. Guide (tray → User guide) → Phone settings → "Follow the app in front": new text and picture.
+
+Next: pick the next step with the user (IDEAS.md).
 
 ## Done
 
