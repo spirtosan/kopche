@@ -131,6 +131,7 @@ function Get-Node([string]$descPrefix) {
         Desc = $node.'content-desc'
         X = [int](([int]$Matches[1] + [int]$Matches[3]) / 2)
         Y = [int](([int]$Matches[2] + [int]$Matches[4]) / 2)
+        H = [int]$Matches[4] - [int]$Matches[2]
     }
 }
 function Get-KeyNode([string]$keyId) { Get-Node "key:$keyId " }
@@ -196,7 +197,8 @@ function Wait-Layout([long]$since, [scriptblock]$match) {  # not $cond: Wait-Unt
 function Tap-In([string]$desc, [string]$container, [int]$waitMs = 600) {  # scrolls $container until the control is on screen
     for ($i = 0; $i -lt 8; $i++) {
         $n = Get-Node $desc
-        if ($n) { Invoke-Adb shell input tap $n.X $n.Y | Out-Null; Start-Sleep -Milliseconds $waitMs; return $true }
+        # A control only partly shown at the edge (a thin slice) is scrolled into view first: a tap there can miss.
+        if ($n -and ($n.H -ge 60 -or $i -ge 6)) { Invoke-Adb shell input tap $n.X $n.Y | Out-Null; Start-Sleep -Milliseconds $waitMs; return $true }
         $c = Get-Node $container
         if (-not $c) { return $false }
         Invoke-Adb shell input swipe $c.X ($c.Y + 200) $c.X ($c.Y - 200) 300 | Out-Null; Start-Sleep -Milliseconds 700
@@ -1974,14 +1976,23 @@ try {
     }
     $form = $editing -and (Tap-In 'add:' 'edit:banner' 1500) -and (Wait-Until { Get-Node 'edit:label' } 8000) -and
             (Tap-In 'edit:action' 'editor' 1500) -and (Tap-Node 'actions:search')
-    if ($form) { Invoke-Adb shell input text 'twitch' | Out-Null; Start-Sleep -Milliseconds 800 }   # the action list is long: search it
+    # The keyboard covers most of a landscape screen (a tap there hits its keys): put it away before tapping below it.
+    function Hide-Keyboard { if (((Invoke-Adb shell dumpsys input_method) -join ' ') -match 'mInputShown=true') { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 600 } }
+    if ($form) { Invoke-Adb shell input text 'twitch' | Out-Null; Start-Sleep -Milliseconds 800; Hide-Keyboard }   # the action list is long: search it
     $form = $form -and (Tap-In 'action:twitch.stream' 'actions' 1200) -and (Tap-In 'param:category' 'editor' 800)
     if ($form) { Invoke-Adb shell input text 'fort' | Out-Null }
-    $sug = $form -and (Wait-Until { Get-Node 'suggest:Fortnite' } 8000 400)
+    Start-Sleep -Milliseconds 1500   # Twitch answers in ~0.2 s after the typing stops (0.4 s)
+    Hide-Keyboard                    # the suggestions sit under the box: with the keyboard up they are off screen
+    # They are drawn under the box, often below the visible part of the form: Tap-In scrolls the form to them.
+    $seen = if ($form) { (@(Get-UiNodes | Where-Object { $_.'content-desc' -like 'suggest:*' } | ForEach-Object { "$($_.'content-desc'.Substring(8)) $($_.bounds)" }) -join '; ') } else { 'form not reached' }
+    $tapped = $form -and (Tap-In 'suggest:Fortnite' 'editor' 800)
+    # The typed text sits on the field's inner node (the label is on the outer one): any node showing it will do.
+    $inBox = $tapped -and (Wait-Until { Get-UiNodes | Where-Object { $_.text -eq 'Fortnite' -and $_.'content-desc' -notlike 'suggest:*' } } 3000)
+    $after = @(Get-UiNodes | Where-Object { $_.'content-desc' -like 'suggest:*' }).Count   # after a pick the list goes away until you type again
     Save-Screenshot 'twitch-categories.png'
-    $picked = $sug -and (Tap-In 'suggest:Fortnite' 'editor' 800)
-    Add-Result 'twitch categories: the phone form suggests Twitch names while typing' ([bool]$picked)
-    if (((Invoke-Adb shell dumpsys input_method) -join ' ') -match 'mInputShown=true') { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 500 }   # keyboard away (only it)
+    $box = (Get-UiNodes | Where-Object { $_.text -eq 'Fortnite' } | Select-Object -First 1).text
+    Add-Result 'twitch categories: the phone form suggests Twitch names while typing' ($inBox -and $after -eq 0) "seen: $seen | tapped=$tapped box='$box' left=$after"
+    Hide-Keyboard
     $list = $form -and (Tap-In 'param:category:choose' 'editor' 1500) -and (Wait-Until { Get-Node 'options:search' } 5000) -and
             (Wait-Until { @(Get-UiNodes | Where-Object { $_.'content-desc' -like 'option:*' }).Count -ge 3 } 8000 400)
     Add-Result 'twitch categories: Choose… opens the list with a search box' ([bool]$list)

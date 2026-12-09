@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -514,9 +515,11 @@ private fun ParamInput(vm: DeckViewModel, f: ParamField, value: JsonElement?, se
             if (f.optionsFrom != null && !f.search) LaunchedEffect(f.optionsFrom) {
                 options = runCatching { vm.options(f.optionsFrom) }.getOrDefault(emptyList())
             }
+            // The name just picked from the suggestions: no new list for it until the person types again.
+            var picked by remember { mutableStateOf<String?>(null) }
             // A list searched on the PC (Twitch categories): ask again a moment after the typing stops.
             if (f.optionsFrom != null && f.search) LaunchedEffect(f.optionsFrom, text) {
-                if (text.length < 2) { options = emptyList(); return@LaunchedEffect }
+                if (text.length < 2 || text == picked) { options = emptyList(); return@LaunchedEffect }
                 kotlinx.coroutines.delay(400)
                 options = runCatching { vm.options(f.optionsFrom, text) }.getOrDefault(emptyList())
             }
@@ -568,12 +571,18 @@ private fun ParamInput(vm: DeckViewModel, f: ParamField, value: JsonElement?, se
                     modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "param:${f.name}:f11" },
                 )
                 // While typing: matching names from the list (like the PC page), tap one to pick it.
-                if (text.length >= 2) options.filter { f.search || it.label.contains(text, true) }.filter { it.value != text }.take(4).forEach { o ->
-                    Text(
-                        o.label, color = KColors.Content, fontSize = 15.sp,
-                        modifier = Modifier.fillMaxWidth().clickable { set(JsonPrimitive(o.value)) }
-                            .padding(vertical = 10.dp, horizontal = 12.dp).semantics { contentDescription = "suggest:${o.value}" },
-                    )
+                val shown = if (text.length >= 2 && text != picked) options.filter { f.search || it.label.contains(text, true) }.filter { it.value != text }.take(4) else emptyList()
+                // New suggestions sit under the box, often below the visible part of the form: scroll them into view.
+                val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                LaunchedEffect(shown) { if (shown.isNotEmpty()) { kotlinx.coroutines.delay(100); bring.bringIntoView() } }
+                Column(Modifier.fillMaxWidth().bringIntoViewRequester(bring)) {
+                    shown.forEach { o ->
+                        Text(
+                            o.label, color = KColors.Content, fontSize = 15.sp,
+                            modifier = Modifier.fillMaxWidth().clickable { picked = o.value; set(JsonPrimitive(o.value)) }
+                                .padding(vertical = 10.dp, horizontal = 12.dp).semantics { contentDescription = "suggest:${o.value}" },
+                        )
+                    }
                 }
             }
             if (f.optionsFrom != null) {

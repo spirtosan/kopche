@@ -530,7 +530,7 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
         val r = kotlinx.coroutines.withTimeoutOrNull(15_000) { wait.await() }
             ?: EditorResult(id, false, error = EditorError("timeout", app.getString(R.string.edit_timeout)))
         editorWaits.remove(id)
-        KLog.i("EDIT", "op" to req.op, "key" to (req.keyId ?: r.data?.get("keyId")), "ok" to r.ok, "error" to r.error?.code)
+        KLog.i("EDIT", "op" to req.op, "key" to (req.keyId ?: r.data?.get("keyId")), "query" to req.query, "ok" to r.ok, "error" to r.error?.code)
         return r
     }
 
