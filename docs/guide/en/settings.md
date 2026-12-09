@@ -22,6 +22,9 @@ Hold the gear (top right) to open Settings. Each phone or tablet has its own set
 - **Columns** and **Rows** — how many keys fit. **Example:** a phone 5 × 3, a 10" tablet 7 × 5.
   Bigger keys are easier to hit; more keys need fewer pages.
 - **Orientation** — *Auto*, *Portrait* or *Landscape*.
+  On some phones (for example Xiaomi with HyperOS) the phone's own **rotation lock** follows Kopche: pick
+  *Portrait* while the lock is on, and the lock moves to portrait too. A later *Auto* then stays upright.
+  **Fix:** open the phone's quick settings and tap the rotation lock off (or turn the phone once with the lock off).
 - **Tabs at the top** — tap tabs to choose them (green = shown): up to 3 on an upright phone, more on a phone on its
   side or a tablet (up to 6). The others stay reachable from keys.
 - **Swipe left/right past the pages to change tabs** — on by default. Turn it off if you open other tabs by

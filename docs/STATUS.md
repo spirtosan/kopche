@@ -13,7 +13,7 @@ Back up `%APPDATA%\Kopche` → `%APPDATA%\Kopche-backup-1210` before e2e; put se
 the normal agent with --autostart at the end.
 
 1. [x] Status file tidy-up (old "Next" list)
-2. [ ] Guide note: HyperOS rotation lock (settings.md, en/bg/ru)
+2. [x] Guide note: HyperOS rotation lock (settings.md, en/bg/ru)
 3. [ ] "Follow the app in front" default = **Off** (new phones and phones that never chose; user's request)
 4. [ ] M34: PC editor tab menu → "Opens when…" (list of programs per tab: running now / type / Browse; warn when a
    program already opens another tab; undo); guide en/bg/ru + pictures; tests
