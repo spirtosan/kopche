@@ -27,6 +27,8 @@ So pick a key that does **nothing** in other programs.
 
 ## Make the key
 
+A new Kopche already has this key: *Party* on the *Gaming* tab, with the key `Pause`. If your game uses `Pause` too, you are done. Otherwise make your own:
+
 1. In the PC editor make a new key (or on the phone: hold the gear → **Edit keys**).
 2. **What it does → Keyboard and clipboard → Game push-to-talk.**
 3. **Games (app group):** `games`. **The game's push-to-talk key:** the same key as in the game, e.g. `Pause`.

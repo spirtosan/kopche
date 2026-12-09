@@ -9,7 +9,7 @@
       "icon": "work",
       "autoSwitch": { "processes": ["ms-teams.exe", "Teams.exe"] },
       "pages": [
-        { "id": "p1", "keys": ["mic", "speakers", "mute_both", "work_mode", "start_work", "music_mute", "playpause", "next", "lock", "apps"] }
+        { "id": "p1", "keys": ["mic", "speakers", "mute_both", "work_mode", "start_work", "music_mute", "playpause", "next", "lock", "cam_all", "apps"] }
       ],
       "folders": [
         { "id": "apps", "name": { "en": "Apps", "bg": "Програми", "ru": "Программы" }, "keys": ["calendar", "ahk"] }
@@ -21,7 +21,7 @@
       "icon": "sports_esports",
       "autoSwitch": { "processes": ["FortniteClient-Win64-Shipping.exe"] },
       "pages": [
-        { "id": "p1", "keys": ["mic", "speakers", "mute_both", "ahk", "replay", "playpause", "next"] }
+        { "id": "p1", "keys": ["mic", "speakers", "mute_both", "party", "ahk", "playpause", "next", "screenshot", "replay"] }
       ]
     },
     {
@@ -30,7 +30,7 @@
       "icon": "videocam",
       "autoSwitch": { "processes": ["obs64.exe"] },
       "pages": [
-        { "id": "p1", "keys": [{ "generate": "obs.scenes" }, "record", "go_live", "brb", "replay", "mic", "speakers"] }
+        { "id": "p1", "keys": [{ "generate": "obs.scenes" }, "record", "go_live", "brb", "mic", "speakers", "mute_both", "talk", "cough", "cam_stream", "hears", "replay"] }
       ]
     }
   ],
@@ -50,7 +50,14 @@
     "go_live": { "template": "go-live" },
     "record": { "template": "record-toggle" },
     "brb": { "template": "brb" },
-    "replay": { "template": "replay-save" }
+    "replay": { "template": "replay-save" },
+    "screenshot": { "template": "screenshot" },
+    "cam_all": { "label": { "en": "Camera", "bg": "Камера", "ru": "Камера" }, "icon": "photo_camera", "state": "system.camera", "looks": { "on": { "color": "green" }, "off": { "color": "red" } }, "actions": [{ "do": "system.camera" }] },
+    "party": { "label": { "en": "Party", "bg": "Отбор", "ru": "Команда" }, "icon": "mic", "state": "game.ptt('games|Pause')", "dynamic": { "look": "game.ptt.look('games|Pause')", "badge": "game.ptt.badge('games|Pause')" }, "looks": { "on": { "color": "green" }, "paused": { "color": "amber" } }, "actions": [{ "do": "game.ptt", "group": "games", "key": "Pause" }] },
+    "talk": { "label": { "en": "Talk", "bg": "Разговор", "ru": "Разговор" }, "icon": "record_voice_over", "state": "obs.private('talk')", "dynamic": { "badge": "obs.private.warning('talk')", "pulse": "obs.private.long('talk|5')" }, "looks": { "on": { "color": "amber" } }, "actions": [{ "do": "obs.private.talk", "group": "games" }] },
+    "cough": { "label": { "en": "Cough", "bg": "Кашлица", "ru": "Кашель" }, "icon": "front_hand", "state": "obs.private('hold')", "dynamic": { "badge": "obs.private.warning('hold')" }, "looks": { "on": { "color": "red" } }, "actions": [{ "do": "obs.private.hold" }] },
+    "cam_stream": { "label": { "en": "Cam on stream", "bg": "Камера стрийм", "ru": "Камера в стриме" }, "icon": "videocam", "state": "obs.camera.shown", "dynamic": { "badge": "obs.camera.warning" }, "looks": { "on": { "color": "green" } }, "actions": [{ "do": "obs.camera" }] },
+    "hears": { "label": { "en": "Stream hears", "bg": "Стриймът чува", "ru": "Стрим слышит" }, "icon": "hearing", "dynamic": { "chips": "obs.stream.hears" }, "actions": [{ "do": "obs.stream.hears" }] }
   },
   "placements": {}
 }

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- **More useful keys on a new Kopche.** *Work* gets *Camera* (Windows' camera switch for all apps: green on, red
+  off). *Gaming* gets *Party* (game push-to-talk on `Pause`) and *Screenshot*. *Stream* gets *Mute all*, *Talk*,
+  *Cough* (hold to mute on stream), *Cam on stream* and *Stream hears*. Your own keys don't change.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added

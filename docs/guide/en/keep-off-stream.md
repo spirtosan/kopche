@@ -85,6 +85,8 @@ Pick them once. If you rename a source in OBS, Kopche follows it.
 ## The keys
 
 Add them like any key: **What it does → OBS**.
+A new Kopche already has some of them: *Talk*, *Cough* (hold to mute), *Cam on stream* and *Stream hears* on the
+*Stream* tab, and *Camera* (for all apps) on the *Work* tab.
 
 | Key | Tap | Tap again |
 |---|---|---|
