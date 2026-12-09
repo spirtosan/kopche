@@ -46,7 +46,7 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 ## From writing the user guide (M14, 2026-12-05)
 
 - → M22 **USB without installing adb**: ship Google's `adb.exe` (Apache-2.0) with the PC app, so USB works out of the box.
-- **Which app opens which tab** (`autoSwitch`) editable in the PC editor's tab menu, not only in the layout file.
+- ~~**Which app opens which tab** (`autoSwitch`) editable in the PC editor's tab menu, not only in the layout file.~~ Done 2026-12-10 (M34).
 - → M20 **OBS password** set in the PC editor instead of editing settings.json by hand. (Risky actions: done in M17.)
 
 ## From the overnight brief (2026-12-06) — add, don't build
@@ -109,3 +109,9 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 - ~~(2026-12-09 night) **HyperOS rotation lock**: with the phone's rotation lock on, picking Portrait in Kopche moves the
   phone's own lock to portrait, so a later "Auto" stays upright until the person turns the lock (seen in e2e m6). A
   guide note in settings.md ("This screen → Orientation") could say so.~~ Done 2026-12-10 (guide note).
+
+## From M34 (2026-12-10)
+
+- **Test tool `tools/foreground.ps1 -Minimize`**: it means to hand the front to the taskbar with
+  `FindWindow("Shell_TrayWnd", $null)`, but PowerShell passes `$null` as "" to Windows, so the taskbar is never found
+  (use `[NullString]::Value`). The m6 auto-profile checks pass anyway; fix only together with a full m6 run.

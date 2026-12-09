@@ -245,6 +245,8 @@ function Show-KeyTab([string]$keyId) {
             if (@($pg.keys) -contains $keyId) {
                 $tab = Get-Node "profile:$($p.id)"
                 if ($tab) { Invoke-Adb shell input tap $tab.X $tab.Y | Out-Null; Start-Sleep -Milliseconds 800 }
+                # A full page: the key went on the next page (same page in the file, shown as a 2nd page). Swipe once.
+                if (-not (Wait-Until { Get-KeyNode $keyId } 1500)) { Invoke-Adb shell input swipe 2000 640 600 640 250 | Out-Null; Start-Sleep -Milliseconds 800 }
                 return
             }
         }
@@ -649,7 +651,8 @@ if ($keyId) {
                 Select-Object -First 1 -ExpandProperty Name
         } 8000
     }
-    $copyShown = $copyId -and (Wait-Until { Get-KeyNode $copyId } 8000)
+    $copyShown = $copyId -and (Wait-Until { Get-KeyNode $copyId } 5000)
+    if ($copyId -and -not $copyShown) { Show-KeyTab $copyId; $copyShown = Wait-Until { Get-KeyNode $copyId } 4000 }   # a full page: on the next one
     Add-Result 'Copy / Paste on the phone makes a second key with the same setup' ([bool]$copyShown) $copyId
     [void](Tap-Node 'edit:cancel-copy')
     if ($copyShown) {

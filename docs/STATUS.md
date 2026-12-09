@@ -17,8 +17,12 @@ the normal agent with --autostart at the end.
 3. [x] "Follow the app in front" default = **Off** (new phones and phones that never chose; user's request)
 4. [x] M34: PC editor tab menu → "Opens when…" (list of programs per tab: running now / type / Browse; warn when a
    program already opens another tab; undo); guide en/bg/ru + pictures; tests — built, unit + e2e `tabapps` pass; picture pc-tab-apps.png comes with the guide pictures (GuideTests fail until then). Found + fixed: the PC missed some program switches (Windows does not announce every one): now also looks once a second.
-5. [ ] m6 long-run miss: look at the saved pictures if it misses in the full run; fix the test
-6. [ ] Full e2e, unit tests, schema check, guide pictures
+5. [x] m6 long-run miss: passed first try in the full run of 2026-12-10 (nothing to fix this time; the pictures it
+   saves on a miss stay in place). Found: tools/foreground.ps1 -Minimize never hands the front to the taskbar (IDEAS).
+6. [ ] Full e2e, unit tests, schema check, guide pictures — full e2e 2026-12-10: all parts passed first try (m6 and
+   the new tabapps too) except m7 "Copy / Paste": the user's Work tab is full now, so the copy went to a 2nd page the
+   test did not look at; the test now swipes there (`-Only m7` passes). Layout file unchanged. Schema check ALL GOOD.
+   Guide pictures: being retaken.
 7. [ ] CHANGELOG + README, push, tag v0.7.0, check the GitHub release
 
 ## Done
