@@ -4,7 +4,7 @@ _Last updated: 2026-12-10 (block "M34 + small fixes" done, release v0.7.0, see b
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
-## 2026-12-09 evening: better starting keys (not released yet) — RESUME HERE
+## 2026-12-09 evening: better starting keys — released v0.7.1 — RESUME HERE
 
 - A new Kopche now starts with more keys (`config-examples/layouts/default.json`): *Camera* (all apps) on Work;
   *Party* (game push-to-talk, `Pause`) and *Screenshot* on Gaming; *Mute all*, *Talk*, *Cough*, *Cam on stream*,
@@ -15,7 +15,7 @@ run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every mi
   person's own layout back at the end (also on a stop). Full e2e: 188 checks, all passed (m12 on the 2nd try).
   Unit tests 380/380, schema check ALL GOOD.
 - After an e2e run the REDMI app is reset: set its grid again if it was changed (the user's REDMI: 6x3).
-- Next: release (v0.7.1 or with the next block) — ask the user.
+- Released v0.7.1 (user asked). Next session: pick the next step with the user (IDEAS.md).
 
 ## Block 2026-12-10: small fixes + M34 "Which app opens which tab"
 
