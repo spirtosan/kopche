@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-09 night (overnight plan: see "Overnight 2026-12-09" below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-10 early morning (overnight work done: see "Overnight 2026-12-09" below, try list there). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -273,7 +273,7 @@ connected" while a deck was connected: the tray counted before the phone was mar
 counts the server's connected phones (test added). Note: e2e runs leave the agent running in test mode: start the
 normal agent again after a run (the user saw the test copy's tray).
 
-## Overnight 2026-12-09 → 12-10 — RESUME HERE
+## Overnight 2026-12-09 → 12-10 — done, waiting for the user's try
 
 Planned with the user (2026-12-09 evening). **Commit only: no push, tags or releases** (release v0.6.0 together
 tomorrow). Small steps, commit + update this list after each. Claude's limit resets ~04:10: if a session stops, continue
@@ -289,7 +289,13 @@ Twitch allowed (prefer recordings), C: free to use; **never delete files on driv
    HyperOS turned the screen UPRIGHT (checked by hand). Now `cmd window user-rotation lock 1` / `free` (checked: stays
    landscape). Then: HyperOS also MOVES the lock to the rotation an app asks for (Portrait), so the test pins again
    after tapping Auto (IDEAS: guide note?). Also: `-Only m6,obsback` with -File came as one text → now split on commas.
-2. [ ] Test reliability: find why m7 / rescue / swipe often pass only on the 2nd try; fix the causes
+2. [x] Test reliability: `rescue` compared the put-back files with the files as they were, but Kopche keeps a "last
+   good" copy only when it READS a file, and earlier parts write settings.json straight to disk; it now compares with
+   the last good copies (passes first try). `swipe` passed first try in the full run. Still open: m6 portrait/auto
+   misses now and then in the long run only (alone it passes; 4 alone/short runs passed tonight): seen once, the grid
+   turned to 3x5 but the screen had not turned within 5 s, then "auto" kept the portrait grid. Now waits 9 s and saves
+   `m6-portrait-fail.png` / `m6-auto-fail.png` + the rotation state when it misses. m7 "Remove the action" passed on the
+   2nd try once (tap timing; Tap-In now scrolls half-shown controls into view first).
 3. [x] F11 warning in the key form (phone + PC editor) and the guide (en/bg/ru) — built, unit tests pass (phone + 372 PC); seen on the phone with the next e2e run
 4. [x] "Put back OBS" from the tray (after an OBS reinstall), tests, guide + pictures — built: tray → Backups →
    Put back OBS… (newest point or weekly copy with OBS, or Choose a file…; OBS open → "close OBS, Try again"),
@@ -302,7 +308,22 @@ Twitch allowed (prefer recordings), C: free to use; **never delete files on driv
    (Twitch search; no text = own category + top 40), unit tests; phone form + list ask again as you type (built); PC editor datalist built; e2e part `twitchcat`: PC search PASSES (real
    Twitch), phone form + Choose… list PASS (first try). Found on the way: the suggestions sat below the visible part
    of the form; now they scroll into view when they arrive and go away after a pick.
-6. [ ] Full e2e, STATUS, try list (max 5), normal agent started again
+6. [x] Full e2e (04:30): all passed except m6 (see 2; passed right after with `-Only hint,keys,m6` and `-Only m6,rescue`),
+   m7 on its 2nd try. PC unit tests 376/376, phone unit tests pass, schema check ALL GOOD. Guide pictures retaken.
+   Put back: the user's 5 older restore points (pushed out by tonight's test points; the test points are kept in
+   `%APPDATA%\Kopche-night1209-testpoints`, safe to delete). Settings and keys were unchanged; devices.json and
+   twitch.json kept as they are now (phone pairing, fresh Twitch login). Phone rotation: free, as before. OBS
+   folder unchanged (backup `%APPDATA%\obs-studio-backup-night1209` kept). Normal agent started (--autostart).
+
+**Please try (2026-12-10):**
+1. Tray → Backups → **Put back OBS…**: the dialog names your newest backup with OBS. Press Cancel (or try it with
+   OBS open: it asks you to close OBS and press Try again).
+2. Phone: add a key → Twitch: game and title → type "fort" in Category: Twitch names appear under the box; tap one.
+3. Same form → **Choose…**: the list has a search box; type a game.
+4. PC editor: the same Category box shows Twitch names while you type.
+5. Phone or PC key form: a Press keys shortcut with **F11** shows the orange note.
+
+Next: release v0.6.0 together (CHANGELOG Unreleased has the night's items).
 
 Parked (user 2026-12-09): "Full screen" key action (the deck already has full screen).
 
