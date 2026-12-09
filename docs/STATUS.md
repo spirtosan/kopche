@@ -284,7 +284,7 @@ Twitch allowed (prefer recordings), C: free to use; **never delete files on driv
 `%APPDATA%\Kopche` → `%APPDATA%\Kopche-backup-night1209` before tests that write there; put it back at the end. Also back up
 `%APPDATA%\obs-studio` before the "Put back OBS" tests and put it back. At the end: start the normal agent (--autostart).
 
-1. [ ] m6 grid fix: build APK, unit tests, `-Only m6`. First run: m6 failed twice at "auto: grid follows the screen
+1. [x] m6 grid fix (passes, `-Only m6`): build APK, unit tests, `-Only m6`. First run: m6 failed twice at "auto: grid follows the screen
    again" (+3 checks after it). Cause: the test's landscape pin wrote `settings put system user_rotation 1`, which on
    HyperOS turned the screen UPRIGHT (checked by hand). Now `cmd window user-rotation lock 1` / `free` (checked: stays
    landscape). Then: HyperOS also MOVES the lock to the rotation an app asks for (Portrait), so the test pins again
@@ -297,10 +297,11 @@ Twitch allowed (prefer recordings), C: free to use; **never delete files on driv
    `obsback` PASSES (all 4 checks, real OBS), guide en/bg/ru text; picture pc-obs-putback.png comes from guide-shots
    (not taken yet: GuideTests fail until then). Found: OBS started with --minimize-to-tray can't be closed by its window.
    Backups made: %APPDATA%\Kopche-backup-night1209 and %APPDATA%\obs-studio-backup-night1209.
-5. [ ] Twitch category picker in the "Twitch: game and title" form, tests, guide + pictures — PC part built
+5. [x] Twitch category picker in the "Twitch: game and title" form, tests, guide + pictures — PC part built
    [PROTOCOL CHANGE]: options `query` + catalog param `search` (manifest `optionsSearch`), source `twitch.categories`
    (Twitch search; no text = own category + top 40), unit tests; phone form + list ask again as you type (built); PC editor datalist built; e2e part `twitchcat`: PC search PASSES (real
-   Twitch), phone checks missed because the test could not scroll to the action (now types "twitch" in its search).
+   Twitch), phone form + Choose… list PASS (first try). Found on the way: the suggestions sat below the visible part
+   of the form; now they scroll into view when they arrive and go away after a pick.
 6. [ ] Full e2e, STATUS, try list (max 5), normal agent started again
 
 Parked (user 2026-12-09): "Full screen" key action (the deck already has full screen).
