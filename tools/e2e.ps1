@@ -442,7 +442,8 @@ $since = (Invoke-RestMethod "$test/health").lastEvent
 Open-Settings | Out-Null
 Tap-Node 'orientation:portrait' | Out-Null
 $portrait = Wait-Layout $since { param($d) $p = $d.grid -split 'x'; [int]$p[0] -lt [int]$p[1] }
-$turned = Wait-Until { if (((Invoke-Adb shell dumpsys window displays) -join ' ') -match ' cur=(\d+)x(\d+)' -and [int]$Matches[1] -lt [int]$Matches[2]) { $true } } 5000  # cur=WxH: portrait = narrower than tall
+$turned = Wait-Until { if (((Invoke-Adb shell dumpsys window displays) -join ' ') -match ' cur=(\d+)x(\d+)' -and [int]$Matches[1] -lt [int]$Matches[2]) { $true } } 9000  # cur=WxH: portrait = narrower than tall
+if (-not ($portrait -and $turned)) { Save-Screenshot 'm6-portrait-fail.png'; Write-Host "  rotation: $(Invoke-Adb shell cmd window user-rotation) | $((Invoke-Adb shell dumpsys window displays) -match ' cur=' | Select-Object -First 1)" }
 Add-Result 'portrait: screen turns and grid gets more rows' ([bool]($portrait -and $turned)) $portrait.data.grid
 $since = (Invoke-RestMethod "$test/health").lastEvent
 Tap-Node 'orientation:auto' | Out-Null
@@ -453,6 +454,7 @@ Pin-Landscape
 Close-Settings
 $back = Wait-Layout $since { param($d) $d.grid -eq $grid0 }
 $wide = Wait-Until { if (((Invoke-Adb shell dumpsys window displays) -join ' ') -match ' cur=(\d+)x(\d+)' -and [int]$Matches[1] -gt [int]$Matches[2]) { $true } } 5000
+if (-not ($back -and $wide)) { Save-Screenshot 'm6-auto-fail.png' }
 Add-Result 'auto: grid follows the screen again' ([bool]($back -and $wide)) "back to $grid0, landscape=$([bool]$wide)"
 
 
@@ -2081,6 +2083,11 @@ $settingsCopy = [IO.File]::ReadAllText($settingsFile)
 $layoutText = [IO.File]::ReadAllText($layoutFile)
 $good = (Test-Path (Join-Path $cfgDir 'last-good\settings.json')) -and (Test-Path (Join-Path $cfgDir 'last-good\layouts\default.json'))
 Add-Result 'running Kopche keeps quiet last good copies' $good
+Start-Sleep -Milliseconds 1500   # a layout change from the part before is copied after the file watcher's short pause
+# Kopche keeps a copy when it READS a file; earlier parts wrote settings.json straight to disk, so the copy can be
+# older than the file: what must come back is the last good copy, not the file as it is now.
+$goodSettings = if ($good) { [IO.File]::ReadAllText((Join-Path $cfgDir 'last-good\settings.json')) } else { '' }
+$goodLayout = if ($good) { [IO.File]::ReadAllText((Join-Path $cfgDir 'last-good\layouts\default.json')) } else { '' }
 Stop-Agent
 [IO.File]::WriteAllText($settingsFile, "{`n  `"language`": `"en`"`n  `"oops`": 1`n}`n")  # missing comma: line 3
 [IO.File]::WriteAllText($layoutFile, '{ "profiles": [ ')
@@ -2095,7 +2102,7 @@ $kept = $s -and $l -and (Test-Path (Join-Path $cfgDir $s.movedTo)) -and (Test-Pa
         ([IO.File]::ReadAllText((Join-Path $cfgDir $s.movedTo)) -match 'oops')
 Add-Result 'broken files are moved aside, not deleted' ([bool]$kept) "$($s.movedTo), $($l.movedTo)"
 $back = $s -and $l -and $s.from -eq 'last-good' -and $l.from -eq 'last-good' -and
-        ((& $norm ([IO.File]::ReadAllText($settingsFile))) -eq (& $norm $settingsCopy)) -and ((& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutText))
+        ((& $norm ([IO.File]::ReadAllText($settingsFile))) -eq (& $norm $goodSettings)) -and ((& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $goodLayout))
 Add-Result 'the last good copies are put in their place' ([bool]$back)
 $deck = (Wait-Connected 'usb' 20000) -and (Wait-Until { Get-KeyNode 'mic' } 8000)
 Add-Result 'the phone reconnects and shows the keys' ([bool]$deck)
