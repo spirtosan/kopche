@@ -39,7 +39,9 @@ public sealed class EditorService : ILayoutStore
         // Same id twice (a platform list and a built-in fallback): the first registered wins.
         _sources = sources.GroupBy(s => s.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _options = options;
-        _sections = (sections ?? []).ToDictionary(s => s.Id, StringComparer.Ordinal);
+        // M34: "which app opens which tab" is always there (plugins add the OBS sections).
+        _sections = (sections ?? []).Append(new TabAppsSection()).GroupBy(s => s.Id, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _log = log;
         Catalog = new ManifestCatalog(plugins);
     }

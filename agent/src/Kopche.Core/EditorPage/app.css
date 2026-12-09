@@ -208,3 +208,18 @@ dialog#ask .buttons { position: static; padding: 12px 0 0; background: none; }
 .chat-here p { margin: 12px auto 18px; max-width: 520px; line-height: 1.5; }
 
 .tw-code { font: 600 28px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 4px; margin: 8px 0; color: #c9a7ff; }
+
+/* Which programs open a tab (M34) */
+dialog#tab-apps { background: var(--surface); color: var(--content); border: 1px solid #333741; border-radius: 14px; padding: 18px; width: 520px; max-width: 92vw; }
+dialog#tab-apps::backdrop { background: #0009; }
+dialog#tab-apps h2 { margin: 0 0 8px; font-size: 17px; }
+dialog#tab-apps p { font-size: 13px; margin: 0 0 10px; }
+dialog#tab-apps .ta-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 13.5px; }
+dialog#tab-apps .ta-item { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: var(--surface2); }
+dialog#tab-apps .ta-item .x { margin-left: auto; padding: 2px 6px; }
+dialog#tab-apps .app-group { margin: 8px 0 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+dialog#tab-apps .app-list { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+dialog#tab-apps .app-list .run { font-size: 13px; padding: 4px 8px; }
+dialog#tab-apps .app-own { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+dialog#tab-apps .app-own input[type=text] { flex: 1; }
+dialog#tab-apps .buttons { position: static; padding: 14px 0 0; background: none; display: flex; gap: 8px; }

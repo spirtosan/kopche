@@ -64,7 +64,7 @@ Each deck picks its own grid (3×5, 4×6, 5×3 …), so the layout does not hard
 `autoSwitch.processes`: when one of these processes comes to the foreground, decks that have
 `autoProfile: true` (per device, default false = Off since 0.7.0; the app's settings "Follow the app in front") switch to this profile. Names match with or without `.exe`, in any case; a deck opened while such an app is in front starts on its profile. "Revert" goes back to the deck's first tab. When the process leaves the foreground the deck
 stays where it is (no flicker when alt-tabbing) unless the profile sets `"autoSwitch": { …, "revert": true }`. Each deck can override this in its settings ("Follow the app in front": Off / Switch and stay / Switch and go back = `device-settings.autoProfileBack`).
-Manual navigation always wins until the next foreground change.
+Manual navigation always wins until the next foreground change. The list is edited in the PC editor (tab right-click → "Opens when…", editor section `tabs.apps`, M34).
 
 ## 2. Key definition
 

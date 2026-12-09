@@ -39,14 +39,19 @@ Kopche can switch tabs by itself. **Example:** when a game is in front on the PC
 - **Switch and go back** — return to the first tab when you leave the app.
 
 The ready-made tabs follow: *Work* → Teams, *Gaming* → Fortnite, *Stream* → OBS.
-To change it (for now only in the file): tray → **Open config folder** → `layouts\default.json` (Notepad).
-Find your tab and its `autoSwitch` line, and put the program names there. **Example** for two games:
 
-```json
-"autoSwitch": { "processes": ["FortniteClient-Win64-Shipping.exe", "RocketLeague.exe"] },
-```
+**Choose which programs open a tab** in the PC editor: right-click the tab → **Opens when…**.
 
-The program name is in Task Manager → *Details*. Save the file; Kopche picks it up by itself.
+- Click a program under *Running now* to add it. **Tip:** start the game first, then it is in that list.
+- Or type its name (for example `RocketLeague.exe`) and press **Add**, or pick its file with **Browse for .exe…**.
+- **✕** removes a program. Press **Save**. **Undo** (Ctrl+Z) takes it back.
+- One program opens only one tab. If you add a program that opens another tab, Kopche asks and moves it.
+
+**Example:** right-click *Gaming* → Opens when… → click *Rocket League* → Save. Now Rocket League in front opens *Gaming*.
+
+![The "Opens when…" window in the PC editor](img/pc-tab-apps.png)
+
+Remember: the phone switches only when **Follow the app in front** is on (see above).
 
 ## Screen when not used
 

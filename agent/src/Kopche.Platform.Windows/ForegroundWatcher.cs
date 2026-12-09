@@ -67,6 +67,9 @@ public sealed class ForegroundWatcher : IForegroundWatcher, IDisposable
         var hook = SetWinEventHook(EventSystemForeground, EventSystemForeground, IntPtr.Zero, _proc, 0, 0, WineventOutOfContext);
         if (hook == IntPtr.Zero) { _log.LogWarning("Foreground hook failed; auto profile is off"); return; }
         Update(GetForegroundWindow()); // the program already in front at start
+        // Safety net: Windows does not announce every change (seen 2026-12-10: a window brought to the front by another
+        // program, the taskbar taking the front). A look once a second catches those; unchanged = nothing happens.
+        using var poll = new Timer(_ => Update(GetForegroundWindow()), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0) DispatchMessage(ref msg);
         UnhookWinEvent(hook);
     }
@@ -89,7 +92,8 @@ public sealed class ForegroundWatcher : IForegroundWatcher, IDisposable
             if (string.Equals(name, _current, StringComparison.OrdinalIgnoreCase)) return;
             _current = name;
             _log.LogDebug("Foreground: {Process}", name ?? "(none)");
-            Changed?.Invoke();
+            try { Changed?.Invoke(); }
+            catch (Exception e) { _log.LogWarning(e, "Foreground change handler failed ({Process})", name); }
         }
         catch (Exception e) { _log.LogDebug("Foreground check failed: {Msg}", e.Message); }
     }

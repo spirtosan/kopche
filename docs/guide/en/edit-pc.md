@@ -15,7 +15,7 @@ Open it: right-click the Kopche tray icon → **Edit keys…** (or double-click 
   - onto another key → they swap places,
   - onto a folder → it goes inside,
   - onto a tab or a page at the top → it moves there.
-- **Right-click** keys, tabs and pages for more (rename, move, delete).
+- **Right-click** keys, tabs and pages for more (rename, move, delete; on a tab also **Opens when…**: which programs open it, see [Settings](settings.md#follow-the-app-in-front-on-the-pc)).
 - **Undo** (or <kbd>Ctrl</kbd>+<kbd>Z</kbd>) takes back the last change. Even a deleted tab comes back.
 
 ## Keyboard

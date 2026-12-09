@@ -15,9 +15,10 @@ const TEXT = {
     folder: "Folder", page: "Page", saved: "Saved", deleted: "Deleted — Ctrl+Z puts it back", moved: "Moved", undone: "Undone",
     help: "Click a key to change it · click an empty square to add one · drag a key onto another to swap, onto a folder to put it inside, onto a tab or page to move it there · right-click keys, tabs and pages for more · Ctrl+C / Ctrl+V copy a key · Delete removes · Ctrl+Z undoes",
     setTw: "Twitch stream info", setTwIntro: "For the «Twitch: game and title» keys. Kopche needs a Twitch app of your own (free, 2 minutes): at dev.twitch.tv → Your Console → Applications → Register, name it e.g. «Kopche for me», OAuth Redirect URL http://localhost, Category «Other», Client Type «Public». Paste its Client ID here, then log in. Your login stays on this PC only: it is never in restore points or exports.", setTwClient: "Client ID", setTwLogin: "Log in to Twitch", setTwLogout: "Log out", setTwCode: "On any device, open {0} and type this code, then press Authorize:", setTwAs: "Logged in as {0}", setTwNow: "Now on Twitch: {0} — «{1}»", setTwNoClient: "Paste the Client ID first", setTwSaved: "Saved", setChat: "Chat tab", setChatIntro: "The phone's chat tab shows the chat of this Twitch channel (read only, no login). Type the name as in twitch.tv/name, or paste the link.", setChatChannel: "Twitch channel", setChatSaved: "Chat channel saved", setChatStatus: {"live": "Reading the chat", "connecting": "Connecting…", "error": "Can't reach Twitch (no internet?). Trying again…", "no-channel": "No channel set yet", "off": "Not reading: there is no chat tab yet. Add one with the chat button next to the tabs (or from the phone)."}, chatTabHelp: "Add a chat tab: the phone shows your Twitch chat there", chatTabHere: "This is the chat tab. The phone shows the Twitch chat here, without keys. Channel:", chatNoChannel: "not set", chatSettings: "Chat settings",
-    tabHelp: "Right-click: rename, move, delete", pageHelp: "Right-click: rename, move, delete", newTab: "New tab", newPage: "New page",
+    tabHelp: "Right-click: rename, programs that open it, move, delete", pageHelp: "Right-click: rename, move, delete", newTab: "New tab", newPage: "New page",
     newFolder: "New folder", steps: "Steps (one after another)", moreSteps: "+ Add another step", addStep: "+ Add a step…", waitStep: "Wait", seconds: "Seconds", sec: "s", keptStep: "A built-in step: it stays as it is (you can move or remove it).", stepUp: "Move up", stepDown: "Move down", stepRemove: "Remove step", stepsNote: "This key runs several steps, one after another. Click a step to change it.", copy: "Copy", paste: "Paste", copied: "Copied — Ctrl+V or right-click puts a copy on any page", pasted: "Pasted", moveTo: "Move to…", renameTab: "Name and icon", moveLeft: "Move left", moveRight: "Move right",
     deleteTab: "Delete tab", confirmTab: "Delete the tab \"{0}\" with all its keys? (Ctrl+Z brings it back)", renamePage: "Rename page",
+    tabApps: "Opens when…", tabAppsTitle: "Programs that open «{0}»", tabAppsIntro: "When one of these programs comes to the front on the PC, the phone opens this tab. The phone must follow programs: on the phone, Settings → Follow the app in front on the PC (Off at first).", tabAppsNone: "No program opens this tab yet.", tabAppsRunning: "Running now — click one to add it", tabAppsOn: "opens {0}", tabAppsOwn: "Other program, e.g. RocketLeague.exe", tabAppsMove: "These programs open another tab now:\n{0}\n\nA program can open only one tab. Move them to «{1}»?", tabAppsRemove: "Remove",
     deletePage: "Delete page", confirmPage: "Delete this page with its keys? (Ctrl+Z brings it back)", optional: "(optional)", ok: "OK",
     phoneTabs: "An upright phone shows up to 3 tabs, sideways or on a tablet up to 6. Which ones: on the phone, Settings → This screen → Tabs at the top.",
     offline: "Kopche on this PC is not answering. Is it running? This page comes back by itself.",
@@ -51,9 +52,10 @@ const TEXT = {
     folder: "Папка", page: "Страница", saved: "Запазено", deleted: "Изтрито — Ctrl+Z го връща", moved: "Преместено", undone: "Отменено",
     help: "Клик върху бутон — промяна · клик върху празно — нов бутон · завлачете бутон върху друг — размяна, върху папка — в папката, върху раздел или страница — премества го там · десен клик върху бутони, раздели и страници — още · Ctrl+C / Ctrl+V — копиране на бутон · Delete — изтриване · Ctrl+Z — отмяна",
     setTw: "Информация за стрийма в Twitch", setTwIntro: "За бутоните «Twitch: игра и заглавие». Kopche има нужда от ваше собствено приложение в Twitch (безплатно, 2 минути): в dev.twitch.tv → Your Console → Applications → Register, име напр. «Kopche for me», OAuth Redirect URL http://localhost, Category «Other», Client Type «Public». Поставете тук неговия Client ID и влезте. Входът остава само на този компютър: никога не е в точките за връщане или в изнесените файлове.", setTwClient: "Client ID", setTwLogin: "Влезте в Twitch", setTwLogout: "Излезте", setTwCode: "На което и да е устройство отворете {0}, напишете този код и натиснете Authorize:", setTwAs: "Влезли сте като {0}", setTwNow: "Сега в Twitch: {0} — «{1}»", setTwNoClient: "Първо поставете Client ID", setTwSaved: "Запазено", setChat: "Раздел за чат", setChatIntro: "Разделът за чат на телефона показва чата на този Twitch канал (само за четене, без вход). Напишете името както в twitch.tv/име или поставете връзката.", setChatChannel: "Twitch канал", setChatSaved: "Каналът за чата е запазен", setChatStatus: {"live": "Чатът се чете", "connecting": "Свързване…", "error": "Няма връзка с Twitch (няма интернет?). Опитва отново…", "no-channel": "Още няма зададен канал", "off": "Не се чете: още няма раздел за чат. Добавете го с бутона за чат до разделите (или от телефона)."}, chatTabHelp: "Добавете раздел за чат: телефонът показва там вашия Twitch чат", chatTabHere: "Това е разделът за чат. Телефонът показва тук Twitch чата, без бутони. Канал:", chatNoChannel: "не е зададен", chatSettings: "Настройки на чата",
-    tabHelp: "Десен клик: преименуване, местене, изтриване", pageHelp: "Десен клик: преименуване, местене, изтриване", newTab: "Нов раздел", newPage: "Нова страница",
+    tabHelp: "Десен клик: преименуване, програми, които го отварят, местене, изтриване", pageHelp: "Десен клик: преименуване, местене, изтриване", newTab: "Нов раздел", newPage: "Нова страница",
     newFolder: "Нова папка", steps: "Стъпки (една след друга)", moreSteps: "+ Добавете още стъпка", addStep: "+ Добавете стъпка…", waitStep: "Изчакайте", seconds: "Секунди", sec: "с", keptStep: "Вградена стъпка: остава както е (може да се мести или маха).", stepUp: "Нагоре", stepDown: "Надолу", stepRemove: "Махнете стъпката", stepsNote: "Този бутон изпълнява няколко стъпки една след друга. Кликнете стъпка, за да я промените.", copy: "Копирайте", paste: "Поставете", copied: "Копирано — Ctrl+V или десен клик слага копие на всяка страница", pasted: "Поставено", moveTo: "Преместете в…", renameTab: "Име и икона", moveLeft: "Наляво", moveRight: "Надясно",
     deleteTab: "Изтрийте раздела", confirmTab: "Да изтрия ли раздела \"{0}\" с всичките му бутони? (Ctrl+Z го връща)", renamePage: "Преименувайте страницата",
+    tabApps: "Отваря се, когато…", tabAppsTitle: "Програми, които отварят «{0}»", tabAppsIntro: "Когато една от тези програми излезе отпред на компютъра, телефонът отваря този раздел. Телефонът трябва да следва програмите: на телефона Настройки → Следвайте програмата отпред на компютъра (в началото е изключено).", tabAppsNone: "Още никоя програма не отваря този раздел.", tabAppsRunning: "Пуснати сега — кликнете програма, за да я добавите", tabAppsOn: "отваря {0}", tabAppsOwn: "Друга програма, напр. RocketLeague.exe", tabAppsMove: "Тези програми сега отварят друг раздел:\n{0}\n\nЕдна програма може да отваря само един раздел. Да ги преместя ли в «{1}»?", tabAppsRemove: "Махнете",
     deletePage: "Изтрийте страницата", confirmPage: "Да изтрия ли тази страница с бутоните ѝ? (Ctrl+Z я връща)", optional: "(по желание)", ok: "OK",
     phoneTabs: "Изправен телефон показва до 3 раздела, хоризонтален или таблет — до 6. Кои: на телефона, Настройки → Този екран → Раздели горе.",
     offline: "Kopche на този компютър не отговаря. Пуснат ли е? Страницата ще се върне сама.",
@@ -87,9 +89,10 @@ const TEXT = {
     folder: "Папка", page: "Страница", saved: "Сохранено", deleted: "Удалено — Ctrl+Z вернёт", moved: "Перемещено", undone: "Отменено",
     help: "Щелчок по кнопке — изменить · щелчок по пустой клетке — новая кнопка · перетащите кнопку на другую — поменять местами, на папку — положить в папку, на вкладку или страницу — переместить туда · правый щелчок по кнопкам, вкладкам и страницам — ещё · Ctrl+C / Ctrl+V — копировать кнопку · Delete — удалить · Ctrl+Z — отменить",
     setTw: "Информация о стриме в Twitch", setTwIntro: "Для кнопок «Twitch: игра и название». Kopche нужно ваше собственное приложение Twitch (бесплатно, 2 минуты): на dev.twitch.tv → Your Console → Applications → Register, имя например «Kopche for me», OAuth Redirect URL http://localhost, Category «Other», Client Type «Public». Вставьте сюда его Client ID и войдите. Вход остаётся только на этом компьютере: его никогда нет в точках восстановления и в экспорте.", setTwClient: "Client ID", setTwLogin: "Войти в Twitch", setTwLogout: "Выйти", setTwCode: "На любом устройстве откройте {0}, введите этот код и нажмите Authorize:", setTwAs: "Вы вошли как {0}", setTwNow: "Сейчас в Twitch: {0} — «{1}»", setTwNoClient: "Сначала вставьте Client ID", setTwSaved: "Сохранено", setChat: "Вкладка чата", setChatIntro: "Вкладка чата на телефоне показывает чат этого канала Twitch (только чтение, без входа). Введите имя как в twitch.tv/имя или вставьте ссылку.", setChatChannel: "Канал Twitch", setChatSaved: "Канал чата сохранён", setChatStatus: {"live": "Чат читается", "connecting": "Подключение…", "error": "Нет связи с Twitch (нет интернета?). Пробует снова…", "no-channel": "Канал ещё не задан", "off": "Не читается: вкладки чата ещё нет. Добавьте её кнопкой чата рядом с вкладками (или с телефона)."}, chatTabHelp: "Добавить вкладку чата: телефон покажет там ваш чат Twitch", chatTabHere: "Это вкладка чата. Телефон показывает здесь чат Twitch, без кнопок. Канал:", chatNoChannel: "не задан", chatSettings: "Настройки чата",
-    tabHelp: "Правый щелчок: переименовать, переместить, удалить", pageHelp: "Правый щелчок: переименовать, переместить, удалить", newTab: "Новая вкладка", newPage: "Новая страница",
+    tabHelp: "Правый щелчок: переименовать, программы, которые её открывают, переместить, удалить", pageHelp: "Правый щелчок: переименовать, переместить, удалить", newTab: "Новая вкладка", newPage: "Новая страница",
     newFolder: "Новая папка", steps: "Шаги (один за другим)", moreSteps: "+ Добавить ещё шаг", addStep: "+ Добавить шаг…", waitStep: "Подождать", seconds: "Секунды", sec: "с", keptStep: "Встроенный шаг: остаётся как есть (его можно переместить или убрать).", stepUp: "Выше", stepDown: "Ниже", stepRemove: "Убрать шаг", stepsNote: "Эта кнопка выполняет несколько шагов один за другим. Щёлкните шаг, чтобы изменить его.", copy: "Копировать", paste: "Вставить", copied: "Скопировано — Ctrl+V или правый щелчок вставит копию на любую страницу", pasted: "Вставлено", moveTo: "Переместить в…", renameTab: "Название и значок", moveLeft: "Влево", moveRight: "Вправо",
     deleteTab: "Удалить вкладку", confirmTab: "Удалить вкладку «{0}» со всеми её кнопками? (Ctrl+Z вернёт её)", renamePage: "Переименовать страницу",
+    tabApps: "Открывается, когда…", tabAppsTitle: "Программы, которые открывают «{0}»", tabAppsIntro: "Когда одна из этих программ выходит на передний план на компьютере, телефон открывает эту вкладку. Телефон должен следовать за программами: на телефоне Настройки → Следовать за программой на переднем плане компьютера (сначала выключено).", tabAppsNone: "Пока ни одна программа не открывает эту вкладку.", tabAppsRunning: "Запущены сейчас — щёлкните программу, чтобы добавить", tabAppsOn: "открывает {0}", tabAppsOwn: "Другая программа, напр. RocketLeague.exe", tabAppsMove: "Эти программы сейчас открывают другую вкладку:\n{0}\n\nПрограмма может открывать только одну вкладку. Перенести их в «{1}»?", tabAppsRemove: "Убрать",
     deletePage: "Удалить страницу", confirmPage: "Удалить эту страницу с её кнопками? (Ctrl+Z вернёт её)", optional: "(необязательно)", ok: "OK",
     phoneTabs: "Телефон в вертикальном положении показывает до 3 вкладок, в горизонтальном или планшет — до 6. Какие — на телефоне: Настройки → Этот экран → Вкладки сверху.",
     offline: "Kopche на этом компьютере не отвечает. Он запущен? Страница вернётся сама.",
@@ -403,7 +406,7 @@ function showMenu(e, items) {
   const m = $("menu");
   m.replaceChildren(...items.filter(Boolean).map((it) => it.header
     ? el("div", { class: "menu-head", text: it.header })
-    : el("button", { class: it.cls || "", disabled: it.disabled || false, onclick: () => { hideMenu(); it.fn(); } }, sym(it.icon), it.text)));
+    : el("button", { class: it.cls || "", id: it.id, disabled: it.disabled || false, onclick: () => { hideMenu(); it.fn(); } }, sym(it.icon), it.text)));
   m.hidden = false;
   m.style.left = `${Math.min(e.clientX, innerWidth - 230)}px`;
   m.style.top = `${Math.max(8, Math.min(e.clientY, innerHeight - m.offsetHeight - 10))}px`;
@@ -444,12 +447,72 @@ function tabMenu(e, p, i) {
   const n = S.layout.profiles.length;
   showMenu(e, [
     { icon: "edit", text: TEXT.renameTab, fn: () => editTab(p) },
+    { icon: "ads_click", text: TEXT.tabApps, id: "tab-apps-item", fn: () => openTabApps(p) },
     { icon: "arrow_back", text: TEXT.moveLeft, disabled: i === 0, fn: () => change("profile-update", { profileId: p.id, index: i - 1 }, TEXT.moved) },
     { icon: "arrow_forward", text: TEXT.moveRight, disabled: i === n - 1, fn: () => change("profile-update", { profileId: p.id, index: i + 1 }, TEXT.moved) },
     { icon: "delete", text: TEXT.deleteTab, disabled: n === 1, cls: "danger", fn: () => {
       if (confirm(TEXT.confirmTab.replace("{0}", p.name))) change("profile-delete", { profileId: p.id }, TEXT.deleted).catch(() => {});
     } },
   ]);
+}
+
+// M34: which programs open this tab (layout autoSwitch.processes). The list is changed here and saved at once on Save,
+// as one undoable change; a program that opens another tab moves here (after asking).
+async function openTabApps(p) {
+  let d;
+  try { d = await editor("section", { source: "tabs.apps" }); } catch (e) { toast(e.message, true); return; }
+  const tab = d.tabs.find((t) => t.id === p.id);
+  if (!tab) return;
+  const list = [...tab.apps];
+  const same = (a, b) => a.replace(/\.exe$/i, "").toLowerCase() === b.replace(/\.exe$/i, "").toLowerCase();
+  const otherTab = (exe) => d.tabs.find((t) => t.id !== p.id && t.apps.some((a) => same(a, exe)));
+  const nameOf = (exe) => d.running.find((r) => same(r.exe, exe))?.name;
+  const add = (name) => {
+    name = (name || "").trim().split(/[\\/]/).pop().trim();
+    if (!name) return;
+    if (!/\.exe$/i.test(name)) name += ".exe";
+    if (!list.some((a) => same(a, name))) list.push(name);
+    draw();
+  };
+  const dlg = $("tab-apps");
+  const own = el("input", { type: "text", id: "tab-apps-own", placeholder: TEXT.tabAppsOwn, maxlength: 100 });
+  own.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(own.value); own.value = ""; } };
+  const file = el("input", { type: "file", accept: ".exe", hidden: true });
+  file.onchange = () => { add(file.files[0]?.name); file.value = ""; };   // only the file's name is used
+  const chip = (exe) => {
+    const other = otherTab(exe), nice = nameOf(exe);
+    return el("div", { class: "ta-item", "data-app": exe, title: exe }, sym("apps"), el("span", { text: (nice && !same(nice, exe) ? nice + " · " : "") + exe }),
+      other ? el("span", { class: "muted", text: "(" + TEXT.tabAppsOn.replace("{0}", other.name) + ")" }) : "",
+      el("button", { type: "button", class: "ghost x", title: TEXT.tabAppsRemove, onclick: () => { list.splice(list.indexOf(exe), 1); draw(); } }, sym("close")));
+  };
+  const draw = () => {
+    const running = d.running.filter((r) => !list.some((a) => same(a, r.exe)));
+    $("tab-apps-body").replaceChildren(
+      el("p", { class: "muted", text: TEXT.tabAppsIntro }),
+      el("div", { class: "ta-list", id: "tab-apps-list" }, ...(list.length ? list.map(chip) : [el("span", { class: "muted", text: TEXT.tabAppsNone })])),
+      running.length ? el("div", { class: "app-group", text: TEXT.tabAppsRunning }) : "",
+      el("div", { class: "app-list" }, ...running.map((r) => {
+        const other = otherTab(r.exe);
+        return el("button", { type: "button", class: "ghost run", "data-app": r.exe, title: r.exe, onclick: () => add(r.exe) },
+          sym("add"), " " + r.name + (other ? " (" + TEXT.tabAppsOn.replace("{0}", other.name) + ")" : ""));
+      })),
+      el("div", { class: "app-own" }, own,
+        el("button", { type: "button", class: "ghost", onclick: () => { add(own.value); own.value = ""; } }, TEXT.obsAppAdd),
+        el("button", { type: "button", class: "ghost", onclick: () => file.click() }, sym("folder_open"), " " + TEXT.obsAppBrowse), file));
+  };
+  $("tab-apps-title").textContent = TEXT.tabAppsTitle.replace("{0}", tab.name);
+  draw();
+  $("tab-apps-save").onclick = async () => {
+    if (own.value.trim()) { add(own.value); own.value = ""; }
+    const moving = list.map((a) => [a, otherTab(a)]).filter(([, t]) => t);
+    if (moving.length && !confirm(TEXT.tabAppsMove.replace("{0}", moving.map(([a, t]) => "• " + a + " → " + t.name).join("\n")).replace("{1}", tab.name))) return;
+    try {
+      await editorChange("section-change", { source: "tabs.apps", change: { action: "set", profileId: p.id, apps: list } }, TEXT.saved);
+      dlg.close();
+    } catch (e) { toast(e.message, true); }
+  };
+  $("tab-apps-cancel").onclick = () => dlg.close();
+  dlg.showModal();
 }
 
 function pageMenu(e, p, base, bases) {
@@ -1451,7 +1514,7 @@ function init() {
   t("t-title", "— " + TEXT.title); t("t-screen", TEXT.screen); t("t-undo", TEXT.undo); t("t-name", TEXT.name); t("t-short", TEXT.shortName); t("t-short-note", TEXT.shortNote); t("t-icon", TEXT.icon);
   t("t-picture", TEXT.picture); t("f-icon-clear", TEXT.noIcon); t("t-color", TEXT.color); t("t-oncolor", TEXT.oncolor);
   t("t-does", TEXT.does); t("t-steps", TEXT.steps); t("f-more-steps", TEXT.moreSteps); t("save", TEXT.save); t("cancel", TEXT.cancel); t("delete", TEXT.delete);
-  t("ask-ok", TEXT.ok); t("ask-cancel", TEXT.cancel); $("ask-icon-search").placeholder = TEXT.searchIcon;
+  t("ask-ok", TEXT.ok); t("ask-cancel", TEXT.cancel); t("tab-apps-save", TEXT.save); t("tab-apps-cancel", TEXT.cancel); $("ask-icon-search").placeholder = TEXT.searchIcon;
   document.title = `Kopche — ${TEXT.title}`;
   $("f-icon-search").placeholder = TEXT.searchIcon;
   $("f-action-search").placeholder = TEXT.searchAction;

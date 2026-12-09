@@ -450,6 +450,44 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.Equal("edit.nothing-to-undo", again["error"]!["code"]!.GetValue<string>());
     }
 
+    [Fact]
+    public async Task Pc_editor_sets_which_programs_open_a_tab_and_undo_takes_it_back()
+    {
+        using var deck = await ConnectAsync();
+        await FollowAppsAsync(deck);
+        using var http = PcEditor();
+        var get = await PcEditAsync(http, """{"type":"editor","v":1,"id":"pc-1","op":"section","source":"tabs.apps"}""");
+        Assert.True(get["ok"]!.GetValue<bool>(), get.ToJsonString());
+        var tabs = get["data"]!["tabs"]!.AsArray();
+        Assert.Equal(["ms-teams.exe", "Teams.exe"], tabs.Single(t => t!["id"]!.GetValue<string>() == "work")!["apps"]!.AsArray().Select(a => a!.GetValue<string>()));
+        Assert.NotNull(get["data"]!["running"]);
+
+        // A path and a name without ".exe" are cleaned; OBS leaves the Stream tab (one program opens one tab).
+        var set = await PcEditAsync(http, """{"type":"editor","v":1,"id":"pc-2","op":"section-change","source":"tabs.apps","change":{"action":"set","profileId":"gaming","apps":["C:\\Games\\RocketLeague.exe","obs64","OBS64.exe"]}}""");
+        Assert.True(set["ok"]!.GetValue<bool>(), set.ToJsonString());
+        Assert.Equal(["RocketLeague.exe", "obs64.exe"], set["data"]!["apps"]!.AsArray().Select(a => a!.GetValue<string>()));
+        var file = JsonNode.Parse(LayoutJson)!["profiles"]!.AsArray();
+        Assert.Null(file.Single(p => p!["id"]!.GetValue<string>() == "stream")!["autoSwitch"]);
+        Assert.Equal(2, file.Single(p => p!["id"]!.GetValue<string>() == "gaming")!["autoSwitch"]!["processes"]!.AsArray().Count);
+
+        // The deck follows the new list once the PC has read the file again.
+        for (var i = 0; i < 50 && _host.Server.AutoProfileFor("obs64.exe")?.Id != "gaming"; i++) await Task.Delay(100);
+        _foreground.Set("obs64.exe");
+        Assert.Equal("gaming", ((NavigateMessage)(await deck.ReceiveUntilAsync(m => m is NavigateMessage))[^1]).ProfileId);
+
+        var bad = await PcEditAsync(http, """{"type":"editor","v":1,"id":"pc-3","op":"section-change","source":"tabs.apps","change":{"action":"set","profileId":"gaming","apps":["a|b.exe"]}}""");
+        Assert.Equal("edit.invalid", bad["error"]!["code"]!.GetValue<string>());
+
+        var undo = JsonNode.Parse(await (await http.PostAsync("/edit/api/undo?locale=en", null)).Content.ReadAsStringAsync())!;
+        Assert.True(undo["ok"]!.GetValue<bool>(), undo.ToJsonString());
+        file = JsonNode.Parse(LayoutJson)!["profiles"]!.AsArray();
+        Assert.Equal("obs64.exe", file.Single(p => p!["id"]!.GetValue<string>() == "stream")!["autoSwitch"]!["processes"]![0]!.GetValue<string>());
+
+        // Empty list: no program opens the tab.
+        Assert.True((await PcEditAsync(http, """{"type":"editor","v":1,"id":"pc-4","op":"section-change","source":"tabs.apps","change":{"action":"set","profileId":"work","apps":[]}}"""))["ok"]!.GetValue<bool>());
+        Assert.Null(JsonNode.Parse(LayoutJson)!["profiles"]![0]!["autoSwitch"]);
+    }
+
     [Theory]
     [InlineData("calculator", @"shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App")] // typed name
     [InlineData("Calculato", @"shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App")]  // the only name starting so

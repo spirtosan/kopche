@@ -25,6 +25,7 @@
     offkeys   : a key whose action is turned off is grey; a tap runs nothing; on in Settings -> normal at once
     twitchcat : Twitch category picker (real Twitch, read-only, needs the login): suggestions while typing, Choose… list
     obsback   : tray Put back OBS (real OBS folder, a test scene file): newest point offered, close-OBS prompt, files back
+    tabapps   : M34 tab menu "Opens when…" (PC editor): a running stand-in program opens the second tab on the phone; new phones: Off
     rescue    : broken settings.json + layout at start-up -> moved aside, last good copies used, phone still works
     restart   : app restarted -> reconnects by itself with the stored pairing
     wifi      : no USB route -> deck finds the PC over Wi-Fi; mDNS sees the PC
@@ -43,13 +44,13 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, appaudio, offkeys, chat, swipe, fullscreen, stream, gameptt, labels, twitchcat, obsback, rescue, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, appaudio, offkeys, chat, swipe, fullscreen, stream, gameptt, labels, twitchcat, obsback, tabapps, rescue, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
 $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # -File passes "m6,obsback" as one text
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'fullscreen', 'rescue', 'network', 'stream', 'gameptt', 'labels', 'obsback', 'twitchcat' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'fullscreen', 'rescue', 'network', 'stream', 'gameptt', 'labels', 'obsback', 'twitchcat', 'tabapps' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -1347,6 +1348,82 @@ try {
     if ($stSwapped) { Open-Settings | Out-Null; Tap-Node "tab:$stSwapped" | Out-Null; Close-Settings }
 }
 }
+} while (Retry-Part) }
+
+if (Want 'tabapps') { Start-Part 'tabapps'; do {
+# ---------- M34 Which app opens which tab: a newly paired phone does not follow programs (Off); the PC editor's tab
+#            menu "Opens when…" adds a running stand-in program (Windows' Character Map) to the second tab; with the
+#            phone on "Switch and stay", bringing it to the front opens that tab on the phone; Undo takes it back. ----------
+$fgTool = Join-Path $PSScriptRoot 'foreground.ps1'
+$taLayout = [IO.File]::ReadAllText($layoutFile)
+$taProf = @(($taLayout | ConvertFrom-Json).profiles)[1]
+$browser = $null; $game = $null; $modeWas = $null
+$other = $null
+try {
+    Open-Settings | Out-Null
+    $n = Find-Node 'auto-profile:'
+    $modeWas = if ($n) { $n.Desc -replace 'auto-profile:', '' }
+    if ($true) {
+        Add-Result 'tabapps: a newly paired phone does not follow programs (Off)' ($modeWas -eq 'off') "mode=$modeWas"
+    }
+    $stay = (Tap-Node 'auto-mode:stay') -and [bool](Wait-Until { Get-Node 'auto-profile:stay' } 5000)
+    Close-Settings
+
+    $game = Start-Process charmap.exe -PassThru
+    [void](Wait-Until { (Get-Process -Id $game.Id -ErrorAction SilentlyContinue).MainWindowHandle -ne 0 } 8000)
+    $browser = Start-Browser ((Invoke-RestMethod "$test/editor").url) (Join-Path $out 'browser-profile')
+    $wait = 'for (let i = 0; i < 60; i++) { if (COND) return true; await new Promise(r => setTimeout(r, 200)); } return false;'
+    [void](Invoke-Js $browser ($wait -replace 'COND', "document.querySelectorAll('#profiles button:not(.add)').length > 1"))
+    $open = Invoke-Js $browser (@"
+const b = document.querySelectorAll('#profiles button:not(.add)')[1], r = b.getBoundingClientRect();
+b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 }));
+document.getElementById('tab-apps-item').click();
+"@ + ($wait -replace 'COND', "document.getElementById('tab-apps').open && document.querySelector('#tab-apps .run[data-app=`"charmap.exe`" i]')"))
+    Add-Result 'tabapps: tab menu "Opens when…" lists the program running now' ([bool]$open) $taProf.id
+    Invoke-Js $browser "document.querySelector('#tab-apps .run[data-app=`"charmap.exe`" i]').click(); return true;" | Out-Null
+    Save-BrowserShot $browser (Join-Path $out '34-tab-apps.png')
+    Invoke-Js $browser ("document.getElementById('tab-apps-save').click();" + ($wait -replace 'COND', "!document.getElementById('tab-apps').open")) | Out-Null
+    $saved = Wait-Until { $p = @(([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).profiles)[1]; if (@($p.autoSwitch.processes) -contains 'charmap.exe') { $p } } 5000
+    Add-Result 'tabapps: Save writes the program to the tab' ([bool]$saved)
+
+    # Start from the first tab, then bring the stand-in program to the front.
+    $first = @(($taLayout | ConvertFrom-Json).profiles)[0].id
+    $t = Get-Node "profile:$first"; if ($t) { Invoke-Adb shell input tap $t.X $t.Y | Out-Null; Start-Sleep -Milliseconds 600 }
+    # A real other window takes the front first (a blank test window; shown twice because the first show of a hidden
+    # PowerShell's window stays hidden; found with a real null class: PowerShell would pass $null as ""): minimizing hands the front to the taskbar, which
+    # Windows does not announce, so the PC would still see the stand-in in front and its return would be no change.
+    if (-not ('K.Front' -as [type])) { Add-Type -Namespace K -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);' }
+    $frontPid = { $p = 0; [void][K.Front]::GetWindowThreadProcessId([K.Front]::GetForegroundWindow(), [ref]$p); $p }
+    $other = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object Windows.Forms.Form; `$f.Text = 'Kopche e2e'; `$f.Show(); `$f.Visible = `$false; `$f.Visible = `$true; [Windows.Forms.Application]::Run(`$f)"
+    $otherWin = Wait-Until { $h = [K.Front]::FindWindow([NullString]::Value, 'Kopche e2e'); if ($h -ne [IntPtr]::Zero) { $h } } 15000
+    $left = $false
+    for ($i = 0; $i -lt 3 -and -not $left; $i++) {
+        [K.Front]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [K.Front]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+        [void][K.Front]::SetForegroundWindow([IntPtr]$otherWin)
+        $left = [bool](Wait-Until { (& $frontPid) -eq $other.Id } 3000)
+    }
+    Start-Sleep -Milliseconds 800
+    $since = (Invoke-RestMethod "$test/health").lastEvent
+    $front = & powershell -NoProfile -File $fgTool -Process charmap
+    $ev = Wait-Until { Get-Events $since | Where-Object { $_.kind -eq 'auto-profile' -and $_.data.profileId -eq $taProf.id -and @($_.data.devices).Count -gt 0 } | Select-Object -Last 1 } 6000
+    $evAll = @(Get-Events $since | Where-Object { $_.kind -eq 'auto-profile' } | ForEach-Object { "$($_.data.process)->$($_.data.profileId)/$(@($_.data.devices).Count)" }) -join ' '
+    Save-Screenshot '34-tab-opened.png'
+    Add-Result 'tabapps: the program in front opens that tab on the phone' ([bool]($stay -and $ev)) "stay=$stay left=$left front=$front events: $evAll"
+
+    Invoke-Js $browser ("document.getElementById('undo').click();" + ($wait -replace 'COND', "true")) | Out-Null
+    $undone = Wait-Until { $p = @(([IO.File]::ReadAllText($layoutFile) | ConvertFrom-Json).profiles)[1]; if (@($p.autoSwitch.processes) -notcontains 'charmap.exe') { $true } } 5000
+    Add-Result 'tabapps: Undo takes the program off the tab' ([bool]$undone)
+} catch {
+    Add-Result 'tabapps check ran' $false $_.Exception.Message
+} finally {
+    if ($browser) { Stop-Browser $browser }
+    if ($game) { Stop-Process -Id $game.Id -Force -ErrorAction SilentlyContinue }
+    if ($other) { Stop-Process -Id $other.Id -Force -ErrorAction SilentlyContinue }
+    if ($modeWas) { Open-Settings | Out-Null; Tap-Node "auto-mode:$modeWas" | Out-Null; Close-Settings }
+}
+$restored = (& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $taLayout)
+Add-Result 'layout file is back as it was (tabapps)' $restored
+if (-not $restored) { [IO.File]::WriteAllText($layoutFile, $taLayout) }
 } while (Retry-Part) }
 
 if (Want 'gameptt') { Start-Part 'gameptt'; do {

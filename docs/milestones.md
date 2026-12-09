@@ -468,6 +468,16 @@ Later / maybe: a "Full screen" key action (also as a step in multi-step keys) �
    saved by hand, exports and the weekly copy carry OBS; automatic points don't. Files > 20 MB are left out (150 MB
    in all). "Put back OBS" (a point or an opened file) refuses while OBS runs and copies the old files aside first.
 
+## M34 — Which app opens which tab (planned with the user and built 2026-12-10) `[PROTOCOL CHANGE]`
+
+- ☑ PC editor: tab right-click → **Opens when…**: the tab's programs (layout `autoSwitch.processes`), add from
+  "running now" (no window titles), type a name or Browse for the .exe; ✕ removes; Save = one undoable change
+- ☑ One program opens one tab: adding one that opens another tab asks, then moves it there
+- ☑ Editor section `tabs.apps` (protocol §5.4, schema + examples); the phone keeps only its Off / stay / go back setting
+- ☑ "Follow the app in front" is **Off** by default (user, 2026-12-10)
+- ☑ PC sees every program switch: a once-a-second look backs up Windows' foreground notices (some were missed)
+- ☑ Guide en/bg/ru (settings.md, edit-pc.md) + picture `pc-tab-apps.png`; e2e part `tabapps`; unit tests
+
 ## M15 (optional, parked) — Span mode
 
 Parked (user, 2026-12-06): the user has a second phone but doesn't plan to use it; build only if asked.

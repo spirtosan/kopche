@@ -15,8 +15,8 @@ the normal agent with --autostart at the end.
 1. [x] Status file tidy-up (old "Next" list)
 2. [x] Guide note: HyperOS rotation lock (settings.md, en/bg/ru)
 3. [x] "Follow the app in front" default = **Off** (new phones and phones that never chose; user's request)
-4. [ ] M34: PC editor tab menu → "Opens when…" (list of programs per tab: running now / type / Browse; warn when a
-   program already opens another tab; undo); guide en/bg/ru + pictures; tests
+4. [x] M34: PC editor tab menu → "Opens when…" (list of programs per tab: running now / type / Browse; warn when a
+   program already opens another tab; undo); guide en/bg/ru + pictures; tests — built, unit + e2e `tabapps` pass; picture pc-tab-apps.png comes with the guide pictures (GuideTests fail until then). Found + fixed: the PC missed some program switches (Windows does not announce every one): now also looks once a second.
 5. [ ] m6 long-run miss: look at the saved pictures if it misses in the full run; fix the test
 6. [ ] Full e2e, unit tests, schema check, guide pictures
 7. [ ] CHANGELOG + README, push, tag v0.7.0, check the GitHub release

@@ -63,6 +63,11 @@ internal static class Program
                 new("Discord.exe", "Discord", "headset_mic"), new("FortniteClient-Win64-Shipping.exe", "Fortnite", "sports_esports"),
                 new("chrome.exe", "Google Chrome", "public"),
             ];
+            Kopche.Core.Editor.RunningPrograms.Demo =
+            [
+                new("Discord.exe", "Discord"), new("FortniteClient-Win64-Shipping.exe", "Fortnite"),
+                new("chrome.exe", "Google Chrome"), new("obs64.exe", "OBS Studio"),
+            ];
             if (!opts.demoObs)
             {
                 options.DryRun = true;
