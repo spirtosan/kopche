@@ -4,7 +4,20 @@ _Last updated: 2026-12-10 (block "M34 + small fixes" done, release v0.7.0, see b
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
-## Block 2026-12-10: small fixes + M34 "Which app opens which tab" — RESUME HERE
+## 2026-12-09 evening: better starting keys (not released yet) — RESUME HERE
+
+- A new Kopche now starts with more keys (`config-examples/layouts/default.json`): *Camera* (all apps) on Work;
+  *Party* (game push-to-talk, `Pause`) and *Screenshot* on Gaming; *Mute all*, *Talk*, *Cough*, *Cam on stream*,
+  *Stream hears* on Stream. Existing layouts are not touched. Guide en/bg/ru (game-ptt, keep-off-stream) + pictures
+  retaken (OBS closed: the "Private" OBS pictures stayed). CHANGELOG under [Unreleased].
+- e2e fix: the run used the person's own layout, so it failed once the user's own keys differed from the starting
+  ones (Lock PC, Start work, Apps). Now `tools/e2e.ps1` puts the shipped layout in place for the run and the
+  person's own layout back at the end (also on a stop). Full e2e: 188 checks, all passed (m12 on the 2nd try).
+  Unit tests 380/380, schema check ALL GOOD.
+- After an e2e run the REDMI app is reset: set its grid again if it was changed (the user's REDMI: 6x3).
+- Next: release (v0.7.1 or with the next block) — ask the user.
+
+## Block 2026-12-10: small fixes + M34 "Which app opens which tab"
 
 Planned with the user 2026-12-10. **The user does no manual tests this time.** When all is done and the tests pass:
 commit, push and release (v0.7.0) without asking. If something fails: do not release; write what is wrong right here

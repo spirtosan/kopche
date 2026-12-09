@@ -69,7 +69,7 @@ $results = New-Object System.Collections.ArrayList
 $micTool = Join-Path $PSScriptRoot 'mic.ps1'
 # The PC's real mic is muted/unmuted by the M3 checks; remember how it was and always put it back.
 $micOriginal = [int](& $micTool)
-trap { & $micTool -Mute $micOriginal | Out-Null; if ($layoutCopy) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }; if ($rotationOriginal) { Restore-Rotation }; break }
+trap { & $micTool -Mute $micOriginal | Out-Null; if ($layoutCopy) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }; if ($ownLayout) { [IO.File]::WriteAllText($layoutFile, $ownLayout) }; if ($rotationOriginal) { Restore-Rotation }; break }
 
 function Find-Adb {
     $c = Get-Command adb -ErrorAction SilentlyContinue
@@ -161,6 +161,10 @@ function Get-ShellRet { param([string]$cmd) (Invoke-Adb shell $cmd) -join ' ' }
 
 # ---------- helpers shared by several parts ----------
 $layoutFile = Join-Path $env:APPDATA 'Kopche\layouts\default.json'
+# The checks expect the keys a new Kopche starts with, not the person's own ones: the shipped layout is put in place
+# for the run, and the person's own layout goes back at the end (also when the run stops early).
+$ownLayout = if (Test-Path $layoutFile) { [IO.File]::ReadAllText($layoutFile) }
+[IO.File]::WriteAllText($layoutFile, [IO.File]::ReadAllText((Join-Path $root 'config-examples\layouts\default.json')))
 # Shared by the parts below (each part can run alone with -Only).
 $norm = { param($s) ($s -replace '\s', '') }
 . (Join-Path $PSScriptRoot 'cdp.ps1')
@@ -2273,6 +2277,7 @@ $results | Format-Table -AutoSize
 $failed = @($results | Where-Object Result -eq 'FAIL').Count
 $retried = @($results | Where-Object Result -eq 'PASS (2nd try)').Count
 if ($retried) { Write-Host "$retried part(s) passed only on the second try (see the table)" -ForegroundColor Yellow }
+if ($ownLayout) { [IO.File]::WriteAllText($layoutFile, $ownLayout) }   # the person's own keys back
 Write-Host "Screenshots: $out"
 if ($failed) { Write-Host "$failed check(s) failed" -ForegroundColor Red; exit 1 }
 Write-Host 'ALL PASSED' -ForegroundColor Green
