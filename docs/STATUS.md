@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-10 (v0.6.0 released; block "M34 + small fixes" in progress, see below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-10 (block "M34 + small fixes" done, release v0.7.0, see below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -19,10 +19,11 @@ the normal agent with --autostart at the end.
    program already opens another tab; undo); guide en/bg/ru + pictures; tests — built, unit + e2e `tabapps` pass; picture pc-tab-apps.png comes with the guide pictures (GuideTests fail until then). Found + fixed: the PC missed some program switches (Windows does not announce every one): now also looks once a second.
 5. [x] m6 long-run miss: passed first try in the full run of 2026-12-10 (nothing to fix this time; the pictures it
    saves on a miss stay in place). Found: tools/foreground.ps1 -Minimize never hands the front to the taskbar (IDEAS).
-6. [ ] Full e2e, unit tests, schema check, guide pictures — full e2e 2026-12-10: all parts passed first try (m6 and
+6. [x] Full e2e, unit tests, schema check, guide pictures — full e2e 2026-12-10: all parts passed first try (m6 and
    the new tabapps too) except m7 "Copy / Paste": the user's Work tab is full now, so the copy went to a 2nd page the
    test did not look at; the test now swipes there (`-Only m7` passes). Layout file unchanged. Schema check ALL GOOD.
-   Guide pictures: being retaken.
+   Guide pictures retaken (en/bg/ru, new pc-tab-apps.png; OBS was closed, so the "Private" OBS pictures stayed as
+   they were). PC unit tests 380/380. The phone app did not change in this block.
 7. [ ] CHANGELOG + README, push, tag v0.7.0, check the GitHub release
 
 ## Done

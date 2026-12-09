@@ -10,10 +10,10 @@ a physical button.
 | **Agent** (`/agent`) | Windows tray app: runs actions, watches real state, serves the decks | C# / .NET 10 |
 | **Deck** (`/android`) | Android app: draws keys, sends presses, haptics + sounds | Kotlin + Jetpack Compose, minSdk 26 |
 
-Status: **M33 done** (editors on the PC and the phone, live tiles, OBS, sound and apps, user guide in English, Bulgarian
+Status: **M34 done** (editors on the PC and the phone, live tiles, OBS, sound and apps, user guide in English, Bulgarian
 and Russian, restore points and Export/Import, "Private from stream" keys for OBS, settings on a PC page, USB cable
 without setup, a **Twitch chat tab** on the deck, up to 6 tabs on wide screens, swipe between tabs, stream and Twitch keys, game push-to-talk, OBS in restore points,
-key names that fit, full screen in one move, put back OBS from the tray, Twitch category list). See [docs/STATUS.md](docs/STATUS.md) and [docs/milestones.md](docs/milestones.md).
+key names that fit, full screen in one move, put back OBS from the tray, Twitch category list, choose which programs open a tab). See [docs/STATUS.md](docs/STATUS.md) and [docs/milestones.md](docs/milestones.md).
 
 ## Get it
 

@@ -4,6 +4,25 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-10
+
+### Added
+- **Choose which programs open a tab**, in the PC editor: right-click a tab → **Opens when…**. Pick a program that is
+  running now, type its name or browse for its .exe. One program opens one tab: Kopche asks before moving it from
+  another tab. Undo works. No more editing the layout file in Notepad.
+
+### Changed
+- **"Follow the app in front on the PC" is Off at first.** The phone switches tabs by itself only after you pick
+  *Switch and stay* or *Switch and go back* in its Settings. Phones that never picked one are Off too.
+
+### Fixed
+- The PC sometimes missed a switch to another program (Windows does not report every one), so the deck stayed on the
+  old tab. Kopche now also checks once a second.
+
+### Docs
+- Guide note: on some phones (for example Xiaomi with HyperOS) the phone's own rotation lock follows Kopche's
+  *Portrait* choice, so a later *Auto* stays upright until the lock is turned off.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added
