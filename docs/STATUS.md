@@ -1,8 +1,25 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-10 early morning (v0.6.0 released; overnight 2026-12-09 work tried by the user). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-10 (v0.6.0 released; block "M34 + small fixes" in progress, see below). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
+
+## Block 2026-12-10: small fixes + M34 "Which app opens which tab" — RESUME HERE
+
+Planned with the user 2026-12-10. **The user does no manual tests this time.** When all is done and the tests pass:
+commit, push and release (v0.7.0) without asking. If something fails: do not release; write what is wrong right here
+(the user may miss the chat message). Everything is allowed for tests (OBS, streaming, opening/closing apps).
+Back up `%APPDATA%\Kopche` → `%APPDATA%\Kopche-backup-1210` before e2e; put settings/keys back at the end; start
+the normal agent with --autostart at the end.
+
+1. [x] Status file tidy-up (old "Next" list)
+2. [ ] Guide note: HyperOS rotation lock (settings.md, en/bg/ru)
+3. [ ] "Follow the app in front" default = **Off** (new phones and phones that never chose; user's request)
+4. [ ] M34: PC editor tab menu → "Opens when…" (list of programs per tab: running now / type / Browse; warn when a
+   program already opens another tab; undo); guide en/bg/ru + pictures; tests
+5. [ ] m6 long-run miss: look at the saved pictures if it misses in the full run; fix the test
+6. [ ] Full e2e, unit tests, schema check, guide pictures
+7. [ ] CHANGELOG + README, push, tag v0.7.0, check the GitHub release
 
 ## Done
 
@@ -444,10 +461,9 @@ when their layout has a chat tab; the PC keeps the last 100 lines, the phone 200
 
 ## Next
 
-1. Push the overnight and M17 commits and make a release when the user is happy (needs the user's OK).
-2. M15 span mode (optional). Small ideas found while writing the guide (USB without adb, …): IDEAS.md.
-3. A new release: push a tag `vX.Y.Z` → GitHub builds the PC zip and the signed phone app (`.github/workflows/release.yml`).
-   The phone signing key is only in the private notes folder and in GitHub secrets.
+See the block at the top. Releases: push a tag `vX.Y.Z` → GitHub builds the PC zip and the signed phone app
+(`.github/workflows/release.yml`, `tools/release.ps1`). The phone signing key is only in the private notes folder and in
+GitHub secrets. Ideas waiting for the user: IDEAS.md.
 
 Waiting on hands-on checks: "Make this deck reliable" with a real phone restart; Russian wording by a native speaker.
 
