@@ -1,6 +1,6 @@
 # Kopche — where we are (resume here)
 
-_Last updated: 2026-12-10 early morning (overnight work done: see "Overnight 2026-12-09" below, try list there). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
+_Last updated: 2026-12-10 early morning (v0.6.0 released; overnight 2026-12-09 work tried by the user). M0–M14, M16 and M17 done; the repo is public (GPL-3.0-or-later) with GitHub Releases. From now on every
 visible change updates the user guide (docs/guide, en/bg/ru) and its pictures (`tools/guide-shots.ps1`). While working
 run `tools/e2e.ps1 -SkipBuild -Only <part>`; the full e2e at the end of every milestone._
 
@@ -273,7 +273,7 @@ connected" while a deck was connected: the tray counted before the phone was mar
 counts the server's connected phones (test added). Note: e2e runs leave the agent running in test mode: start the
 normal agent again after a run (the user saw the test copy's tray).
 
-## Overnight 2026-12-09 → 12-10 — done, waiting for the user's try
+## Overnight 2026-12-09 → 12-10 — done, tried, released v0.6.0
 
 Planned with the user (2026-12-09 evening). **Commit only: no push, tags or releases** (release v0.6.0 together
 tomorrow). Small steps, commit + update this list after each. Claude's limit resets ~04:10: if a session stops, continue
@@ -323,7 +323,7 @@ Twitch allowed (prefer recordings), C: free to use; **never delete files on driv
 4. PC editor: the same Category box shows Twitch names while you type.
 5. Phone or PC key form: a Press keys shortcut with **F11** shows the orange note.
 
-Next: release v0.6.0 together (CHANGELOG Unreleased has the night's items).
+User tried it 2026-12-10: OK. Released **v0.6.0** (2026-12-10). Next: pick the next step with the user; m6 long-run miss still open (pictures saved when it misses).
 
 Parked (user 2026-12-09): "Full screen" key action (the deck already has full screen).
 
