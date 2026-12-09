@@ -1,5 +1,7 @@
 # Kopche
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-yellow.svg?logo=buy-me-a-coffee)](https://buymeacoffee.com/spirtosan)
+
 **Kopche** (копче — "little button") is a free, home-made Stream Deck: old Android phones become touch control decks
 for a Windows gaming/streaming PC. Press a key on a phone → the PC mutes the mic, switches an OBS scene, launches apps
 or runs a multi-step recipe. Keys always show the **real** state (mic muted = red), and the phone clicks and buzzes like
@@ -54,6 +56,12 @@ cd tools/schema-check; npm ci; npm run check
 # list connected phones
 powershell -File tools/devices.ps1
 ```
+
+## Support the Project
+
+If Kopche is useful to you, consider buying me a coffee:
+
+[![Buy Me a Coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=spirtosan&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://buymeacoffee.com/spirtosan)
 
 ## License
 
