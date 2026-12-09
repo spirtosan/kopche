@@ -86,6 +86,16 @@ internal sealed class TrayApp : ApplicationContext
             bk.DropDownItems.Add(new ToolStripSeparator());
             bk.DropDownItems.Add(Strings.Get("MenuExport"), null, (_, _) => Export(backups));
             bk.DropDownItems.Add(Strings.Get("MenuImport"), null, (_, _) => Import(backups));
+            if (backups.Obs != null)
+            {
+                bk.DropDownItems.Add(Strings.Get("MenuPutBackObs"), null, (_, _) => PutBackObs(backups));
+                host.TrayOpen = item =>
+                {
+                    if (item != "putback-obs") return false;
+                    _ui.Post(_ => PutBackObs(backups), null);
+                    return true;
+                };
+            }
             if (host.Services.GetService(typeof(Kopche.Core.Backup.AutoCopy)) is Kopche.Core.Backup.AutoCopy autoCopy)
             {
                 bk.DropDownItems.Add(new ToolStripSeparator());
@@ -287,6 +297,65 @@ internal sealed class TrayApp : ApplicationContext
             _icon.ShowBalloonTip(4000, "Kopche", Strings.Get("ImportDone"), ToolTipIcon.None);
         }
         catch (Kopche.Core.Backup.BackupException e) { MessageBox.Show(Kopche.Core.Backup.BackupService.ErrorText(e, Locale), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+    }
+
+    /// <summary>
+    /// Tray → Backups → Put back OBS…: the newest restore point or weekly copy with OBS in it (or a file), after an OBS
+    /// reinstall. OBS must be closed: while it runs, the person is asked to close it and try again.
+    /// </summary>
+    private async void PutBackObs(Kopche.Core.Backup.BackupService backups)
+    {
+        var copyFolder = (_host.Services.GetService(typeof(Kopche.Core.Backup.AutoCopy)) as Kopche.Core.Backup.AutoCopy)?.Folder;
+        var found = await Task.Run(() => backups.NewestObs(copyFolder, Locale));
+        var page = new TaskDialogPage { Caption = "Kopche", Heading = Strings.Get("ObsBackHeading"), AllowCancel = true };
+        var useFound = new TaskDialogButton(Strings.Get("ObsBackThis"));
+        var pickFile = new TaskDialogButton(Strings.Get("ObsBackFile"));
+        if (found != null)
+        {
+            var when = found.Created.LocalDateTime.ToString("g", System.Globalization.CultureInfo.CurrentCulture);
+            page.Text = Strings.Get("ObsBackText", found.Label, when, found.Files);
+            page.Buttons.Add(useFound);
+        }
+        else page.Text = Strings.Get("ObsBackNone");
+        page.Buttons.Add(pickFile);
+        page.Buttons.Add(TaskDialogButton.Cancel);
+        var choice = TaskDialog.ShowDialog(page);
+        if (choice != useFound && choice != pickFile) return;
+
+        Func<Kopche.Core.Backup.ObsBackup.Restored> restore;
+        if (choice == useFound) restore = () => backups.RestoreObs(found!);
+        else
+        {
+            using var pick = new OpenFileDialog { Filter = Strings.Get("FileFilter"), InitialDirectory = copyFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) };
+            if (pick.ShowDialog() != DialogResult.OK) return;
+            Kopche.Core.Backup.ArchiveContents contents;
+            try { contents = Kopche.Core.Backup.BackupService.Open(await File.ReadAllBytesAsync(pick.FileName)); }
+            catch (Kopche.Core.Backup.BackupException e) { MessageBox.Show(Kopche.Core.Backup.BackupService.ErrorText(e, Locale), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            catch (IOException e) { MessageBox.Show(e.Message, "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            restore = () => backups.RestoreObs(contents);
+        }
+
+        while (true)
+        {
+            try
+            {
+                var r = await Task.Run(restore);
+                MessageBox.Show(Strings.Get("ObsBackDone", r.Config, r.Files, r.Stream, r.SafetyCopy), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            catch (Kopche.Core.Backup.BackupException e) when (e.Code == "backup.obs-running")
+            {
+                var retry = new TaskDialogButton(Strings.Get("ObsBackRetry"));
+                var ask = new TaskDialogPage
+                {
+                    Caption = "Kopche", Heading = Strings.Get("ObsBackHeading"), Text = Strings.Get("ObsBackClose"),
+                    Icon = TaskDialogIcon.Warning, Buttons = { retry, TaskDialogButton.Cancel }, AllowCancel = true,
+                };
+                if (TaskDialog.ShowDialog(ask) != retry) return;
+            }
+            catch (Kopche.Core.Backup.BackupException e) { MessageBox.Show(Kopche.Core.Backup.BackupService.ErrorText(e, Locale), "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MessageBox.Show(e.Message, "Kopche", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        }
     }
 
     private void ShowPairWindow()

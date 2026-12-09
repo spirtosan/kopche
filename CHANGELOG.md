@@ -8,6 +8,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - **Full screen in one move**: swipe up on the keys for full screen, swipe down to get the phone's bars back (the key
   under your finger is not pressed), or tap the small full screen button next to the gear. Both can be turned off in
   the phone's Settings; the old Full screen switch stays.
+- **Put back OBS from the tray** (Backups → Put back OBS…): after reinstalling OBS, Kopche finds your newest backup
+  with OBS in it (a restore point or the weekly copy) and puts it back; or choose an exported file. If OBS is still
+  open, it asks you to close it and try again.
+- **Twitch category list**: in the "Twitch: game and title" key form, start typing the game and pick Twitch's own
+  name from the list (on the phone and in the PC editor), so there are no typos.
+- The key form warns (orange note) when a shortcut uses **F11**: many games take F11 for full screen, even with Ctrl
+  or Shift held.
 
 ### Fixed
 - **Game push-to-talk** no longer goes quiet after a game menu: games such as Fortnite forget a held key when a menu

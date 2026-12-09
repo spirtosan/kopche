@@ -271,6 +271,8 @@ data class Editor(
     val change: kotlinx.serialization.json.JsonObject? = null,
     /** M27 op=profile-add: "chat" = the chat tab. */
     val kind: String? = null,
+    /** op=options: what the person typed, for lists searched on the PC (ParamField.search). */
+    val query: String? = null,
     override val v: Int = PROTOCOL_VERSION,
 ) : Message
 
@@ -299,6 +301,8 @@ data class ParamField(
     val required: Boolean = false,
     val default: JsonElement? = null,
     val optionsFrom: String? = null,
+    /** The optionsFrom list is searched on the PC as you type (Twitch categories): ask with `query`. */
+    val search: Boolean = false,
     val format: String? = null,
     val min: Double? = null,
     val max: Double? = null,

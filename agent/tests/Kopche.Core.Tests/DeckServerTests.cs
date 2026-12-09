@@ -777,6 +777,16 @@ public sealed class DeckServerTests : IAsyncLifetime
         Assert.NotEmpty(scenes.Data!["options"]!.AsArray());
         var unknown = await EditAsync(deck, Op("options") with { Source = "nope.list" });
         Assert.Equal("edit.not-found", unknown.Error!.Code);
+
+        // Twitch categories are searched as you type (search: true); a list without search ignores the text.
+        var twitch = cat.Data["actions"]!.AsArray().First(a => a!["id"]!.GetValue<string>() == "twitch.stream")!;
+        var category = twitch["params"]!.AsArray().First(p => p!["name"]!.GetValue<string>() == "category")!;
+        Assert.Equal("twitch.categories", category["optionsFrom"]!.GetValue<string>());
+        Assert.True(category["search"]!.GetValue<bool>());
+        Assert.Null(mute["params"]![0]!["search"]);
+        var typed = await EditAsync(deck, Op("options") with { Source = "audio.devices", Query = "zzz" });
+        Assert.Equal(devices.Data["options"]!.AsArray().Count, typed.Data!["options"]!.AsArray().Count);
+        Assert.True((await EditAsync(deck, Op("options") with { Source = "twitch.categories", Query = "fort" })).Ok); // not logged in: an empty list
     }
 
     [Fact]

@@ -162,7 +162,7 @@
         "bg": "Сменя информацията за стрийма в Twitch: категорията (играта), заглавието, езика и таговете. Сменя се само попълненото. Бутонът свети, докато Twitch показва тази категория. Първо влезте в Twitch веднъж: редакторът на компютъра → Настройки → Twitch.",
         "ru": "Меняет информацию о стриме в Twitch: категорию (игру), название, язык и теги. Меняется только заполненное. Кнопка горит, пока Twitch показывает эту категорию. Сначала один раз войдите в Twitch: редактор на ПК → Настройки → Twitch." },
       "params": { "type": "object", "properties": {
-        "category": { "type": "string", "title": { "en": "Category (game), as on Twitch", "bg": "Категория (игра), както в Twitch", "ru": "Категория (игра), как в Twitch" } },
+        "category": { "type": "string", "title": { "en": "Category (game), as on Twitch", "bg": "Категория (игра), както в Twitch", "ru": "Категория (игра), как в Twitch" }, "optionsFrom": "twitch.categories", "optionsSearch": true },
         "title": { "type": "string", "title": { "en": "Stream title (empty = keep)", "bg": "Заглавие на стрийма (празно = същото)", "ru": "Название стрима (пусто = оставить)" } },
         "language": { "type": "string", "examples": ["en", "bg", "ru"], "title": { "en": "Language, two letters (en, bg, ru; empty = keep)", "bg": "Език, две букви (en, bg, ru; празно = същия)", "ru": "Язык, две буквы (en, bg, ru; пусто = оставить)" } },
         "tags": { "type": "string", "title": { "en": "Tags, with commas (empty = keep)", "bg": "Тагове, със запетаи (празно = същите)", "ru": "Теги, через запятую (пусто = оставить)" } } } },

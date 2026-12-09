@@ -699,7 +699,20 @@ function drawParamsInto(box, step, a) {
         oninput: () => (step[p.name] = p.kind === "integer" ? (input.value === "" ? undefined : Number(input.value)) : input.value),
       });
       input.value = value ?? "";
-      if (listId) {
+      if (listId && p.search) {
+        // Searched on the PC as you type (Twitch categories): the list is asked again a moment after typing stops.
+        const dl = el("datalist", { id: listId });
+        box.append(dl);
+        let timer = null, asked = 0;
+        const fill = (q) => {
+          const n = ++asked;
+          editor("options", { source: p.optionsFrom, query: q || undefined }).then((d) => {
+            if (n === asked) dl.replaceChildren(...d.options.map((o) => el("option", { value: o.value })));
+          }).catch(() => {});
+        };
+        fill("");
+        input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => fill(input.value.trim()), 350); });
+      } else if (listId) {
         // The list shows names ("Calculator"); the key keeps the value behind a name (a path or an app id).
         // Typed text that is not a name in the list is kept as it is.
         const dl = el("datalist", { id: listId });

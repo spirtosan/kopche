@@ -64,6 +64,10 @@ public sealed class AgentHost : IAsyncDisposable
     /// <summary>Guide pictures (test endpoint only): the tray app draws its menu into a PNG at the given path.</summary>
     public Func<string, bool>? TrayPicture { get; set; }
 
+    /// <summary>Tests and guide pictures (test endpoint only): the tray app opens one of its dialogs ("putback-obs"), as a
+    /// click on its menu item would. False = no such item.</summary>
+    public Func<string, bool>? TrayOpen { get; set; }
+
     /// <summary>
     /// Restart, unless settings.json has a mistake: then nothing happens and the answer says which line is wrong (in
     /// <paramref name="locale"/>). null = the restart is on its way.
@@ -341,6 +345,8 @@ public sealed class AgentHost : IAsyncDisposable
             : new JsonObject { ["ok"] = true, ["pid"] = Environment.ProcessId }));
         test.MapPost("/tray-picture", (string path) => host.TrayPicture is { } draw
             ? Json(new JsonObject { ["ok"] = draw(path) }) : Results.NotFound());
+        test.MapPost("/tray-open", (string item) => host.TrayOpen is { } open
+            ? Json(new JsonObject { ["ok"] = open(item) }) : Results.NotFound());
         test.MapGet("/process", () => Json(new JsonObject { ["pid"] = Environment.ProcessId, ["args"] = new JsonArray(Environment.GetCommandLineArgs().Skip(1).Select(a => (JsonNode)a!).ToArray()), ["editorPort"] = host.EditorPort }));
         test.MapPost("/quit", () => { _ = Task.Run(async () => { await Task.Delay(100); host.QuitRequested?.Invoke(); }); return Json(new JsonObject { ["ok"] = true }); });
         // M27 chat: no real Twitch; lines are sent here ({"user","text","color"?,"emotes"?,"me"?} or {"raw": "<twitch line>"}).

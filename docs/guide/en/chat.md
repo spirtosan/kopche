@@ -85,5 +85,8 @@ Your login stays on this PC. It is never in restore points or exported files. Af
 both with language `en` and tags `English, Russian, Bulgarian`. Tap *Fortnite* before the stream: Twitch shows
 Fortnite, and the *Fortnite* key lights up.
 
-Write the game's name as Twitch writes it. A wrong name gives *Twitch has no such category*.
+**Pick the game from Twitch's list.** Start typing in **Category (game)**, e.g. `fort`. Kopche asks Twitch and shows
+the matching names under the box (*Fortnite*, *Fortnite Festival*). Tap or click one. On the phone, **Choose…** opens
+the whole list: your current category first, then the most watched ones, and a search box. The list needs the Twitch
+login above. A name typed by hand still works, but a wrong name gives *Twitch has no such category*.
 Tags: no spaces inside a tag (`DropsEnabled`, not `Drops Enabled`), at most 10.

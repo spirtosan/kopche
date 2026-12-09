@@ -284,11 +284,23 @@ Twitch allowed (prefer recordings), C: free to use; **never delete files on driv
 `%APPDATA%\Kopche` → `%APPDATA%\Kopche-backup-night1209` before tests that write there; put it back at the end. Also back up
 `%APPDATA%\obs-studio` before the "Put back OBS" tests and put it back. At the end: start the normal agent (--autostart).
 
-1. [ ] m6 grid fix: build APK, unit tests, `-Only m6`
+1. [ ] m6 grid fix: build APK, unit tests, `-Only m6`. First run: m6 failed twice at "auto: grid follows the screen
+   again" (+3 checks after it). Cause: the test's landscape pin wrote `settings put system user_rotation 1`, which on
+   HyperOS turned the screen UPRIGHT (checked by hand). Now `cmd window user-rotation lock 1` / `free` (checked: stays
+   landscape). Then: HyperOS also MOVES the lock to the rotation an app asks for (Portrait), so the test pins again
+   after tapping Auto (IDEAS: guide note?). Also: `-Only m6,obsback` with -File came as one text → now split on commas.
 2. [ ] Test reliability: find why m7 / rescue / swipe often pass only on the 2nd try; fix the causes
 3. [x] F11 warning in the key form (phone + PC editor) and the guide (en/bg/ru) — built, unit tests pass (phone + 372 PC); seen on the phone with the next e2e run
-4. [ ] "Put back OBS" from the tray (after an OBS reinstall), tests, guide + pictures
-5. [ ] Twitch category picker in the "Twitch: game and title" form, tests, guide + pictures
+4. [x] "Put back OBS" from the tray (after an OBS reinstall), tests, guide + pictures — built: tray → Backups →
+   Put back OBS… (newest point or weekly copy with OBS, or Choose a file…; OBS open → "close OBS, Try again"),
+   BackupService.NewestObs + unit test, /test/tray-open, tools/dialogs.ps1 (UI Automation + PrintWindow), e2e part
+   `obsback` PASSES (all 4 checks, real OBS), guide en/bg/ru text; picture pc-obs-putback.png comes from guide-shots
+   (not taken yet: GuideTests fail until then). Found: OBS started with --minimize-to-tray can't be closed by its window.
+   Backups made: %APPDATA%\Kopche-backup-night1209 and %APPDATA%\obs-studio-backup-night1209.
+5. [ ] Twitch category picker in the "Twitch: game and title" form, tests, guide + pictures — PC part built
+   [PROTOCOL CHANGE]: options `query` + catalog param `search` (manifest `optionsSearch`), source `twitch.categories`
+   (Twitch search; no text = own category + top 40), unit tests; phone form + list ask again as you type (built); PC editor datalist built; e2e part `twitchcat`: PC search PASSES (real
+   Twitch), phone checks missed because the test could not scroll to the action (now types "twitch" in its search).
 6. [ ] Full e2e, STATUS, try list (max 5), normal agent started again
 
 Parked (user 2026-12-09): "Full screen" key action (the deck already has full screen).

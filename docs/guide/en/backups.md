@@ -158,8 +158,14 @@ the stream key into OBS once more (OBS → Settings → Stream).
 **Put OBS back:**
 
 1. **Close OBS.** (OBS writes its files when it quits, so it would undo the restore.)
-2. In **Restore points**, press **Put back OBS** next to a point with **+ OBS**. With an exported file: **Import
-   settings…** → **Put back OBS from this file**.
+2. Tray icon → **Backups** → **Put back OBS…**. Kopche finds your newest backup with OBS (a restore point or the
+   weekly copy) and shows its date. Press **Put back this one**. Or press **Choose a file…** for an exported file.
+   Is OBS still open? Kopche asks you to close it, then press **Try again**.
+
+   ![Put back OBS from the tray](img/pc-obs-putback.png)
+
+   Another way: in **Restore points**, press **Put back OBS** next to a point with **+ OBS**. With an exported file:
+   **Import settings…** → **Put back OBS from this file**.
 3. Start OBS. Your scenes are there.
 
 The OBS files that were there before are copied aside first, to a folder like

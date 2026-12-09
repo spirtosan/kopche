@@ -233,7 +233,7 @@ public sealed record EditKey(string? Label = null, string? Icon = null, string? 
 
 /// <summary>
 /// D→A. One editor request; the agent answers with <see cref="EditorResultMessage"/> carrying the same id.
-/// ops: catalog · options (source) · key (keyId) · add (profileId, pageId|folderId, key) · update (keyId, key) ·
+/// ops: catalog · options (source, query?: what the person typed, for optionsSearch lists) · key (keyId) · add (profileId, pageId|folderId, key) · update (keyId, key) ·
 /// delete (profileId, pageId|folderId, keyId) · move (profileId, pageId|folderId, keyId, toKeyId? | toProfileId+toPageId|toFolderId) · image (data) ·
 /// M9: profile-add (name, icon?) · profile-update (profileId, name?, icon?, index?) · profile-delete (profileId) ·
 /// M27: profile-add kind "chat" = the chat tab ·
@@ -243,7 +243,7 @@ public sealed record EditKey(string? Label = null, string? Icon = null, string? 
 public sealed record EditorMessage(string Id, string Op, string? Source = null, string? KeyId = null, string? ToKeyId = null,
     string? ProfileId = null, string? PageId = null, string? FolderId = null, EditKey? Key = null, string? Data = null,
     string? Name = null, string? Icon = null, int? Index = null, string? ToProfileId = null, string? ToPageId = null, string? ToFolderId = null,
-    System.Text.Json.Nodes.JsonObject? Change = null, string? Kind = null) : Message
+    System.Text.Json.Nodes.JsonObject? Change = null, string? Kind = null, string? Query = null) : Message
 {
     public override string Type => "editor";
 }

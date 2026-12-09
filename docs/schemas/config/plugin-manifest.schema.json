@@ -66,6 +66,7 @@
         "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/param" } },
         "required": { "type": "array", "items": { "type": "string" } },
         "optionsFrom": { "type": "string", "pattern": "^[a-z]+\\.[a-zA-Z.]+$" },
+        "optionsSearch": { "type": "boolean", "description": "The optionsFrom list is searched on the PC as you type (editor op=options with query), e.g. Twitch categories" },
         "format": { "enum": ["exe-path", "url", "file", "folder", "hotkey", "duration-ms", "expression", "multiline"] }
       },
       "additionalProperties": false

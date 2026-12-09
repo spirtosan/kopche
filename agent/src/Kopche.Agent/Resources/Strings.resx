@@ -72,4 +72,17 @@ Now: {0}</value></data>
   <data name="BalloonRestarted" xml:space="preserve"><value>Kopche restarted. Phones reconnect by themselves.</value></data>
   <data name="MenuUsbSetup" xml:space="preserve"><value>Set up the USB cable…</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="MenuPutBackObs" xml:space="preserve"><value>Put back OBS…</value></data>
+  <data name="ObsBackHeading" xml:space="preserve"><value>Put back your OBS scenes and settings</value></data>
+  <data name="ObsBackText" xml:space="preserve"><value>Newest backup with OBS: {0}, {1} ({2} files).
+
+OBS must be closed. The OBS files now are copied aside first. The stream key is never in backups: after a reinstall, paste it into OBS again.</value></data>
+  <data name="ObsBackNone" xml:space="preserve"><value>No restore point or weekly copy with OBS was found on this PC. Choose a file you exported, or turn on "Include OBS scenes and settings" in Restore points.</value></data>
+  <data name="ObsBackThis" xml:space="preserve"><value>Put back this one</value></data>
+  <data name="ObsBackFile" xml:space="preserve"><value>Choose a file…</value></data>
+  <data name="ObsBackClose" xml:space="preserve"><value>OBS is open. Close OBS, then press Try again. (OBS writes its files when it quits, so it would undo this.)</value></data>
+  <data name="ObsBackRetry" xml:space="preserve"><value>Try again</value></data>
+  <data name="ObsBackDone" xml:space="preserve"><value>OBS is back: {0} OBS files, {1} pictures, {2} stream folder files. Start OBS now.
+
+The old OBS files are in {3}.</value></data>
 </root>

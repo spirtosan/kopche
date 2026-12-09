@@ -48,6 +48,21 @@ public sealed class TwitchTests : IDisposable
     }
 
     [Fact]
+    public async Task The_category_list_searches_twitch_as_you_type_and_starts_with_your_own_category()
+    {
+        var before = New();
+        Assert.Empty(await new TwitchCategoriesOptions(before).GetAsync(CancellationToken.None)); // not logged in: nothing
+        before.Dispose();
+        using var tw = await LoggedIn();
+        Kopche.Core.Actions.IOptionsSource list = new TwitchCategoriesOptions(tw);
+        var top = (await list.GetAsync("en", CancellationToken.None)).Select(o => o.Value).ToList();
+        Assert.Equal(["Just Chatting", "League of Legends"], top);                  // own category first, not twice
+        var found = (await list.SearchAsync("en", "fort", CancellationToken.None)).Select(o => o.Value).ToList();
+        Assert.Equal(["Fortnite", "Fortnite Festival"], found);
+        Assert.Empty(await list.SearchAsync("en", "zzzz", CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Login_with_a_code_then_the_channel_info_is_read_and_the_tokens_are_not_kept_in_plain_text()
     {
         using var tw = await LoggedIn();
@@ -174,7 +189,10 @@ public sealed class TwitchTests : IDisposable
             }
             if (url.StartsWith("http://api/helix/games?name="))
                 return J(HttpStatusCode.OK, url.EndsWith("league%20of%20legends", StringComparison.OrdinalIgnoreCase) ? """{"data":[{"id":"21779","name":"League of Legends"}]}""" : """{"data":[]}""");
-            if (url.StartsWith("http://api/helix/search/categories")) return J(HttpStatusCode.OK, """{"data":[]}""");
+            if (url.StartsWith("http://api/helix/search/categories"))
+                return J(HttpStatusCode.OK, url.Contains("query=fort") ? """{"data":[{"id":"33214","name":"Fortnite"},{"id":"1","name":"Fortnite Festival"}]}""" : """{"data":[]}""");
+            if (url.StartsWith("http://api/helix/games/top"))
+                return J(HttpStatusCode.OK, """{"data":[{"id":"509658","name":"Just Chatting"},{"id":"21779","name":"League of Legends"}]}""");
             return J(HttpStatusCode.NotFound, "{}");
         }
     }

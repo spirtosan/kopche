@@ -72,4 +72,17 @@
   <data name="BalloonRestarted" xml:space="preserve"><value>Kopche перезапущен. Телефоны подключатся сами.</value></data>
   <data name="MenuUsbSetup" xml:space="preserve"><value>Настроить USB-кабель…</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Настройки…</value></data>
+  <data name="MenuPutBackObs" xml:space="preserve"><value>Вернуть OBS…</value></data>
+  <data name="ObsBackHeading" xml:space="preserve"><value>Вернуть сцены и настройки OBS</value></data>
+  <data name="ObsBackText" xml:space="preserve"><value>Самая новая копия с OBS: {0}, {1} (файлов: {2}).
+
+OBS должен быть закрыт. Текущие файлы OBS сначала копируются в сторону. Ключа трансляции в копиях никогда нет: после переустановки вставьте его в OBS снова.</value></data>
+  <data name="ObsBackNone" xml:space="preserve"><value>На этом компьютере нет точки восстановления или еженедельной копии с OBS. Выберите экспортированный файл или включите «Включить сцены и настройки OBS» в Точках восстановления.</value></data>
+  <data name="ObsBackThis" xml:space="preserve"><value>Вернуть эту</value></data>
+  <data name="ObsBackFile" xml:space="preserve"><value>Выбрать файл…</value></data>
+  <data name="ObsBackClose" xml:space="preserve"><value>OBS открыт. Закройте OBS и нажмите «Попробовать снова». (OBS записывает свои файлы при закрытии и отменил бы возврат.)</value></data>
+  <data name="ObsBackRetry" xml:space="preserve"><value>Попробовать снова</value></data>
+  <data name="ObsBackDone" xml:space="preserve"><value>OBS возвращён: файлов OBS: {0}, картинок: {1}, файлов папки трансляции: {2}. Теперь запустите OBS.
+
+Старые файлы OBS лежат в {3}.</value></data>
 </root>

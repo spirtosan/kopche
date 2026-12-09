@@ -538,7 +538,7 @@ class DeckViewModel(app: Application) : AndroidViewModel(app), DeckConnectionLis
         ?.let { runCatching { dev.kopche.deck.protocol.Codec.json.decodeFromJsonElement(Catalog.serializer(), it) }.getOrNull() }
         ?.also { catalogCache = it }
 
-    suspend fun options(source: String): List<OptionItem> = editor(Editor("", "options", source = source)).data
+    suspend fun options(source: String, query: String? = null): List<OptionItem> = editor(Editor("", "options", source = source, query = query?.takeIf { it.isNotBlank() })).data
         ?.let { runCatching { dev.kopche.deck.protocol.Codec.json.decodeFromJsonElement(OptionList.serializer(), it).options }.getOrNull() }
         .orEmpty()
 

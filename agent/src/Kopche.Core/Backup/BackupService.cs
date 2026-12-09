@@ -272,6 +272,39 @@ public sealed class BackupService : IDisposable
     public ObsBackup.Restored RestoreObs(ArchiveContents contents) =>
         (Obs ?? throw new BackupException("backup.no-obs", "This backup has no OBS part.")).Restore(contents, _clock.GetUtcNow());
 
+    /// <summary>A backup that holds OBS: a restore point (<see cref="PointId"/>) or a zip file such as the weekly copy (<see cref="Path"/>).</summary>
+    public sealed record ObsSource(DateTimeOffset Created, string? PointId, string? Path, int Files, string Label);
+
+    /// <summary>
+    /// "Put back OBS" (tray): the newest backup with an OBS part, from the restore points and the zips in
+    /// <paramref name="copyFolder"/> (the weekly automatic copy). Null when there is none.
+    /// </summary>
+    public ObsSource? NewestObs(string? copyFolder, string? locale)
+    {
+        ObsSource? best = null;
+        foreach (var p in Points.All())
+            if (p.Manifest.Obs != null)
+            {
+                best = new ObsSource(p.Manifest.Created, p.Id, null, p.Manifest.Obs.Files, Label(p.Manifest, locale));
+                break;   // newest first
+            }
+        if (copyFolder != null && Directory.Exists(copyFolder))
+        {
+            IEnumerable<string> zips;
+            try { zips = Directory.GetFiles(copyFolder, AutoCopy.FilePrefix + "*.zip"); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { zips = []; }
+            foreach (var zip in zips)
+                if (SettingsArchive.PeekManifest(zip) is { Obs: { } part } m && (best == null || m.Created > best.Created))
+                    best = new ObsSource(m.Created, null, zip, part.Files, System.IO.Path.GetFileName(zip));
+        }
+        return best;
+    }
+
+    /// <summary>Puts back the OBS part of what <see cref="NewestObs"/> found (OBS must be closed).</summary>
+    public ObsBackup.Restored RestoreObs(ObsSource source) => source.PointId != null
+        ? RestoreObs(source.PointId)
+        : RestoreObs(SettingsArchive.Read(File.ReadAllBytes(source.Path!)));
+
     public Task<RestoreDone> ImportAsync(ArchiveContents contents, bool importPoints = true) =>
         ApplyAsync(contents, PointReason.BeforeImport, "import", contents.Manifest.PcName ?? "", importPoints);
 

@@ -55,7 +55,7 @@ public sealed class EditorService : ILayoutStore
             var data = m.Op switch
             {
                 "catalog" => BuildCatalog(locale),
-                "options" => await OptionsAsync(m.Source ?? throw Missing("source"), locale, ct),
+                "options" => await OptionsAsync(m.Source ?? throw Missing("source"), m.Query, locale, ct),
                 "section" => Section(m.Source).Get(locale, this),
                 "section-change" => await SectionChange(m, locale),
                 "restore-point" => await SaveRestorePointAsync(m.Name, locale),
@@ -135,6 +135,7 @@ public sealed class EditorService : ILayoutStore
                 };
                 if (p["default"] is { } d) field["default"] = d.DeepClone();
                 if (p["optionsFrom"] is { } of) field["optionsFrom"] = of.DeepClone();
+                if (p["optionsSearch"] is JsonValue sv && sv.TryGetValue<bool>(out var search) && search) field["search"] = true;
                 if (p["format"] is { } f) field["format"] = f.DeepClone();
                 if (p["minimum"] is { } min) field["min"] = min.DeepClone();
                 if (p["maximum"] is { } max) field["max"] = max.DeepClone();
@@ -185,10 +186,10 @@ public sealed class EditorService : ILayoutStore
     private IEditorSection Section(string? id) =>
         _sections.TryGetValue(id ?? throw Missing("source"), out var s) ? s : throw new EditException("edit.not-found", $"section '{id}'");
 
-    private async Task<JsonObject> OptionsAsync(string source, string? locale, CancellationToken ct)
+    private async Task<JsonObject> OptionsAsync(string source, string? query, string? locale, CancellationToken ct)
     {
         if (!_sources.TryGetValue(source, out var s)) throw new EditException("edit.not-found", $"choices '{source}'");
-        var items = await s.GetAsync(locale, ct);
+        var items = string.IsNullOrWhiteSpace(query) ? await s.GetAsync(locale, ct) : await s.SearchAsync(locale, query.Trim(), ct);
         return new JsonObject
         {
             ["source"] = source,

@@ -510,10 +510,16 @@ private fun ParamInput(vm: DeckViewModel, f: ParamField, value: JsonElement?, se
             var showOptions by remember { mutableStateOf(false) }
             // Lists from the PC show names ("Calculator"); the key keeps the value behind a name (an app id, a path).
             var options by remember { mutableStateOf<List<OptionItem>>(emptyList()) }
-            if (f.optionsFrom != null) LaunchedEffect(f.optionsFrom) {
+            val text = (value as? JsonPrimitive)?.contentOrNull.orEmpty()
+            if (f.optionsFrom != null && !f.search) LaunchedEffect(f.optionsFrom) {
                 options = runCatching { vm.options(f.optionsFrom) }.getOrDefault(emptyList())
             }
-            val text = (value as? JsonPrimitive)?.contentOrNull.orEmpty()
+            // A list searched on the PC (Twitch categories): ask again a moment after the typing stops.
+            if (f.optionsFrom != null && f.search) LaunchedEffect(f.optionsFrom, text) {
+                if (text.length < 2) { options = emptyList(); return@LaunchedEffect }
+                kotlinx.coroutines.delay(400)
+                options = runCatching { vm.options(f.optionsFrom, text) }.getOrDefault(emptyList())
+            }
             val name = options.firstOrNull { it.value == text && it.label != it.value }?.label
             val number = f.kind == "integer" || f.kind == "number"
             val label: @Composable () -> Unit = { Text(f.title + if (f.required) " *" else "") }
@@ -562,7 +568,7 @@ private fun ParamInput(vm: DeckViewModel, f: ParamField, value: JsonElement?, se
                     modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "param:${f.name}:f11" },
                 )
                 // While typing: matching names from the list (like the PC page), tap one to pick it.
-                if (text.length >= 2) options.filter { it.label.contains(text, true) }.take(4).forEach { o ->
+                if (text.length >= 2) options.filter { f.search || it.label.contains(text, true) }.filter { it.value != text }.take(4).forEach { o ->
                     Text(
                         o.label, color = KColors.Content, fontSize = 15.sp,
                         modifier = Modifier.fillMaxWidth().clickable { set(JsonPrimitive(o.value)) }
@@ -572,7 +578,7 @@ private fun ParamInput(vm: DeckViewModel, f: ParamField, value: JsonElement?, se
             }
             if (f.optionsFrom != null) {
                 TextButton(onClick = { showOptions = true }, modifier = Modifier.semantics { contentDescription = "param:${f.name}:choose" }) { Text(stringResource(R.string.edit_choose)) }
-                if (showOptions) OptionsDialog(vm, f.optionsFrom, f.title, onClose = { showOptions = false }) {
+                if (showOptions) OptionsDialog(vm, f.optionsFrom, f.title, f.search, onClose = { showOptions = false }) {
                     if (options.none { o -> o.value == it.value }) options = options + it
                     set(JsonPrimitive(it.value)); showOptions = false
                 }
@@ -583,23 +589,28 @@ private fun ParamInput(vm: DeckViewModel, f: ParamField, value: JsonElement?, se
 
 /** A choice list from the PC (audio devices, apps, OBS scenes…). */
 @Composable
-private fun OptionsDialog(vm: DeckViewModel, source: String, title: String, onClose: () -> Unit, onPick: (OptionItem) -> Unit) {
+private fun OptionsDialog(vm: DeckViewModel, source: String, title: String, search: Boolean, onClose: () -> Unit, onPick: (OptionItem) -> Unit) {
     var items by remember { mutableStateOf<List<OptionItem>?>(null) }
     var query by remember { mutableStateOf("") }
-    LaunchedEffect(source) { items = vm.options(source) }
+    if (!search) LaunchedEffect(source) { items = vm.options(source) }
+    // Searched on the PC (Twitch categories): the list comes again for what is typed; empty = the PC's first list.
+    else LaunchedEffect(source, query) {
+        if (query.isNotBlank()) kotlinx.coroutines.delay(400)
+        items = runCatching { vm.options(source, query) }.getOrDefault(emptyList())
+    }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().padding(16.dp).background(KColors.Surface, RoundedCornerShape(20.dp)).padding(16.dp).semantics { contentDescription = "options:$source" }) {
             Text(title, color = KColors.Content, fontSize = 18.sp)
             val list = items
-            if (list != null && list.size > 8) {
-                OutlinedTextField(query, { query = it }, singleLine = true, label = { Text(stringResource(R.string.edit_search)) }, modifier = Modifier.fillMaxWidth())
+            if (search || (list != null && list.size > 8)) {
+                OutlinedTextField(query, { query = it }, singleLine = true, label = { Text(stringResource(R.string.edit_search)) }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "options:search" })
             }
             Box(Modifier.weight(1f)) {
                 when {
                     list == null -> Text(stringResource(R.string.edit_loading), color = KColors.Muted, modifier = Modifier.padding(8.dp))
                     list.isEmpty() -> Text(stringResource(R.string.edit_no_options), color = KColors.Muted, modifier = Modifier.padding(8.dp))
                     else -> LazyColumn {
-                        items(list.filter { query.isBlank() || it.label.contains(query, true) || it.value.contains(query, true) }) { o ->
+                        items(list.filter { search || query.isBlank() || it.label.contains(query, true) || it.value.contains(query, true) }) { o ->
                             Text(
                                 o.label, color = KColors.Content, fontSize = 15.sp,
                                 modifier = Modifier.fillMaxWidth().clickable { onPick(o) }.padding(vertical = 12.dp, horizontal = 4.dp)

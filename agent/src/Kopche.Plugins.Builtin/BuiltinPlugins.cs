@@ -37,6 +37,7 @@ public static class BuiltinPlugins
         s.AddSingleton<IOptionsSource, AudioGroupsOptions>();
         s.AddSingleton<IOptionsSource, InstalledAppsOptions>();
         s.AddSingleton<IOptionsSource, RunningAppsOptions>();
+        s.AddSingleton<IOptionsSource, TwitchCategoriesOptions>();
 
         s.AddSingleton<IActionPlugin, AudioMutePlugin>();
         s.AddSingleton<IActionPlugin, AudioVolumePlugin>();

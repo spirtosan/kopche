@@ -133,6 +133,45 @@ public sealed class ObsBackupTests : IDisposable
     }
 
     [Fact]
+    public void Put_back_OBS_from_the_tray_finds_the_newest_backup_with_obs_a_point_or_the_weekly_copy()
+    {
+        var obs = NewObs();
+        using var backups = new BackupService(_options, NullLogger<BackupService>.Instance, obs: obs);
+        var copies = Dir("copies");
+        Assert.Null(backups.NewestObs(copies, "en"));                       // nothing yet
+        backups.SaveNowAsync("plain").GetAwaiter().GetResult();             // tick off: no OBS part
+        Assert.Null(backups.NewestObs(copies, "en"));
+
+        obs.Set(true, _stream);
+        backups.SaveNowAsync("with obs").GetAwaiter().GetResult();
+        backups.SaveNowAsync("newer with obs").GetAwaiter().GetResult();
+        obs.Set(false, _stream);
+        backups.SaveNowAsync("newest, no obs").GetAwaiter().GetResult();
+        var found = backups.NewestObs(copies, "en")!;
+        Assert.NotNull(found.PointId);
+        Assert.Equal("newer with obs", found.Label);         // the newest point that has OBS
+        Assert.True(found.Files > 0);
+
+        // A weekly copy made later wins; other zips in that folder are not looked at.
+        obs.Set(true, _stream);
+        Thread.Sleep(20);
+        var copy = Path.Combine(copies, AutoCopy.FileName(DateTimeOffset.Now));
+        File.WriteAllBytes(copy, backups.Export(includePoints: false));
+        File.WriteAllBytes(Path.Combine(copies, "something else.zip"), backups.Export(includePoints: false));
+        found = backups.NewestObs(copies, "en")!;
+        Assert.Equal(copy, found.Path);
+        Assert.Null(found.PointId);
+
+        // And it can be put back from there.
+        var scene = Path.Combine(_obsDir, "basic", "scenes", "Stream.json");
+        File.WriteAllText(scene, """{ "name": "Stream", "sources": [] }""");
+        var r = backups.RestoreObs(found);
+        Assert.Contains("BRB", File.ReadAllText(scene));
+        Assert.True(Directory.Exists(r.SafetyCopy));
+        Assert.Null(backups.NewestObs(Path.Combine(_root, "no such folder"), "en")?.Path);
+    }
+
+    [Fact]
     public void Too_big_files_are_left_out_and_named()
     {
         var big = Path.Combine(_stream, "video.mp4");

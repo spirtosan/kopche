@@ -72,4 +72,17 @@
   <data name="BalloonRestarted" xml:space="preserve"><value>Kopche се рестартира. Телефоните се свързват сами.</value></data>
   <data name="MenuUsbSetup" xml:space="preserve"><value>Настройте USB кабела…</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Настройки…</value></data>
+  <data name="MenuPutBackObs" xml:space="preserve"><value>Върнете OBS…</value></data>
+  <data name="ObsBackHeading" xml:space="preserve"><value>Върнете сцените и настройките на OBS</value></data>
+  <data name="ObsBackText" xml:space="preserve"><value>Най-новото копие с OBS: {0}, {1} ({2} файла).
+
+OBS трябва да е затворен. Сегашните файлове на OBS първо се копират настрани. Ключът за стрийма никога не е в копията: след преинсталиране го поставете в OBS отново.</value></data>
+  <data name="ObsBackNone" xml:space="preserve"><value>На този компютър няма точка за връщане или седмично копие с OBS. Изберете изнесен файл или включете „Включете сцените и настройките на OBS“ в Точки за връщане.</value></data>
+  <data name="ObsBackThis" xml:space="preserve"><value>Върнете това</value></data>
+  <data name="ObsBackFile" xml:space="preserve"><value>Изберете файл…</value></data>
+  <data name="ObsBackClose" xml:space="preserve"><value>OBS е отворен. Затворете OBS, после натиснете „Опитайте пак“. (OBS записва файловете си, когато се затваря, и така би отменил връщането.)</value></data>
+  <data name="ObsBackRetry" xml:space="preserve"><value>Опитайте пак</value></data>
+  <data name="ObsBackDone" xml:space="preserve"><value>OBS е върнат: {0} файла на OBS, {1} картинки, {2} файла от папката за стрийма. Сега пуснете OBS.
+
+Старите файлове на OBS са в {3}.</value></data>
 </root>

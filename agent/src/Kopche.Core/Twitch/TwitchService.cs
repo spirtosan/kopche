@@ -296,6 +296,23 @@ public sealed class TwitchService : IDisposable
         await RefreshInfoAsync();
     }
 
+    /// <summary>
+    /// Category names for the key form's list: Twitch's search for <paramref name="query"/>, or (no query) the channel's
+    /// own category first, then the most watched ones now. Empty when not logged in.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> CategoriesAsync(string? query, CancellationToken ct)
+    {
+        if (!LoggedIn) return [];
+        var q = query?.Trim() ?? "";
+        var path = q.Length > 0 ? "/helix/search/categories?first=20&query=" + Uri.EscapeDataString(q) : "/helix/games/top?first=40";
+        var (status, body) = await HelixAsync(HttpMethod.Get, path, null, ct);
+        var names = new List<string>();
+        if (q.Length == 0 && Info?.GameName is { } mine) names.Add(mine);
+        if (status == HttpStatusCode.OK && body?["data"] is JsonArray list)
+            names.AddRange(list.Select(g => Str(g?["name"])).OfType<string>());
+        return names.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     private async Task<string> FindCategoryAsync(string name, CancellationToken ct)
     {
         var (status, body) = await HelixAsync(HttpMethod.Get, "/helix/games?name=" + Uri.EscapeDataString(name), null, ct);

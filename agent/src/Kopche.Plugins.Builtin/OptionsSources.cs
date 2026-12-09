@@ -91,3 +91,19 @@ public sealed class RunningAppsOptions : IOptionsSource
         return (IReadOnlyList<OptionItem>)list.Values.ToList();
     }, ct);
 }
+
+/// <summary>Twitch categories for "Twitch: game and title": searched on Twitch as you type (the key keeps the name).</summary>
+public sealed class TwitchCategoriesOptions(Kopche.Core.Twitch.TwitchService twitch) : IOptionsSource
+{
+    public string Id => "twitch.categories";
+
+    public async Task<IReadOnlyList<OptionItem>> GetAsync(CancellationToken ct) => await List(null, ct);
+
+    public async Task<IReadOnlyList<OptionItem>> SearchAsync(string? locale, string query, CancellationToken ct) => await List(query, ct);
+
+    private async Task<IReadOnlyList<OptionItem>> List(string? query, CancellationToken ct)
+    {
+        try { return (await twitch.CategoriesAsync(query, ct)).Select(n => new OptionItem(n)).ToList(); }
+        catch (Exception e) when (e is ActionException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { return []; }
+    }
+}

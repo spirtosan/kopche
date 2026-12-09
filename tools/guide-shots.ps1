@@ -30,6 +30,7 @@ $test = 'http://127.0.0.1:48201/test'
 $pkg = 'dev.kopche.deck'
 Add-Type -AssemblyName System.Drawing
 . (Join-Path $PSScriptRoot 'cdp.ps1')
+. (Join-Path $PSScriptRoot 'dialogs.ps1')
 
 $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $adb) { $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe' }
@@ -257,6 +258,16 @@ function Invoke-Settings($url, $body) {
     Invoke-RestMethod "$base/edit/api/settings?locale=en" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Compress))) -ContentType 'application/json' -Headers @{ 'X-Kopche-Editor' = $secret }
 }
 [void](Invoke-Settings $editorUrl @{ risky = @{ id = 'keys.send'; on = $true } })
+# Tray → Backups → Put back OBS…: a restore point saved by hand with "Include OBS scenes and settings" on (demo folder only).
+function Invoke-DemoBackups([string]$path, $body) {
+    $secret = $editorUrl.Split('#')[1]; $base = $editorUrl.Split('/')[0..2] -join '/'
+    Invoke-RestMethod "$base/edit/api/backups$path" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Compress))) -ContentType 'application/json' -Headers @{ 'X-Kopche-Editor' = $secret }
+}
+$obsPoint = $null
+if (Test-Path (Join-Path $env:APPDATA 'obs-studio')) {
+    [void](Invoke-DemoBackups '/obs' @{ include = $true })
+    $obsPoint = (Invoke-DemoBackups '/save' @{}).id
+}
 $plainPhone = 'for (let i = 0; i < 50 && !document.querySelector("#grid-view [data-key]"); i++) await new Promise(r => setTimeout(r, 200));' +
     'const plain = () => document.querySelectorAll("select option").forEach(o => { if (!o.textContent.startsWith("Phone ")) o.textContent = o.textContent.replace(/^.*?(\(\d+×\d+\))/, "Phone $1"); });' +
     'plain(); setInterval(plain, 20); await new Promise(r => setTimeout(r, 300)); return true;'
@@ -275,6 +286,15 @@ foreach ($l in $Lang) {
     [void](Invoke-RestMethod "$test/dry-run?on=false" -Method Post)
     $trayPic = "$test/tray-picture?path=$([uri]::EscapeDataString((Join-Path $img 'pc-tray-menu.png')))"
     if (-not (Wait-Until { (Invoke-RestMethod $trayPic -Method Post).ok } 15000 500)) { throw "no tray picture ($l)" }   # the tray icon comes a moment after the server
+    if ($obsPoint) {
+        $agentPid = (Invoke-RestMethod "$test/process").pid
+        [void](Invoke-RestMethod "$test/tray-open?item=putback-obs" -Method Post)
+        $d = Wait-Until { Get-ProcessDialog $agentPid } 10000 300
+        if (-not $d) { throw "no Put back OBS dialog ($l)" }
+        Start-Sleep -Milliseconds 600
+        Save-DialogPicture $d (Join-Path $img 'pc-obs-putback.png')
+        [void](Close-Dialog $d)
+    }
     [void](Invoke-RestMethod "$test/dry-run?on=true" -Method Post)
     $url = $editorUrl -replace '/edit(\?lang=[a-z]+)?#', "/edit?lang=$l&view=settings#"
     $b = Start-Browser $url (Join-Path $env:TEMP 'kopche-guide-browser')
@@ -288,6 +308,7 @@ foreach ($l in $Lang) {
     } finally { Stop-Browser $b }
 }
 [void](Invoke-Settings $editorUrl @{ language = 'auto' })   # the demo setup as it was (used from the next start)
+if ($obsPoint) { [void](Invoke-DemoBackups '/delete' @{ id = $obsPoint }); [void](Invoke-DemoBackups '/obs' @{ include = $false }) }
 
 # ---- 5. M22: the "Connected over Wi-Fi" note: the cable route is taken away, the deck finds the PC over Wi-Fi ----
 $reverses = @(Invoke-Adb reverse --list | ForEach-Object { if ($_ -match '(tcp:\d+)\s+(tcp:\d+)') { ,@($Matches[1], $Matches[2]) } })

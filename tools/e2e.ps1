@@ -23,6 +23,8 @@
     appaudio  : real OBS (test collection): sources made for a program that is not running, Desktop Audio muted; a
                 "Mute on stream" key mutes only that source; Undo puts it all back
     offkeys   : a key whose action is turned off is grey; a tap runs nothing; on in Settings -> normal at once
+    twitchcat : Twitch category picker (real Twitch, read-only, needs the login): suggestions while typing, Choose… list
+    obsback   : tray Put back OBS (real OBS folder, a test scene file): newest point offered, close-OBS prompt, files back
     rescue    : broken settings.json + layout at start-up -> moved aside, last good copies used, phone still works
     restart   : app restarted -> reconnects by itself with the stored pairing
     wifi      : no USB route -> deck finds the PC over Wi-Fi; mDNS sees the PC
@@ -41,12 +43,13 @@ param(
     [int]$TestPort = 48201,
     [switch]$SkipBuild,
     [switch]$SkipInstall,
-    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, appaudio, offkeys, chat, swipe, rescue, network.
+    # Run only these parts (setup, pairing and the end always run): hint, keys, m6, m7, m8, m9, m11, m12, backup, private, settings, pcsettings, import, appaudio, offkeys, chat, swipe, fullscreen, stream, gameptt, labels, twitchcat, obsback, rescue, network.
     # Quick checks while working; the full run (no -Only) is still done at the end of every milestone.
     [string[]]$Only
 )
+$Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # -File passes "m6,obsback" as one text
 function Want([string]$part) { -not $Only -or ($Only -contains $part) }
-if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'fullscreen', 'rescue', 'network', 'stream', 'gameptt', 'labels' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
+if ($Only) { $bad = @($Only | Where-Object { $_ -notin 'hint', 'keys', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'backup', 'private', 'settings', 'pcsettings', 'import', 'appaudio', 'offkeys', 'chat', 'swipe', 'fullscreen', 'rescue', 'network', 'stream', 'gameptt', 'labels', 'obsback', 'twitchcat' }); if ($bad) { throw "Unknown part(s): $($bad -join ', ')" } }
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -75,26 +78,22 @@ function Find-Adb {
     throw 'adb not found'
 }
 $adb = Find-Adb
-# stderr lines become plain strings (PS 5.1 would otherwise raise NativeCommandError on adb warnings)
-# The phone's own screen rotation setting (auto-rotate on/off + the locked rotation), kept while m6 pins landscape.
+# The phone's own screen rotation setting (auto-rotate, or locked to one rotation), kept while m6 pins landscape.
+# "cmd window user-rotation" is Android's own lock: on HyperOS, writing the user_rotation setting directly turned the
+# screen upright instead (seen 2026-12-09), so the pin fought the checks it was meant to keep steady.
 $rotationOriginal = $null
 function Pin-Landscape {
-    if (-not $script:rotationOriginal) {
-        $script:rotationOriginal = @{
-            accel = "$(Invoke-Adb shell settings get system accelerometer_rotation)".Trim()
-            user  = "$(Invoke-Adb shell settings get system user_rotation)".Trim()
-        }
-    }
-    Invoke-Adb shell settings put system accelerometer_rotation 0 | Out-Null
-    Invoke-Adb shell settings put system user_rotation 1 | Out-Null
+    if (-not $script:rotationOriginal) { $script:rotationOriginal = "$(Invoke-Adb shell cmd window user-rotation)".Trim() }
+    Invoke-Adb shell cmd window user-rotation lock 1 | Out-Null
 }
 function Restore-Rotation {
     $o = $script:rotationOriginal
     if (-not $o) { return }
-    if ($o.user -match '^\d$') { Invoke-Adb shell settings put system user_rotation $o.user | Out-Null }
-    if ($o.accel -match '^\d$') { Invoke-Adb shell settings put system accelerometer_rotation $o.accel | Out-Null }
+    if ($o -match 'lock\D*(\d)') { Invoke-Adb shell cmd window user-rotation lock $Matches[1] | Out-Null }
+    else { Invoke-Adb shell cmd window user-rotation free | Out-Null }
     $script:rotationOriginal = $null
 }
+# stderr lines become plain strings (PS 5.1 would otherwise raise NativeCommandError on adb warnings)
 function Invoke-Adb { $ErrorActionPreference = 'Continue'; & $adb -s $Serial @args 2>&1 | ForEach-Object { "$_" } }
 # Binary-safe screenshot (PowerShell redirection would re-encode the PNG as text)
 function Save-Screenshot([string]$name) { cmd /c "`"$adb`" -s $Serial exec-out screencap -p > `"$(Join-Path $out $name)`"" }
@@ -445,6 +444,10 @@ $turned = Wait-Until { if (((Invoke-Adb shell dumpsys window displays) -join ' '
 Add-Result 'portrait: screen turns and grid gets more rows' ([bool]($portrait -and $turned)) $portrait.data.grid
 $since = (Invoke-RestMethod "$test/health").lastEvent
 Tap-Node 'orientation:auto' | Out-Null
+# HyperOS moves the rotation lock to the rotation an app asks for (portrait above), as long as it asks: pin landscape
+# again once the app has let go (Auto), so "Auto" follows the (pinned) phone, not the lock HyperOS left.
+Start-Sleep -Milliseconds 800
+Pin-Landscape
 Close-Settings
 $back = Wait-Layout $since { param($d) $d.grid -eq $grid0 }
 $wide = Wait-Until { if (((Invoke-Adb shell dumpsys window displays) -join ' ') -match ' cur=(\d+)x(\d+)' -and [int]$Matches[1] -gt [int]$Matches[2]) { $true } } 5000
@@ -1947,6 +1950,116 @@ try {
     if (Find-Node 'full-button:false') { [void](Tap-Node 'full-button:false') }
     Close-Settings
     if ($fsWas -eq 'on' -and (Get-FsState) -eq 'off') { $n = Get-Node 'fullscreen:off'; Invoke-Adb shell input tap $n.X $n.Y | Out-Null }
+}
+} while (Retry-Part) }
+if (Want 'twitchcat') { Start-Part 'twitchcat'; do {
+# ---------- Twitch category picker: typing in "Category (game)" shows Twitch's own names (real Twitch, read-only;
+#            needs the Twitch login of this PC), "Choose…" opens the list with a search box. Nothing is saved. ----------
+$u = (Invoke-RestMethod "$test/editor").url; $edBase = $u.Substring(0, $u.IndexOf('/edit')); $edSecret = $u.Substring($u.IndexOf('#') + 1)
+$ask = @{ type = 'editor'; v = 1; id = 'e2e-tc'; op = 'options'; source = 'twitch.categories'; query = 'fort' } | ConvertTo-Json -Compress
+$pc = Invoke-RestMethod "$edBase/edit/api/editor?locale=en" -Method Post -Headers @{ 'X-Kopche-Editor' = $edSecret } -ContentType 'application/json' -Body $ask
+$names = @($pc.data.options | ForEach-Object { $_.value })
+if ($names.Count -eq 0) { Add-Result 'twitch categories (needs the Twitch login)' $true 'skipped: not logged in to Twitch on this PC' }
+else {
+$layoutCopy = [IO.File]::ReadAllText($layoutFile)
+try {
+    Add-Result 'twitch categories: the PC finds them on Twitch as you type' ($names -contains 'Fortnite') (($names | Select-Object -First 4) -join ', ')
+    $work = Get-Node 'profile:work'; if ($work) { Invoke-Adb shell input tap $work.X $work.Y | Out-Null; Start-Sleep -Milliseconds 800 }
+    [void](Open-Settings)
+    $editing = (Tap-Node 'settings:edit') -and (Wait-Until { Get-Node 'edit:banner' } 5000)
+    if ($editing -and -not (Get-Node 'add:')) {
+        foreach ($tabDesc in @(Get-UiNodes | ForEach-Object { $_.'content-desc' } | Where-Object { $_ -like 'profile:*' })) {
+            if (Tap-Node $tabDesc) { Start-Sleep -Milliseconds 800; if (Get-Node 'add:') { break } }
+        }
+    }
+    $form = $editing -and (Tap-In 'add:' 'edit:banner' 1500) -and (Wait-Until { Get-Node 'edit:label' } 8000) -and
+            (Tap-In 'edit:action' 'editor' 1500) -and (Tap-Node 'actions:search')
+    if ($form) { Invoke-Adb shell input text 'twitch' | Out-Null; Start-Sleep -Milliseconds 800 }   # the action list is long: search it
+    $form = $form -and (Tap-In 'action:twitch.stream' 'actions' 1200) -and (Tap-In 'param:category' 'editor' 800)
+    if ($form) { Invoke-Adb shell input text 'fort' | Out-Null }
+    $sug = $form -and (Wait-Until { Get-Node 'suggest:Fortnite' } 8000 400)
+    Save-Screenshot 'twitch-categories.png'
+    $picked = $sug -and (Tap-In 'suggest:Fortnite' 'editor' 800)
+    Add-Result 'twitch categories: the phone form suggests Twitch names while typing' ([bool]$picked)
+    if (((Invoke-Adb shell dumpsys input_method) -join ' ') -match 'mInputShown=true') { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 500 }   # keyboard away (only it)
+    $list = $form -and (Tap-In 'param:category:choose' 'editor' 1500) -and (Wait-Until { Get-Node 'options:search' } 5000) -and
+            (Wait-Until { @(Get-UiNodes | Where-Object { $_.'content-desc' -like 'option:*' }).Count -ge 3 } 8000 400)
+    Add-Result 'twitch categories: Choose… opens the list with a search box' ([bool]$list)
+} catch {
+    Add-Result 'twitch categories check ran' $false $_.Exception.Message
+} finally {
+    foreach ($open in 'options:', 'actions') { if (Get-Node $open) { Invoke-Adb shell input keyevent 4 | Out-Null; Start-Sleep -Milliseconds 600 } }
+    if (Get-Node 'editor') { [void](Tap-In 'edit:cancel' 'editor' 600) }
+    $done = Get-Node 'edit:done'; if ($done) { Invoke-Adb shell input tap $done.X $done.Y | Out-Null; Start-Sleep -Milliseconds 800 }
+    Add-Result 'twitch categories: nothing was saved' ((& $norm ([IO.File]::ReadAllText($layoutFile))) -eq (& $norm $layoutCopy))
+    if ((& $norm ([IO.File]::ReadAllText($layoutFile))) -ne (& $norm $layoutCopy)) { [IO.File]::WriteAllText($layoutFile, $layoutCopy) }
+}
+}
+} while (Retry-Part) }
+if (Want 'obsback') { Start-Part 'obsback'; do {
+# ---------- "Put back OBS" from the tray: the newest point with OBS is offered; OBS open -> "close OBS, Try again";
+#            OBS's files come back, the ones before are copied aside. Uses the real OBS folder: a test scene collection
+#            file only (the person's own collections are in the point too, written back unchanged) ----------
+. (Join-Path $PSScriptRoot 'dialogs.ps1')
+$u = (Invoke-RestMethod "$test/editor").url; $edBase = $u.Substring(0, $u.IndexOf('/edit')); $edSecret = $u.Substring($u.IndexOf('#') + 1)
+function Invoke-Backups([string]$path, $body = $null) {
+    $h = @{ 'X-Kopche-Editor' = $edSecret }
+    if ($null -eq $body) { return Invoke-RestMethod "$edBase/edit/api/backups$($path)?locale=en" -Headers $h }
+    Invoke-RestMethod "$edBase/edit/api/backups$($path)?locale=en" -Method Post -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Compress)))
+}
+$obsDir = Join-Path $env:APPDATA 'obs-studio'
+$obsExe = 'C:\Program Files\obs-studio\bin\64bit\obs64.exe'
+$testScene = Join-Path $obsDir 'basic\scenes\Kopche_e2e_putback.json'
+$agentPid = (Invoke-RestMethod "$test/process").pid
+# Close OBS as a person would (its window's close); taskkill without /F asks every OBS window to close (a hidden one too).
+function Close-Obs {
+    Get-Process obs64 -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.CloseMainWindow() }
+    if (Wait-Until { -not (Get-Process obs64 -ErrorAction SilentlyContinue) } 20000 500) { return $true }
+    & taskkill.exe /IM obs64.exe 2>&1 | Out-Null
+    [bool](Wait-Until { -not (Get-Process obs64 -ErrorAction SilentlyContinue) } 20000 500)
+}
+function Start-Obs { Start-Process -FilePath $obsExe -WorkingDirectory (Split-Path $obsExe) -ArgumentList '--disable-shutdown-check' | Out-Null; [bool](Wait-Until { (Get-Process obs64 -ErrorAction SilentlyContinue).MainWindowHandle -ne 0 } 30000 500) }
+function Wait-Dialog([string]$text, [int]$ms = 10000) { Wait-Until { $d = Get-ProcessDialog $agentPid; if ($d -and (Get-DialogText $d) -like "*$text*") { $d } } $ms 300 }
+$obsWas = [bool](Get-Process obs64 -ErrorAction SilentlyContinue)
+$tickWas = $null; $pointId = $null; $started = Get-Date
+if (-not (Test-Path $obsExe) -or -not (Test-Path $obsDir)) { Add-Result 'obsback (needs OBS installed)' $true 'skipped: OBS is not installed' }
+else {
+try {
+    $tickWas = (Invoke-Backups '').obs
+    if ($obsWas) { [void](Close-Obs) }
+    [IO.File]::WriteAllText($testScene, '{ "name": "Kopche e2e putback", "marker": "BEFORE", "sources": [] }')
+    [void](Invoke-Backups '/obs' @{ include = $true; streamFolder = $tickWas.streamFolder })
+    $p = Invoke-Backups '/save' @{ name = 'e2e put back OBS' }
+    $pointId = $p.id
+    [IO.File]::WriteAllText($testScene, '{ "name": "Kopche e2e putback", "marker": "CHANGED", "sources": [] }')
+    $obsOpen = Start-Obs
+    Start-Sleep -Seconds 3
+
+    [void](Invoke-RestMethod "$test/tray-open?item=putback-obs" -Method Post)
+    $d = Wait-Dialog 'e2e put back OBS'
+    Add-Result 'obsback: the tray offers the newest backup with OBS' ([bool]$d) $(if ($d) { Get-DialogText $d })
+    if ($d) { Save-DialogPicture $d (Join-Path $out 'obsback-offer.png'); [void](Invoke-DialogButton $d 'Put back this one') }
+    $close = Wait-Dialog 'OBS is open'
+    Add-Result 'obsback: while OBS runs it asks to close OBS first (nothing written)' ([bool]($obsOpen -and $close -and ([IO.File]::ReadAllText($testScene) -match 'CHANGED')))
+    [void](Close-Obs)
+    if ($close) { [void](Invoke-DialogButton $close 'Try again') }
+    $done = Wait-Dialog 'OBS is back'
+    Add-Result 'obsback: Try again puts OBS back' ([bool]($done -and ([IO.File]::ReadAllText($testScene) -match 'BEFORE'))) $(if ($done) { Get-DialogText $done })
+    if ($done) { Save-DialogPicture $done (Join-Path $out 'obsback-done.png'); [void](Invoke-DialogButton $done 'OK') }
+    $safety = Get-ChildItem $env:APPDATA -Directory -Filter 'obs-studio-before-restore-*' | Where-Object { $_.CreationTime -ge $started.AddSeconds(-2) }
+    $aside = $safety | ForEach-Object { Join-Path $_.FullName 'config\basic\scenes\Kopche_e2e_putback.json' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    Add-Result 'obsback: the OBS files from before are copied aside' ([bool]($aside -and ([IO.File]::ReadAllText($aside) -match 'CHANGED')))
+} catch {
+    Add-Result 'obsback check ran' $false $_.Exception.Message
+} finally {
+    foreach ($b in 1..3) { $x = Get-ProcessDialog $agentPid; if ($x) { [void](Close-Dialog $x); Start-Sleep -Milliseconds 500 } }
+    Remove-Item $testScene, "$testScene.bak" -ErrorAction SilentlyContinue
+    Get-ChildItem $env:APPDATA -Directory -Filter 'obs-studio-before-restore-*' | Where-Object { $_.CreationTime -ge $started.AddSeconds(-2) } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    if ($pointId) { try { [void](Invoke-Backups '/delete' @{ id = $pointId }) } catch { } }
+    if ($tickWas) { try { [void](Invoke-Backups '/obs' @{ include = [bool]$tickWas.include; streamFolder = $tickWas.streamFolder }) } catch { } }
+    $running = [bool](Get-Process obs64 -ErrorAction SilentlyContinue)
+    if ($obsWas -and -not $running) { [void](Start-Obs) } elseif (-not $obsWas -and $running) { [void](Close-Obs) }
+}
 }
 } while (Retry-Part) }
 if (Want 'rescue') { Start-Part 'rescue'; do {

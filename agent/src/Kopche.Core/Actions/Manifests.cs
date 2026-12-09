@@ -43,6 +43,11 @@ public interface IOptionsSource
     Task<IReadOnlyList<OptionItem>> GetAsync(CancellationToken ct);
     /// <summary>Sources with names in several languages (OBS scene slots) override this one.</summary>
     Task<IReadOnlyList<OptionItem>> GetAsync(string? locale, CancellationToken ct) => GetAsync(ct);
+    /// <summary>
+    /// A list too big to send whole (Twitch categories): the editors ask again with what the person typed
+    /// (<c>optionsSearch</c> in the manifest). Other sources ignore the text and send their whole list.
+    /// </summary>
+    Task<IReadOnlyList<OptionItem>> SearchAsync(string? locale, string query, CancellationToken ct) => GetAsync(locale, ct);
 }
 
 /// <param name="Value">what goes into the key's config</param>
