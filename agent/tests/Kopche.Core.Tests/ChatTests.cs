@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using Kopche.Core.Chat;
 using Kopche.Core.Config;
 using Kopche.Core.Protocol;
@@ -237,16 +237,17 @@ public class ChatTests
         sent.Clear();
         hub.Receive("@ban-duration=600 :tmi.twitch.tv CLEARCHAT #test :spammer");
         hub.Flush();
-        Assert.Equal(["s1", "s2"], sent.Last().Remove!);
+        // A background flush can send its own update too: look at the update that removes lines.
+        Assert.Equal(["s1", "s2"], sent.Last(m => m.Remove != null).Remove!);
         Assert.Equal(["a1"], hub.Snapshot().Lines!.Select(l => l.Id));
         hub.Receive("@target-msg-id=a1 :tmi.twitch.tv CLEARMSG #test :hi");
         hub.Flush();
-        Assert.Equal(["a1"], sent.Last().Remove!);
+        Assert.Equal(["a1"], sent.Last(m => m.Remove != null).Remove!);
         hub.Receive(TestLines.Message("Ann", "again", id: "a2"));
         hub.Receive(":tmi.twitch.tv CLEARCHAT #test");
         hub.Flush();
-        Assert.True(sent.Last().Replace);
-        Assert.Empty(sent.Last().Lines!);
+        var replaced = sent.Last(m => m.Replace == true);
+        Assert.Empty(replaced.Lines!);
         await Task.CompletedTask;
     }
 
