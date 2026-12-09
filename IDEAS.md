@@ -14,7 +14,15 @@ New ideas go here so the current milestone stays focused. Pick from this list on
 9. **M18–M25** (planned 2026-12-06): broken files, grey turned-off keys, more Settings, import merge, USB without adb, mute on stream + create OBS sources, capture tip, text check — see docs/milestones.md
 
 ## Parked for a long time
-- Linux agent (PipeWire, MPRIS, AppIndicator)
+- **Linux agent — someday** (user, 2026-12-09; not started). Phone app and Kopche.Core need no change; a new
+  `Kopche.Platform.Linux` replaces Platform.Windows (~3k lines) plus a few Windows bits in Core (AdbSetup signature
+  check, Twitch token storage, `.exe`/Windows program names in TabAppsSection, cmd/powershell in `run`).
+  Easy: MPRIS media, autostart `.desktop`, launch apps, stats, CPU temp from `/sys` (no helper needed).
+  Medium: PipeWire/PulseAudio audio, tray (AppIndicator), pairing window. Hard: key input on Wayland
+  (uinput/ydotool, one-time setup) and "follow the app in front" (not exposed on some Wayland desktops).
+  Plan: start with "Linux basic" (audio, media, apps, OBS, stats); keys and follow-app later with clear notes per desktop.
+  Can be written and built on Windows; real testing needs a Linux desktop. Also: Linux package/release, guide
+  en/bg/ru + Linux screenshots. Rough size: 3–5 milestones.
 - Optional hub on the Ubuntu server (relay, protocol `route` field already reserved)
 
 ## Dropped (user, 2026-12-04)
